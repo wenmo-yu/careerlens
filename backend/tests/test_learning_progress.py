@@ -25,6 +25,59 @@ async def test_saved_jobs_dedupe_and_compare(client):
     assert "重复要求" in compare.json()["note"]
 
 
+async def test_saved_job_comparison_uses_owned_current_analysis(client):
+    user_id = "compare-analysis"
+    qualification_jd = "招聘资格：已取得本科及以上学历。"
+    skill_jd = "岗位必需条件：能使用 Python 独立完成开发。"
+    ids = []
+    for text in (qualification_jd, skill_jd):
+        response = await client.post("/api/v1/saved-jobs", json={
+            "user_id": user_id, "title": text, "jd_text": text,
+        })
+        assert response.is_success, response.text
+        ids.append(response.json()["id"])
+    response = await client.post("/api/v1/jobs/analyze", json={
+        "user_id": "another-user", "title": "相同描述", "jd_text": qualification_jd,
+    })
+    assert response.is_success, response.text
+    params = {"user_id": user_id, "ids": ids[::-1]}
+    compare = await client.get("/api/v1/saved-jobs/compare", params=params)
+    assert [row["id"] for row in compare.json()["jobs"]] == ids[::-1]
+    assert all(row["analysis"] == {"freshness": "missing"} for row in compare.json()["jobs"])
+    response = await client.post("/api/v1/evidence/text", json={
+        "user_id": user_id, "content": "用 Python 开发工具。",
+    })
+    assert response.is_success, response.text
+    response = await client.post(f"/api/v1/profiles/{user_id}/rebuild")
+    assert response.is_success, response.text
+    for text in (qualification_jd, skill_jd):
+        response = await client.post("/api/v1/jobs/analyze", json={
+            "user_id": user_id, "title": text, "jd_text": text,
+        })
+        assert response.is_success, response.text
+    compare = await client.get("/api/v1/saved-jobs/compare", params=params)
+    skill, qualification = [row["analysis"] for row in compare.json()["jobs"]]
+    assert skill["freshness"] == qualification["freshness"] == "current"
+    assert skill["skill_match_score"] is not None
+    assert qualification["skill_match_score"] is None
+    assert qualification["qualification_summary"]["required_unknown"] == 1
+    response = await client.post("/api/v1/evidence/text", json={
+        "user_id": user_id, "content": "后来增加了一段实习经历。",
+    })
+    assert response.is_success, response.text
+    compare = await client.get("/api/v1/saved-jobs/compare", params=params)
+    assert compare.json()["jobs"][0]["analysis"] == {"freshness": "stale"}
+    assert compare.json()["jobs"][1]["analysis"]["freshness"] == "current"
+    wrong_owner = await client.get("/api/v1/saved-jobs/compare", params={
+        "ids": ids, "user_id": "another-user",
+    })
+    assert wrong_owner.status_code == 404
+    duplicate_ids = await client.get("/api/v1/saved-jobs/compare", params={
+        "ids": [ids[0], ids[0]], "user_id": user_id,
+    })
+    assert duplicate_ids.status_code == 422
+
+
 async def test_progress_only_links_existing_evidence(client):
     user_id = "progress-user"
     created = await client.post(

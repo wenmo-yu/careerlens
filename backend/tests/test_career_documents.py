@@ -14,6 +14,8 @@ async def test_dossier_resume_and_intro_versions_share_owned_confirmed_input(cli
     source_id = imported.json()["items"][0]["id"]
     draft_entry = await client.get(f"{root}/dossier/source-draft/{source_id}")
     assert draft_entry.is_success, draft_entry.text
+    repeated_draft = await client.get(f"{root}/dossier/source-draft/{source_id}")
+    assert repeated_draft.json() == draft_entry.json()
     assert (await client.get(f"{root}/dossier")).json()["revision"] == 0
     project = {
         **draft_entry.json(), "title": "数据核对工具", "organization": "教学实践",
@@ -45,6 +47,10 @@ async def test_dossier_resume_and_intro_versions_share_owned_confirmed_input(cli
     assert v1.status_code == 201, v1.text
     repeated = await client.post(f"{root}/documents", json=save_payload)
     assert repeated.json()["id"] == v1.json()["id"]
+    conflicting_save = await client.post(f"{root}/documents", json={
+        **save_payload, "content": {**draft["content"], "title": "不同的内容"},
+    })
+    assert conflicting_save.status_code == 409
     version = v1.json()
     endpoint = f"{root}/documents/{version['id']}/download"
     md = await client.get(endpoint)
@@ -63,11 +69,38 @@ async def test_dossier_resume_and_intro_versions_share_owned_confirmed_input(cli
         "save_key": str(uuid4()),
     })
     assert next_version.status_code == 201 and next_version.json()["version"] == 2
+    stale_version = await client.post(f"{root}/documents", json={
+        **draft, "document_id": version["document_id"], "expected_version": 1,
+        "save_key": str(uuid4()),
+    })
+    assert stale_version.status_code == 409
     assert "可以在 Word 中继续编辑。" in (await client.get(endpoint)).text
     assert (await client.delete(f"/api/v1/evidence/{source_id}")).is_success
     assert (await client.get(f"{root}/documents")).json() == []
     assert (await client.get(endpoint)).status_code == 404
     assert (await client.get(f"{root}/dossier")).json()["entries"][0]["source_refs"] == []
+
+
+async def test_document_save_rejects_changed_inputs_and_keeps_other_workspace_empty(client):
+    user_id = "stale-resume"
+    root = f"/api/v1/career/{user_id}"
+    saved = await client.put(f"{root}/dossier", json={
+        "expected_revision": 0, "basic_info": {"name": "林澈"},
+    })
+    assert saved.is_success, saved.text
+    draft = (await client.post(f"{root}/documents/draft", json={"kind": "resume"})).json()
+    draft.pop("generation_method")
+    changed = await client.put(f"{root}/dossier", json={
+        "expected_revision": 1, "basic_info": {"name": "林澈", "headline": "数据方向"},
+    })
+    assert changed.is_success, changed.text
+    denied = await client.post(f"{root}/documents", json={**draft, "save_key": str(uuid4())})
+    assert denied.status_code == 409
+    assert (await client.get(f"{root}/documents")).json() == []
+    elsewhere = await client.post(
+        "/api/v1/career/elsewhere/documents/draft", json={"kind": "resume"},
+    )
+    assert elsewhere.status_code == 422
 
 
 async def test_dossier_replacement_updates_evidence_without_reintroducing_old_text(client):
@@ -91,3 +124,33 @@ async def test_dossier_replacement_updates_evidence_without_reintroducing_old_te
     assert len(items) == 1 and "Java" in items[0]["content"] and "Python" not in items[0]["content"]
     stale = (await client.get(f"/api/v1/profiles/{user_id}")).json()["freshness"]
     assert stale["status"] == "stale" and stale["evidence_revision"] == 2
+
+
+async def test_interview_story_draft_is_read_only_and_tracks_dossier_evidence(client):
+    user_id = "star-owner"
+    entry_id = str(uuid4())
+    dossier_url = f"/api/v1/career/{user_id}/dossier"
+    entries = [{
+        "id": entry_id, "section": "project", "title": "日志服务",
+        "role": "维护数据校验", "bullets": ["用 Python 检查日志输入。"],
+    }]
+    saved = await client.put(dossier_url, json={"expected_revision": 0, "entries": entries})
+    assert saved.is_success, saved.text
+    path = f"/api/v1/profiles/{user_id}/interview-stories"
+    reply = await client.get(f"{path}/draft/{entry_id}")
+    assert reply.is_success, reply.text
+    draft = reply.json()
+    assert draft["task"] == "维护数据校验" and draft["result"] == ""
+    assert len(draft["evidence_ids"]) == 1
+    assert (await client.get(path)).json()["stories"] == []
+    denied = await client.get(f"/api/v1/profiles/another-user/interview-stories/draft/{entry_id}")
+    assert denied.status_code == 404
+    draft.pop("notes")
+    created = await client.post(path, json={**draft, "action": "我实现了日志输入校验。"})
+    assert created.is_success, created.text
+    story = (await client.get(path)).json()["stories"][0]
+    assert story["action"] == "我实现了日志输入校验。" and story["task"] == draft["task"]
+    removed = await client.put(dossier_url, json={"expected_revision": 1, "entries": []})
+    assert removed.is_success, removed.text
+    assert (await client.get(path)).json()["stories"] == []
+    assert (await client.post(path, json=draft)).status_code == 422

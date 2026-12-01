@@ -2471,6 +2471,12 @@
             "title": "Situation",
             "type": "string"
           },
+          "task": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Task",
+            "type": "string"
+          },
           "title": {
             "maxLength": 255,
             "minLength": 1,
@@ -12827,6 +12833,76 @@
           }
         },
         "summary": "Create Interview Story",
+        "tags": [
+          "profile-extensions"
+        ]
+      }
+    },
+    "/api/v1/profiles/{user_id}/interview-stories/draft/{entry_id}": {
+      "get": {
+        "operationId": "draft_interview_story_api_v1_profiles__user_id__interview_stories_draft__entry_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entry Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Draft Interview Story Api V1 Profiles  User Id  Interview Stories Draft  Entry Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft Interview Story",
         "tags": [
           "profile-extensions"
         ]

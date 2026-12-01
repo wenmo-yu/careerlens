@@ -51,6 +51,7 @@ import {
   type LearningPlanStep,
   type RoleSuggestion,
   type SavedJob,
+  type SavedJobComparison,
   listEvidence,
   getEvaluationRuns,
   getObservabilitySummary,
@@ -88,7 +89,7 @@ export function useWorkspace(
   const [roleSuggestions, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [savedJobs, setSavedJobs] = useState<SavedJob[]>([]);
-  const [jobComparison, setJobComparison] = useState<SavedJob[]>([]);
+  const [jobComparison, setJobComparison] = useState<SavedJobComparison[]>([]);
   const [savedJobTitle, setSavedJobTitle] = useState("");
   const [report, setReport] = useState<CareerReport | null>(null);
   const [chatInput, setChatInput] = useState("");
@@ -191,6 +192,7 @@ export function useWorkspace(
   }, [canOperate, userId, resourceRefresh]);
 
   function retryResources() {
+    setJobComparison([]);
     setResourceStatus({ loading: true, errors: [] });
     setResourceRefresh((version) => version + 1);
   }
@@ -273,6 +275,7 @@ export function useWorkspace(
   }
 
   function restoreAnalysis(saved: JobAnalysis) {
+    setJobComparison([]);
     setJobTitle(saved.title);
     setJdText(saved.jd_text);
     setWeeklyHours(saved.report.weekly_hours ?? 10);
@@ -334,6 +337,7 @@ export function useWorkspace(
       setProfile(result);
       setOverview(await getProfileOverview(userId));
       setEvidenceList((await listEvidence(userId)).items);
+      setJobComparison([]);
       setAnalysis(null);
       setReport(null);
       setNotice({ kind: "ok", text: `画像已更新：${result.count} 个可追溯条目` });
@@ -375,6 +379,8 @@ export function useWorkspace(
   function handleOpenJob(job: SavedJob) {
     setJobTitle(job.title);
     setJdText(job.jd_text);
+    setEducation("");
+    setConfirmedGaps("");
     setAnalysis(null);
     setReport(null);
   }

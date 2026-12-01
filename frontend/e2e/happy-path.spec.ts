@@ -130,6 +130,14 @@ test.describe("workbench happy path", () => {
     const saved = page.waitForEvent("download");
     await outputs.getByRole("button", { name: "下载 DOCX" }).click();
     expect((await saved).suggestedFilename()).toMatch(/\.docx$/);
+    await outputs.getByText("面试故事（STAR）", { exact: true }).click();
+    await outputs.getByLabel("已确认的经历").selectOption({ label: "教学数据核对工具" });
+    await outputs.getByRole("button", { name: "起草面试故事" }).click();
+    await outputs.getByLabel("行动（Action）").fill("我实现了样例核对步骤。");
+    await outputs.getByRole("button", { name: "保存面试故事" }).click();
+    await expect(outputs.getByText("我实现了样例核对步骤。", { exact: false })).toBeVisible();
+    await outputs.getByText("依据 1", { exact: true }).click();
+    await expect(outputs.getByText("使用 Python 整理并核对样例。", { exact: false })).toBeVisible();
   });
 
   test("empty states tell the user what to do next", async ({ page }) => {

@@ -3,7 +3,7 @@
 import hashlib
 import io
 import json
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from docx import Document
 from sqlalchemy import delete, select
@@ -150,9 +150,14 @@ async def draft_from_source(session: AsyncSession, user_id: str, evidence_id: st
     await _owned_sources(session, user_id, {evidence_id})
     evidence = await session.get(Evidence, evidence_id)
     lines = [line.strip()[:1600] for line in evidence.content.splitlines() if line.strip()][:8]
+    metadata = evidence.source_metadata or {}
+    project = metadata.get("github_repo_id") if evidence.source_type == "github" else None
+    source_key = f"github:{project}" if project else f"evidence:{evidence_id}"
+    url = metadata.get("source_url") if project else None
     return DossierEntry(
-        id=uuid4(), section="project", title=evidence.source_name[:160] or "项目资料",
-        bullets=lines, source_refs=[evidence_id],
+        id=uuid5(NAMESPACE_URL, json.dumps([user_id, source_key])),
+        section="project", title=evidence.source_name[:160] or "项目资料",
+        bullets=lines, source_refs=[evidence_id], url=url,
     )
 
 

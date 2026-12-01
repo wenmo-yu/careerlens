@@ -307,7 +307,7 @@ function WorkspaceContent({ userId, canOperate, onDeleted }: {
         {savedJobs.length > 0 && <details><summary>选择保存的岗位进行对比</summary>
           {savedJobs.map((job) => <div key={job.id}>
             <label><input type="checkbox" checked={selectedJobIds.includes(job.id)}
-              disabled={selectedJobIds.length >= 3 && !selectedJobIds.includes(job.id)}
+              disabled={busy !== null || (selectedJobIds.length >= 3 && !selectedJobIds.includes(job.id))}
               onChange={(event) => setSelectedJobIds((prior) => event.target.checked
                 ? [...prior, job.id] : prior.filter((id) => id !== job.id))} />{job.title}</label>
             <button className="secondary" type="button" disabled={busy !== null}
@@ -315,8 +315,25 @@ function WorkspaceContent({ userId, canOperate, onDeleted }: {
           </div>)}
           <button type="button" disabled={busy !== null || selectedJobIds.length < 2}
             onClick={() => handleCompareJobs(selectedJobIds)}>对比所选 JD</button>
-          {jobComparison.length > 0 && <div className="role-grid">{jobComparison.map((job) =>
-            <article key={job.id}><h4>{job.title}</h4><p style={{ whiteSpace: "pre-wrap" }}>{job.jd_text}</p></article>)}</div>}
+          {jobComparison.length === selectedJobIds.length && jobComparison.length > 0 &&
+            jobComparison.every((job) => selectedJobIds.includes(job.id)) &&
+            <div className="role-grid">{jobComparison.map((job) => {
+              const comparison = job.analysis;
+              return <article key={job.id}>
+                <h4>{job.title}</h4>
+                {comparison?.freshness === "current" ? <>
+                  <p>技能匹配 {comparison.skill_match_score == null ? "无适用技能分" : `${comparison.skill_match_score}%`}</p>
+                  <p>技能组有证据 {comparison.coverage.assessed_groups} / {comparison.coverage.total_skill_groups}</p>
+                  <p>必需技能待核实 {comparison.required_unknown_count} 项 · 确认缺口 {comparison.required_gap_count} 项</p>
+                  <p>必需资格待核实 {comparison.qualification_summary.required_unknown} 项 · 暂不符合 {comparison.qualification_summary.required_not_met} 项</p>
+                  {comparison.unresolved_required && <p>有必需条件需对照原文核实。</p>}
+                  <p>已排入学习计划 {comparison.estimated_hours} 小时</p>
+                  <p>{comparison.recommendation}</p>
+                  <a href={`/workspace?analysis=${encodeURIComponent(comparison.analysis_id)}#matching`}>查看分析详情</a>
+                </> : <p>{comparison?.freshness === "stale" ? "分析已过期。请打开 JD 重新分析。" : "请打开 JD 并完成岗位分析。"}</p>}
+                <details><summary>查看 JD 原文</summary><p style={{ whiteSpace: "pre-wrap" }}>{job.jd_text}</p></details>
+              </article>;
+            })}</div>}
         </details>}
         <div className="role-actions">
           <button type="button" onClick={handleRecommendRoles} disabled={busy !== null}>{busy === "roles" ? "生成中…" : "查看相邻职业方向"}</button>

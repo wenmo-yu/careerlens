@@ -531,7 +531,7 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 | --- | --- | --- |
 | 新增/修改 API | `api/router.py` → 对应 `api/routes/*.py` → `schemas/*.py` → `services/*.py` | `tests/` 对应测试、`docs/api-and-configuration.md` |
 | 证据导入与去重 | `services/source_ingestion.py` → `services/evidence.py` → `models/evidence.py` → `ingestion/files.py` | `tests/test_source_dedup.py`、`tests/test_multiformat_parsing.py` |
-| 档案、画像新鲜度、简介与简历 | `backend/app/api/routes/career_documents.py` → `services/career_documents.py` / `profile_state.py` → `models/career_documents.py` | `frontend/components/career-documents.tsx`、`backend/tests/test_career_documents.py`、`docs/product-capabilities.md` |
+| 档案、画像新鲜度、简介、简历与 STAR | `backend/app/api/routes/career_documents.py` → `services/career_documents.py` / `profile_state.py` → `models/career_documents.py`；STAR 草稿复用 `api/routes/profile_extensions.py` | `frontend/components/career-documents.tsx`、`backend/tests/test_career_documents.py`、`docs/product-capabilities.md` |
 | 画像与长期记忆 | `services/profile.py` → `profile_updates.py` → `graph/career.py` → `models/profile*.py` | `tests/test_atomic_profile_update.py`、`test_profile_correction_heuristics.py` |
 | JD 匹配与排期 | `services/jobs.py` → `job_requirements.py` → `learning_path.py` → `models/job_analysis.py` | `docs/job-matching-and-planning.md`、`tests/test_job_intelligence.py` |
 | Copilot / LangGraph | `graph/career.py` → `graph/checkpoint.py` → `services/citations.py` → `llm/provider.py` | `tests/test_profile_jobs_chat.py`、`docs/agent-and-retrieval.md` |

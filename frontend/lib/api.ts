@@ -763,6 +763,21 @@ export type SavedJob = {
   created_at: string;
 };
 
+export type SavedJobComparison = SavedJob & {
+  analysis?: { freshness: "missing" | "stale" } | {
+    freshness: "current";
+    analysis_id: string;
+    skill_match_score: number | null;
+    unresolved_required: boolean;
+    required_unknown_count: number;
+    required_gap_count: number;
+    qualification_summary: { required_not_met: number; required_unknown: number };
+    coverage: NonNullable<JobAnalysis["report"]["match_coverage"]>;
+    estimated_hours: number;
+    recommendation: string;
+  };
+};
+
 export type LearningPlanStep = JobAnalysis["learning_path"][number] & {
   priority?: string;
   target_level?: number;
@@ -793,7 +808,7 @@ export function deleteSavedJob(id: string, userId: string) {
 export function compareSavedJobs(userId: string, ids: string[] = []) {
   const query = new URLSearchParams({ user_id: userId });
   for (const id of ids) query.append("ids", id);
-  return request<{ count: number; jobs: SavedJob[]; note: string }>(`/saved-jobs/compare?${query}`);
+  return request<{ count: number; jobs: SavedJobComparison[]; note: string }>(`/saved-jobs/compare?${query}`);
 }
 export type LearningProgressEntry = {
   skill: string;
@@ -1016,6 +1031,7 @@ export type InterviewStory = {
   key: string;
   title: string;
   situation?: string;
+  task?: string;
   action?: string;
   result?: string;
   status: string;
@@ -1040,9 +1056,18 @@ export function getInterviewStories(userId: string) {
     `/profiles/${encodeURIComponent(userId)}/interview-stories`
   );
 }
+export type InterviewStoryDraft = Pick<InterviewStory,
+  "title" | "situation" | "task" | "action" | "result" | "evidence_ids"> & { notes: string[] };
+
+export function draftInterviewStory(userId: string, entryId: string) {
+  return request<InterviewStoryDraft>(
+    `/profiles/${encodeURIComponent(userId)}/interview-stories/draft/${encodeURIComponent(entryId)}`,
+  );
+}
+
 export function createInterviewStory(userId: string, payload: {
   user_id: string; title: string; situation?: string; action?: string;
-  result?: string; evidence_ids: string[];
+  task?: string; result?: string; evidence_ids: string[];
 }) {
   return request<{ id: string; status: string }>(
     `/profiles/${encodeURIComponent(userId)}/interview-stories`,
@@ -1146,6 +1171,7 @@ export type CareerDocumentVersion = {
   content: DocumentContent;
   created_at: string;
 };
+
 function careerPath(userId: string) {
   return `/career/${encodeURIComponent(userId)}`;
 }

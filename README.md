@@ -27,6 +27,7 @@
 | 保存目标岗位，核对资格和技能组 | 并排对比已存 JD、岗位分析、学习路线与 Markdown 职业报告 |
 | 登记学习状态、实际时间、成果证据和备注 | 刷新后可恢复的学习进度 |
 | 从档案选经历、用途、语言与目标岗位 | 可编辑的个人简介、面试自我介绍和简历。简介可复制文本或下载 Markdown，简历可另下载可编辑 DOCX |
+| 选择一段已确认的经历 | 写出有出处的 STAR 面试故事，可在工作台编辑草稿并保存 |
 | 使用 Copilot 或持久 Agent | 证据问答、Wiki、可恢复会话、专家任务和受控写入审批 |
 
 文档入口支持 PDF、DOCX、XLSX、TXT、Markdown、CSV、TSV、HTML/HTM 和特定导出的 ZIP。扫描 PDF 显示待 OCR。图片 OCR、音视频 ASR 需要单独配置。可从 B 站、微博导出资料，也可导入手动浏览器采集结果。GitHub 预览读取选中仓库的元数据与 README 摘录。公开链接卡保存用户提供的内容。 [完整功能与格式](docs/product-capabilities.md) · [数据与证据生命周期](docs/data-and-evidence.md)

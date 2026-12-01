@@ -9,13 +9,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
+from app.models.job_analysis import JobAnalysis
 from app.models.learning import SavedJob
 from app.runtime.store import check_write_scope
 from app.security import authorize_user
+from app.services.jobs import job_analysis_is_current, job_comparison_fields, job_inputs
 from app.services.learning_progress import (
     LearningPlanNotFound,
     ProgressConflict,
@@ -24,6 +26,7 @@ from app.services.learning_progress import (
     read_progress,
     save_progress,
 )
+from app.services.profile_state import read_build_status
 
 router = APIRouter()
 Session = Annotated[AsyncSession, Depends(get_session)]
@@ -46,7 +49,12 @@ class SavedJobRead(BaseModel):
     notes: str
     created_at: str
 
-    model_config = {"from_attributes": True}
+    @classmethod
+    def from_row(cls, row: SavedJob) -> "SavedJobRead":
+        return cls(
+            id=row.id, title=row.title, jd_text=row.jd_text, source_type=row.source_type,
+            source_url=row.source_url, notes=row.notes, created_at=row.created_at.isoformat(),
+        )
 
 
 @router.post("/saved-jobs", response_model=SavedJobRead)
@@ -73,11 +81,7 @@ async def save_job(
         existing.notes = payload.notes
         await session.commit()
         await session.refresh(existing)
-        return SavedJobRead(
-            id=existing.id, title=existing.title, jd_text=existing.jd_text,
-            source_type=existing.source_type, source_url=existing.source_url,
-            notes=existing.notes, created_at=existing.created_at.isoformat(),
-        )
+        return SavedJobRead.from_row(existing)
     record = SavedJob(
         user_id=payload.user_id, title=payload.title, jd_text=payload.jd_text,
         source_type=payload.source_type, source_url=payload.source_url,
@@ -86,11 +90,7 @@ async def save_job(
     session.add(record)
     await session.commit()
     await session.refresh(record)
-    return SavedJobRead(
-        id=record.id, title=record.title, jd_text=record.jd_text,
-        source_type=record.source_type, source_url=record.source_url,
-        notes=record.notes, created_at=record.created_at.isoformat(),
-    )
+    return SavedJobRead.from_row(record)
 
 
 @router.get("/saved-jobs", response_model=list[SavedJobRead])
@@ -105,10 +105,7 @@ async def list_saved_jobs(
     rows = await session.scalars(
         select(SavedJob).where(SavedJob.user_id == user_id).order_by(SavedJob.created_at.desc())
     )
-    return [SavedJobRead(
-        id=row.id, title=row.title, jd_text=row.jd_text, source_type=row.source_type,
-        source_url=row.source_url, notes=row.notes, created_at=row.created_at.isoformat(),
-    ) for row in rows]
+    return [SavedJobRead.from_row(row) for row in rows]
 
 
 @router.delete("/saved-jobs/{job_id}")
@@ -152,10 +149,38 @@ async def compare_saved_jobs(
         rows = [by_id[id] for id in ids]
     else:
         rows = list(await session.scalars(query.order_by(SavedJob.created_at.desc()).limit(3)))
+    positions = func.row_number().over(
+        partition_by=JobAnalysis.jd_text,
+        order_by=(JobAnalysis.created_at.desc(), JobAnalysis.id.desc()),
+    ).label("position")
+    jd_texts = {text for row in rows for text in (row.jd_text, row.jd_text.strip())}
+    candidates = select(JobAnalysis.id, positions).where(
+        JobAnalysis.user_id == user_id,
+        JobAnalysis.jd_text.in_(jd_texts),
+    ).subquery()
+    analyses = {analysis.jd_text: analysis for analysis in await session.scalars(
+        select(JobAnalysis).join(candidates, JobAnalysis.id == candidates.c.id)
+        .where(candidates.c.position == 1)
+    ) if not analysis.privacy_redacted}
+    profile, valid_ids = await job_inputs(session, user_id, require_profile=False)
+    freshness = await read_build_status(session, user_id)
+    jobs = []
+    for row in rows:
+        analysis = analyses.get(row.jd_text.strip()) or analyses.get(row.jd_text)
+        comparison = {"freshness": "missing"}
+        if analysis is not None:
+            comparison = (
+                job_comparison_fields(analysis)
+                if job_analysis_is_current(analysis, profile, valid_ids, freshness)
+                else {"freshness": "stale"}
+            )
+        jobs.append({
+            **SavedJobRead.from_row(row).model_dump(),
+            "analysis": comparison,
+        })
     return {
         "count": len(rows),
-        "jobs": [{"id": row.id, "title": row.title, "jd_text": row.jd_text,
-                  "source_url": row.source_url, "notes": row.notes} for row in rows],
+        "jobs": jobs,
         "note": (
             "仅保存用户提供的 JD 原句与更正；"
             "规则分需对每份 JD 分别运行岗位分析，勿把重复要求算两次。"

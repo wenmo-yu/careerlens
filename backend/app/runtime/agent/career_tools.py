@@ -22,6 +22,8 @@ from app.services.career_documents import dossier_view, draft_document, save_doc
 from app.services.job_requirements import extract_requirements_with_fallback
 from app.services.jobs import (
     job_analysis_is_current,
+    job_comparison_fields,
+    job_decision_fields,
     job_inputs,
     persist_analysis,
     prepare_job_analysis,
@@ -88,24 +90,6 @@ async def _analysis(session, user_id, analysis_id, profile, valid_ids):
     return row
 
 
-def _decision_fields(report: dict) -> dict:
-    qualifiers = [
-        row for row in report.get("match_coverage", {}).get("qualification_checks", [])
-        if row["priority"] == "required"
-    ]
-    return {
-        "score_applicable": report.get("score_applicable"),
-        "skill_match_score": report.get("skill_match_score"),
-        "unresolved_required": report.get("unresolved_required", False),
-        "required_unknown_count": report.get("required_unknown_count"),
-        "required_gap_count": report.get("required_gap_count"),
-        "qualification_summary": {
-            "required_not_met": sum(row["status"] == "not_met" for row in qualifiers),
-            "required_unknown": sum(row["status"] == "unknown" for row in qualifiers),
-        },
-    }
-
-
 def has_self_assessment(report: dict) -> bool:
     facts = report.get("self_assessment") or {}
     return bool(facts.get("education") or facts.get("confirmed_gaps"))
@@ -113,13 +97,10 @@ def has_self_assessment(report: dict) -> bool:
 
 def _analysis_result(row):
     return {
-        "analysis_id": row.id, "title": row.title, "score": row.score,
-        **_decision_fields(row.report), "freshness": "current",
+        **job_comparison_fields(row), "title": row.title, "score": row.score,
         "matches": row.matches, "gaps": row.gaps, "summary": row.report["summary"],
-        "coverage": row.report["match_coverage"],
         "verify": row.report.get("verification_items", []),
         "extraction": row.report.get("requirement_extraction", {}),
-        "recommendation": row.report["recommendation"],
     }
 
 
@@ -165,7 +146,7 @@ async def analyze_skill_gap(session, user_id, args, context):
         ]
     return {
         "draft": True, "title": result["title"], "_analysis": result,
-        **_decision_fields(result["report"]),
+        **job_decision_fields(result["report"]),
         "self_assessment_status": "proposed" if proposed else "empty",
         "score": result["score"], "gaps": visible(result["gaps"]),
         "matches": visible(result["matches"]),
@@ -185,7 +166,7 @@ async def propose_learning_plan(session, user_id, args, context):
     result = await _job_draft(session, user_id, args, context)
     return {
         "draft": True, "title": result["title"], "learning_path": result["learning_path"],
-        **_decision_fields(result["report"]),
+        **job_decision_fields(result["report"]),
         "self_assessment_status": "proposed" if has_self_assessment(result["report"]) else "empty",
         "_analysis": result,
         "extraction": result["report"]["requirement_extraction"],

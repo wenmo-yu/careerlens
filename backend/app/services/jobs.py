@@ -129,6 +129,36 @@ def job_analysis_is_current(
     return analysis.matches == matches and analysis.score == score
 
 
+def job_decision_fields(report: dict) -> dict:
+    coverage = report.get("match_coverage", {})
+    qualifiers = [
+        row for row in coverage.get("qualification_checks", [])
+        if row["priority"] == "required"
+    ]
+    return {
+        "score_applicable": report.get("score_applicable"),
+        "skill_match_score": report.get("skill_match_score"),
+        "unresolved_required": report.get("unresolved_required", False),
+        "required_unknown_count": report.get("required_unknown_count"),
+        "required_gap_count": report.get("required_gap_count"),
+        "qualification_summary": {
+            "required_not_met": sum(row["status"] == "not_met" for row in qualifiers),
+            "required_unknown": sum(row["status"] == "unknown" for row in qualifiers),
+        },
+    }
+
+
+def job_comparison_fields(analysis: JobAnalysis) -> dict:
+    return {
+        "analysis_id": analysis.id,
+        "freshness": "current",
+        **job_decision_fields(analysis.report),
+        "coverage": analysis.report["match_coverage"],
+        "estimated_hours": sum(step.get("estimated_hours", 0) for step in analysis.learning_path),
+        "recommendation": analysis.report["recommendation"],
+    }
+
+
 async def analyze_job(
     session: AsyncSession,
     *,

@@ -6,7 +6,10 @@ import {
   getCareerDossier, getDossierSourceDraft, saveCareerDocument, saveCareerDossier,
   type CareerDocumentDraft, type CareerDocumentVersion, type CareerDossier,
   type DocumentInput, type DossierEntry, type EvidenceItem,
+  createInterviewStory, deleteInterviewStory, draftInterviewStory, getInterviewStories,
+  type InterviewStory, type InterviewStoryDraft,
 } from "@/lib/api";
+import { EvidenceReference } from "@/components/score-breakdown";
 
 const SECTIONS: Record<DossierEntry["section"], string> = {
   education: "教育", project: "项目", work: "工作", internship: "实习", award: "获奖",
@@ -20,12 +23,23 @@ const ENTRY_FIELDS = [
   ["title", "名称"], ["organization", "学校或组织"], ["role", "角色或专业"],
   ["period", "起止时间"], ["status", "状态（如在读、已毕业）"],
 ] as const;
+const STORY_FIELDS = [
+  ["situation", "背景（Situation）"], ["task", "任务（Task）"],
+  ["action", "行动（Action）"], ["result", "结果（Result）"],
+] as const;
 
 function emptyEntry(section: DossierEntry["section"]): DossierEntry {
   return {
     id: crypto.randomUUID(), section, title: "", organization: "", role: "", period: "",
     status: "", url: null, skills: [], bullets: [], source_refs: [],
   };
+}
+
+function moveItem<T>(items: T[], from: number, to: number) {
+  const reordered = [...items];
+  const [item] = reordered.splice(from, 1);
+  reordered.splice(to, 0, item);
+  return reordered;
 }
 
 export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }: {
@@ -39,6 +53,9 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
   const [versions, setVersions] = useState<CareerDocumentVersion[]>([]);
   const [section, setSection] = useState<DossierEntry["section"]>("project");
   const [source, setSource] = useState("");
+  const [sourceDraft, setSourceDraft] = useState<DossierEntry | null>(null);
+  const [sourceLines, setSourceLines] = useState<number[]>([]);
+  const [includeSourceLink, setIncludeSourceLink] = useState(true);
   const [selected, setSelected] = useState<string[] | null>(null);
   const [kind, setKind] = useState<DocumentInput["kind"]>("resume");
   const [language, setLanguage] = useState<DocumentInput["language"]>("zh-CN");
@@ -47,6 +64,9 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
   const [tailored, setTailored] = useState(false);
   const [draft, setDraft] = useState<CareerDocumentDraft | null>(null);
   const [editing, setEditing] = useState<CareerDocumentVersion>();
+  const [storyEntryId, setStoryEntryId] = useState("");
+  const [storyDraft, setStoryDraft] = useState<InterviewStoryDraft | null>(null);
+  const [stories, setStories] = useState<InterviewStory[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const saveKey = useRef<string | null>(null);
@@ -127,18 +147,48 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
             checked={dossier.section_states[section] === "none"} onChange={(event) =>
               editDossier({ ...dossier, section_states: { ...dossier.section_states,
                 [section]: event.target.checked ? "none" : "not_provided" } })} />确认没有此类经历</label>
-          <label>从已有资料起草<select value={source} onChange={(event) => setSource(event.target.value)}>
+          <label>从已有资料起草<select value={source} onChange={(event) => {
+            setSource(event.target.value);
+            setSourceDraft(null);
+          }}>
             <option value="">选择资料</option>
             {evidence.filter((item) => !item.source_metadata?.dossier_entry_id).map((item) =>
               <option key={item.id} value={item.id}>{item.source_name} · {item.content.slice(0, 45)}</option>)}
           </select></label>
           <button type="button" className="secondary" disabled={!source} onClick={() => void act(async () => {
             const entry = await getDossierSourceDraft(userId, source);
-            editDossier({ ...dossier, entries: [...dossier.entries, { ...entry, section }] });
-            setMessage("已加入待确认内容。请核对并编辑，再保存档案。");
-          })}>准备草稿</button>
+            if (dossier.entries.some((item) => item.id === entry.id || item.source_refs.includes(source))) {
+              setMessage("这份项目或资料已关联档案。如有新成果，请编辑已有经历。");
+              return;
+            }
+            setSourceDraft({ ...entry, section });
+            setSourceLines([]);
+            setIncludeSourceLink(true);
+          })}>预览可导入内容</button>
+          {sourceDraft && <fieldset>
+            <legend>核对资料 · {SECTIONS[sourceDraft.section]}</legend>
+            <label>经历名称<input maxLength={160} value={sourceDraft.title}
+              onChange={(event) => setSourceDraft({ ...sourceDraft, title: event.target.value })} /></label>
+            <p>勾选能描述你本人经历的内容。加入后可修改，保存档案时才会入库。</p>
+            {sourceDraft.bullets.map((line, index) => <label key={index}>
+              <input type="checkbox" checked={sourceLines.includes(index)} onChange={(event) =>
+                setSourceLines((active) => event.target.checked
+                  ? [...active, index] : active.filter((item) => item !== index))} />{line}
+            </label>)}
+            {sourceDraft.url && <label><input type="checkbox" checked={includeSourceLink}
+              onChange={(event) => setIncludeSourceLink(event.target.checked)} />保留项目链接</label>}
+            <button type="button" disabled={!sourceDraft.title.trim()} onClick={() => {
+              editDossier({ ...dossier, entries: [...dossier.entries, {
+                ...sourceDraft, url: includeSourceLink ? sourceDraft.url : null,
+                bullets: sourceDraft.bullets.filter((_, index) => sourceLines.includes(index)),
+              }] });
+              setSourceDraft(null);
+              setMessage("草稿已加入。确认并保存档案后才会写入。");
+            }}>加入选中的内容</button>
+            <button type="button" className="secondary" onClick={() => setSourceDraft(null)}>取消导入</button>
+          </fieldset>}
         </fieldset>
-        {dossier.entries.map((entry) => <fieldset key={entry.id} disabled={busy}>
+        {dossier.entries.map((entry, index) => <fieldset key={entry.id} disabled={busy}>
           <legend>{SECTIONS[entry.section]} · {entry.title || "新经历"}</legend>
           {ENTRY_FIELDS.map(([key, label]) => <label key={key}>{label}<input maxLength={160}
             required={key === "title"} value={entry[key]}
@@ -150,6 +200,10 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
           <label>项目或证明链接<input type="url" value={entry.url ?? ""}
             onChange={(event) => editEntry(entry.id, { url: event.target.value || null })} /></label>
           {entry.source_refs.map((id) => <small key={id}>来源 {id}</small>)}
+          <button type="button" className="secondary" disabled={index === 0}
+            onClick={() => editDossier({ ...dossier, entries: moveItem(dossier.entries, index, index - 1) })}>上移经历</button>
+          <button type="button" className="secondary" disabled={index === dossier.entries.length - 1}
+            onClick={() => editDossier({ ...dossier, entries: moveItem(dossier.entries, index, index + 1) })}>下移经历</button>
           <button type="button" className="secondary" onClick={() => {
             if (window.confirm("从档案删除这条经历？相关产出版本和派生证据也会清理。")) {
               editDossier({ ...dossier, entries: dossier.entries.filter((item) => item.id !== entry.id) });
@@ -191,6 +245,7 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
       </div>}
       {draft && <div className="panel input-panel">
         <h3>编辑草稿</h3>
+        <p>根据已确认的档案生成。请核对事实，再调整措辞。</p>
         <label>文档标题<input maxLength={160} value={draft.content.title} onChange={(event) =>
           editDraft({ ...draft, content: { ...draft.content, title: event.target.value } })} /></label>
         {draft.content.sections.map((item, index) => <fieldset key={index}>
@@ -203,6 +258,12 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
             ...draft, content: { ...draft.content, sections: draft.content.sections.map((entry, idx) =>
               idx === index ? { ...entry, lines: event.target.value.split("\n") } : entry) },
           })} /></label>
+          <button type="button" className="secondary" disabled={index === 0} onClick={() =>
+            editDraft({ ...draft, content: { ...draft.content, sections: moveItem(draft.content.sections, index, index - 1) } })
+          }>上移区块</button>
+          <button type="button" className="secondary" disabled={index === draft.content.sections.length - 1} onClick={() =>
+            editDraft({ ...draft, content: { ...draft.content, sections: moveItem(draft.content.sections, index, index + 1) } })
+          }>下移区块</button>
         </fieldset>)}
         <details><summary>预览</summary><h4>{draft.content.title}</h4>
           {draft.content.sections.filter((item) => item.visible).map((item, index) =>
@@ -230,7 +291,9 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
             purpose: input.purpose, max_chars: input.max_chars, analysis_id: input.analysis_id,
           });
           editDraft({ ...newDraft, content: version.content });
-          setEditing(version);
+          const latestVersion = Math.max(...versions
+            .filter((row) => row.document_id === version.document_id).map((row) => row.version));
+          setEditing({ ...version, version: latestVersion });
         })}>编辑为新版本</button>
         {(["md", ...(version.kind === "resume" ? ["docx"] : [])] as ("md" | "docx")[]).map((format) =>
           <button className="secondary" key={format} disabled={busy} onClick={() => void act(async () => {
@@ -255,6 +318,55 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
           });
         }}>删除产出</button>
       </article>)}
+      <details className="panel input-panel" onToggle={(event) => {
+        if (event.currentTarget.open) void act(async () => {
+          setStories((await getInterviewStories(userId)).stories);
+        });
+      }}>
+        <summary>面试故事（STAR）</summary>
+        <p>从一条已确认的经历开始，按背景、任务、行动和结果组织面试回答。结果还没记录时可以留空。</p>
+        <label>已确认的经历<select value={storyEntryId} disabled={busy || dirty}
+          onChange={(event) => setStoryEntryId(event.target.value)}>
+          <option value="">选择项目、工作、实习或科研</option>
+          {dossier?.entries.filter((entry) => ["project", "work", "internship", "research"].includes(entry.section))
+            .map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}
+        </select></label>
+        <button type="button" disabled={!storyEntryId || busy || dirty} onClick={() => void act(async () =>
+          setStoryDraft(await draftInterviewStory(userId, storyEntryId))
+        )}>起草面试故事</button>
+        {storyDraft && <fieldset disabled={busy || dirty}>
+          <legend>编辑故事草稿</legend>
+          <label>故事名称<input maxLength={255} value={storyDraft.title}
+            onChange={(event) => setStoryDraft({ ...storyDraft, title: event.target.value })} /></label>
+          {storyDraft.notes.length > 0 && <details><summary>查看档案中的职责与成果</summary>
+            <ul>{storyDraft.notes.map((line, index) => <li key={index}>{line}</li>)}</ul>
+          </details>}
+          {STORY_FIELDS.map(([key, label]) => <label key={key}>{label}<textarea rows={2} maxLength={2000}
+            value={storyDraft[key] ?? ""} onChange={(event) =>
+              setStoryDraft({ ...storyDraft, [key]: event.target.value })} /></label>)}
+          <button type="button" disabled={!storyDraft.title.trim()} onClick={() => void act(async () => {
+            const { title, situation, task, action, result, evidence_ids } = storyDraft;
+            await createInterviewStory(userId, {
+              user_id: userId, title, situation, task, action, result, evidence_ids,
+            });
+            setStoryDraft(null);
+            setStories((await getInterviewStories(userId)).stories);
+            setMessage("面试故事已保存。");
+          })}>保存面试故事</button>
+          <button type="button" className="secondary" onClick={() => setStoryDraft(null)}>放弃草稿</button>
+        </fieldset>}
+        {stories.map((story) => <article key={story.id}>
+          <h4>{story.title}</h4>
+          {STORY_FIELDS.map(([key, label]) => story[key] && <p key={key}><strong>{label}</strong> {story[key]}</p>)}
+          {story.evidence_ids.map((id, index) => <EvidenceReference key={id} id={id} label={`依据 ${index + 1}`} />)}
+          <button type="button" className="secondary" disabled={busy} onClick={() => {
+            if (window.confirm("删除这份面试故事？")) void act(async () => {
+              await deleteInterviewStory(userId, story.id);
+              setStories((await getInterviewStories(userId)).stories);
+            });
+          }}>删除故事</button>
+        </article>)}
+      </details>
       {!!message && <p role="status">{message}</p>}
     </section>
   </>;
