@@ -4,36 +4,15 @@ CareerLens 把用户提供的内容变成可回查的 Evidence，再把它用于
 
 ## 组件视图
 
-```mermaid
-flowchart LR
-  Browser[Next.js Web 工作台] --> API[FastAPI]
-  MCPClient[MCP 客户端] --> MCP[MCP Server]
-  API --> Services[共享业务服务]
-  MCP --> Services
-  Services --> PG[(PostgreSQL<br/>业务、对话、Run/Event)]
-  Services --> R[检索服务]
-  R --> Q[(Qdrant<br/>可重建索引)]
-  API -->|写入 Run| PG
-  PG -->|领取 Run| WK[Worker + Coordinator]
-  WK --> Services
-  WK --> PG
-  WK -->|outbox| Q
-  PG -->|Run/Event| API
-  API -.->|SSE| Browser
-  Browser -->|聊天| Graph[LangGraph Copilot]
-  Graph --> R
-  Graph --> Provider[Demo / API / 本地兼容模型]
-  API -->|读写会话消息| PG
-  WK -. 清理旧版快照 .-> CP[(历史 PostgreSQL Checkpoint)]
-  Scraper[Prometheus / Grafana] -.->|GET /metrics| API
-```
+Web 与桌面共享业务服务。入口接收请求，后台运行时负责耗时操作，业务库存放输入和结果。沿着下表可以定位每一层的代码。
 
 | 层 | 职责 | 代码入口 |
 | --- | --- | --- |
-| Web | 演示导入、画像、岗位、报告、对话与评测 | [`frontend/app/workspace/page.tsx`](../frontend/app/workspace/page.tsx) |
+| Web | 资料导入、画像、档案、岗位分析、产出与会话入口 | [`frontend/app/workspace/page.tsx`](../frontend/app/workspace/page.tsx) |
 | API | 请求校验、鉴权、响应与 HTTP 路由 | [`backend/app/api/`](../backend/app/api/) |
-| Domain Services | Evidence、画像修正、岗位分析、报告、隐私操作 | [`backend/app/services/`](../backend/app/services/) |
-| Agent | 按意图分流：证据问答、已保存的岗位缺口、画像修正提示 | [`backend/app/graph/career.py`](../backend/app/graph/career.py) |
+| Domain Services | 证据、画像新鲜度、岗位、学习进度、档案、产出版本与隐私操作 | [`backend/app/services/`](../backend/app/services/) |
+| Copilot | 同步对话按意图分流，支持证据问答、岗位缺口与画像修正提示 | [`backend/app/graph/career.py`](../backend/app/graph/career.py) |
+| 持久 Agent | 按会话保存 Run、审批、模型与工具结果，支持恢复与专家任务 | [运行时入口](../backend/app/runtime/agent/) |
 | Retrieval | 用户范围内的 Dense + Sparse 检索与本地降级 | [`backend/app/retrieval/`](../backend/app/retrieval/) |
 | Runtime | Run/Step/Event、Worker 租约、幂等、SSE 与索引补偿 | [`backend/app/runtime/`](../backend/app/runtime/)、[`backend/app/api/routes/runs.py`](../backend/app/api/routes/runs.py) |
 | Persistence | SQLAlchemy 模型、Alembic 迁移、Qdrant 索引 | [`backend/app/models/`](../backend/app/models/)、[`backend/migrations/`](../backend/migrations/) |
@@ -162,7 +141,7 @@ sequenceDiagram
 
 ## 为什么业务库是事实源
 
-Evidence 原文、画像、分析、报告、会话、Run 和审计保存在业务库。全栈默认采用 PostgreSQL，桌面源码版采用 SQLite。Qdrant 保存用于搜索的索引，可通过 `POST /api/v1/evidence/reindex/{user_id}` 从 Evidence 重建。数据库提交后索引更新由 outbox 补偿。`auto` 模式在 Qdrant 异常时可用本地检索继续运行，调用结果会标明降级状态。
+Evidence 原文、画像、分析、报告、已确认档案、文档版本、会话、Run 和审计保存在业务库。全栈默认采用 PostgreSQL，桌面源码版采用 SQLite。Qdrant 保存用于搜索的索引，可通过 `POST /api/v1/evidence/reindex/{user_id}` 从 Evidence 重建。数据库提交后索引更新由 outbox 补偿。`auto` 模式在 Qdrant 异常时可用本地检索继续运行，调用结果会标明降级状态。
 
 ## 状态、权限和模型边界
 

@@ -100,8 +100,10 @@
 
 - **项目文档**
   - [技术文档首页](docs/README.md)
+  - [产品能力与数据格式](docs/product-capabilities.md)
   - [界面展示](docs/showcase.md)
   - [系统架构](docs/architecture.md)
+  - [桌面与持久 Agent](docs/desktop-and-agent.md)
   - [数据与证据生命周期](docs/data-and-evidence.md)
   - [画像、推荐与自陈探索](docs/profile-and-recommendations.md)
   - [评分与学习路线](docs/job-matching-and-planning.md)

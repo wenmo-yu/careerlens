@@ -11,7 +11,9 @@
 | 系统设计 | 分层、证据生命周期、Agent 与安全边界 | `http://localhost:3000/architecture` |
 | 快速开始 | 启动命令、服务入口和模型模式 | `http://localhost:3000/start` |
 | 工作台 · 导入与画像 | 文本/文件导入、Evidence、画像与能力证据卡 | `http://localhost:3000/workspace#profile` |
-| 工作台 · 岗位匹配 | JD 分析、分数、缺口、课程与学习看板 | `http://localhost:3000/workspace#matching` |
+| 工作台 · 岗位匹配 | 收藏搜索、两到三份岗位对比、历史分析、课程与学习看板 | `http://localhost:3000/workspace#matching` |
+| 工作台 · 个人档案 | 手填经历，预览资料并逐字段合并 | `http://localhost:3000/workspace#dossier` |
+| 工作台 · 我的产出 | 编辑简历、简介与 STAR，下载指定版本 | `http://localhost:3000/workspace#outputs` |
 | 工作台 · 报告 | 版本化八章报告与证据目录 | `http://localhost:3000/workspace#report` |
 | 工作台 · Copilot | 多轮问答、检索诊断与引用回查 | `http://localhost:3000/workspace#copilot` |
 | 工作台 · 自我探索 | 快测、三份自写量表、约束与自定义维度 | `http://localhost:3000/workspace#assessment` |
@@ -37,15 +39,13 @@
 
 系统设计页顶部用四层概览说明交互层、服务层、决策层与数据层的职责；JD 匹配与 Copilot 检索两条请求链、Run/Worker 和权限边界见页面下半部及[架构文档](architecture.md)。
 
-![系统设计页顶部：交互层 / 服务层 / 决策层 / 数据层四层概览](assets/architecture.jpg)
-
 ## 4. 快速开始与工作台
 
-快速开始页顶部给出 Docker 启动与验收命令，服务入口与三种生成模型模式在下半页。工作台保留真实业务接口，预填虚构内容，无需 API Key 即可走默认 Demo 模式。
+快速开始页顶部给出启动命令和服务入口。虚构案例在独立页面。新工作区的个人表单从空白开始，可使用默认 Demo 模式粘贴案例材料或上传文件。以下工作台旧截图展示了填入合成资料后的界面。
 
 ![快速开始页顶部：Docker 启动与验收命令](assets/start.jpg)
 
-![工作台总览：预填的导入、画像、岗位、报告与 Copilot 区域](assets/workspace.jpg)
+![填入合成资料后的工作台总览，包含导入、画像、岗位和报告区域](assets/workspace.jpg)
 
 ## 5. 导入结果卡与证据回查
 
@@ -67,7 +67,11 @@
 
 ## 7. 岗位逐项匹配、课程与学习看板
 
-分数卡给出本轮规则匹配分（本例 70%）和“不是录用概率”的提示；逐项表标出 `partial` / `gap` 与证据条数。学习计划按周排布，写回的状态有五种；课程目录展示技能、学时、先修、许可与验收方式，职业方向只按可回查技能覆盖排序，不使用人格测评结果。
+在「岗位收藏与对比」勾选两到三份已存岗位。每份岗位有当前分析时，卡片会并排显示技能组覆盖、待核实项、资格摘要和预计学习小时。下方的虚构例子中，数据工程岗位多了一项 Docker 确认缺口，排期也更长。
+
+![两份已分析岗位的并排对比](assets/saved-job-comparison.jpg)
+
+打开分析详情可以展开原文和证据。学习计划按周排布，可记录实际小时和成果引用。本地课程目录同时展示先修、学时与验收方式。下方的旧截图示例提供不同视图的布局参考。 [评分与学习路线](job-matching-and-planning.md)
 
 ![规则匹配分卡：70%，不是录用概率](assets/score-card.jpg)
 
@@ -81,11 +85,17 @@
 
 ## 8. 版本化职业报告
 
-报告把当前画像和一次岗位分析整理成八个固定章节，每次生成都会留一个版本，方便回看判断是怎么变化的。截图里的报告用的是 Demo 确定性模型，只引用了 1 条证据——这个数字是真实的，不是演示效果。点开“证据目录”，每个 Evidence ID 和它的来源都列得很清楚，顺着就能回到原文。
+报告把一次岗位分析、证据和学习计划整理成可查阅的版本。使用者可选择附上自我探索记录，并编辑行动建议与备注另存。展开证据目录能看到该版本引用的来源。 [保存与下载](product-capabilities.md#保存与下载)
 
 ![报告版本、Provider 诊断与四个摘要项](assets/report.jpg)
 
 ![报告证据目录展开：列出引用的 Evidence ID 与来源](assets/report-evidence.jpg)
+
+### 个人档案与简历
+
+从已有资料选中字段并合并到档案，再到「我的产出」选择经历、用途和语言。可编辑草稿、调整区块、保存新版本，或下载指定版本的 DOCX 和 Markdown。截图使用虚构经历和账号。
+
+![我的产出与保存的中文简历版本](assets/resume-workbench.jpg)
 
 ## 9. Career Copilot 与证据引用
 
@@ -123,6 +133,6 @@
 
 ## 14. Windows 桌面设置
 
-在桌面宿主内打开 `/settings`，可以核对开机自启状态和指向的本机程序路径。启用后，宿主随当前用户登录在托盘启动，由 daemon 管理后台进程。 [Windows 源码启动](../desktop/README.md)
+在桌面宿主内打开 `/settings`，可以设置本机模型、连接已有 HTTPS 服务与查看开机自启状态。启用自启后，宿主随当前用户登录在托盘启动，由 daemon 管理后台进程。 [Windows 安装与源码](../desktop/README.md)
 
 每条业务链路的实现边界见[架构说明](architecture.md)和[Agent、检索与模型](agent-and-retrieval.md)。

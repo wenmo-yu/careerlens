@@ -107,27 +107,36 @@ python -m app.runtime.agent.scheduler
 - `POST /api/v1/runs/uploads`：文档/媒体走后台上传，返回 Run ID。
 - `GET /api/v1/connectors/registry`：查看全部可用来源及可信等级。
 - `POST /api/v1/connectors/browser/import`：导入当前页采集 JSON（扩展现支持八个平台）；互动只作兴趣线索。
-- `POST /api/v1/connectors/public-link/import`、`POST /api/v1/connectors/github/import`：手填公开链接证据卡、自备只读令牌导入仓库元数据与 README。
+- `POST /api/v1/connectors/public-link/import` 保存用户手填链接卡。`POST /api/v1/connectors/github/preview` 先预览仓库资料，`POST /api/v1/connectors/github/import` 导入勾选的快照。
 - `POST /api/v1/connectors/bilibili/import`、`POST /api/v1/connectors/weibo/import`：用户导出的平台 JSON / CSV。
 - `GET /api/v1/evidence`、`GET /api/v1/evidence/{id}`、`DELETE /api/v1/evidence/{id}`：列出、查看、删除证据。
 - `GET /api/v1/evidence/search`、`POST /api/v1/evidence/reindex/{user_id}`：检索诊断与重建索引。
 
 **画像与偏好**
-- `GET /api/v1/profiles/{user_id}`、`POST /api/v1/profiles/{user_id}/rebuild`：读取与重建画像。
+- `GET /api/v1/profiles/{user_id}`、`POST /api/v1/profiles/{user_id}/rebuild` 读取或根据已有 Evidence 重建画像。读取结果含新鲜度，导入后可重建。
 - `GET /api/v1/profiles/{user_id}/overview`、`GET /api/v1/profiles/{user_id}/agent-manifest`：画像统计与 Agent 能力清单。
 - `POST /api/v1/profiles/{user_id}/proposals`、`POST /api/v1/profiles/proposals/{id}/decision`：草案 → 确认，不静默改长期画像。
 - `GET/PUT /api/v1/profiles/{user_id}/dimensions`、`GET/PUT /api/v1/profiles/{user_id}/view-preferences`、`GET/PUT /api/v1/constraints/me` 读取或更新自定义维度、展示模式与约束。
-- `GET /api/v1/profiles/{user_id}/interview-stories` 列出面试故事，`POST` 新建，`DELETE /api/v1/profiles/{user_id}/interview-stories/{story_id}` 删除单条。
+- `GET /api/v1/profiles/{user_id}/interview-stories/draft/{entry_id}` 读取选中档案经历的 STAR 草稿。`GET/POST /api/v1/profiles/{user_id}/interview-stories` 列出或保存故事，`DELETE /api/v1/profiles/{user_id}/interview-stories/{story_id}` 删除单条。
+
+**个人档案与产出**
+- `GET/PUT /api/v1/career/{user_id}/dossier` 读取或保存档案。提交时带 `expected_revision`，更新时遇到 409 应先重新读取。
+- `GET /api/v1/career/{user_id}/dossier/source-draft/{evidence_id}` 返回可供审核的资料字段。用户确认并保存档案后才会写入。
+- `POST /api/v1/career/{user_id}/documents/draft` 生成简介、自我介绍或简历草稿。可传所选经历与可选岗位。仅在显式传 `polish: true` 时请求模型措辞建议，采用的内容由用户控制。
+- `GET/POST /api/v1/career/{user_id}/documents` 列出或保存版本。保存使用 `save_key`，后续编辑还需传 `document_id` 与 `expected_version`。
+- `GET /api/v1/career/{user_id}/documents/{version_id}/download?format=docx` 下载指定版本，也可选 `format=md`。`DELETE /api/v1/career/{user_id}/documents/{document_id}` 删除该产物的保存版本。
 
 **岗位、推荐与学习**
-- `POST /api/v1/jobs/analyze`：同步岗位分析，返回 JobAnalysis ID。
+- `POST /api/v1/jobs/analyze` 同步分析，返回 JobAnalysis ID、资格状态及可为空的技能分。`GET /api/v1/jobs` 按用户、标题与分页查询历史，`GET /api/v1/jobs/{analysis_id}` 读取原分析。
 - `GET /api/v1/catalog/roles`、`GET /api/v1/catalog/courses`：本地职业/课程目录。
 - `POST /api/v1/recommendations/roles`、`POST /api/v1/recommendations/learning-plan`：确定性方向与课程推荐。
-- `POST/GET /api/v1/saved-jobs` 保存和列出 JD，`GET /api/v1/saved-jobs/compare?user_id=...` 返回最近最多 3 份 JD，`DELETE /api/v1/saved-jobs/{id}` 删除一份。
-- `GET /api/v1/learning/plans/{plan_id}`、`POST /api/v1/learning/plans/{plan_id}/progress`：读取计划与写入看板进度。
+- `POST/GET /api/v1/saved-jobs` 保存或查询收藏，列表支持 `q`、`offset`、`limit`。`PUT /api/v1/saved-jobs/{id}` 按 `revision` 更新，`DELETE` 移除收藏。更新收藏保留独立的岗位分析。
+- `GET /api/v1/saved-jobs/compare?user_id=...&ids=ID1&ids=ID2` 对比所选两到三份收藏。有对应当前分析时返回资格与匹配摘要。
+- `GET /api/v1/learning/plans/{plan_id}` 读取计划与进度，`POST /api/v1/learning/plans/{plan_id}/progress` 更新一项状态、实际工时、成果证据或备注。计划 ID 使用对应岗位分析 ID。
 
 **报告与对话**
 - `POST /api/v1/reports`、`GET /api/v1/reports?user_id=...`、`GET /api/v1/reports/{id}/markdown`：生成、列出、下载版本化报告。
+- `POST /api/v1/reports/{id}/revision` 保存更新后的行动建议与备注，已保存的分析事实保持在报告快照中。
 - `POST /api/v1/chat` 使用 LangGraph 编排本次对话。下一轮传入服务端返回的 `thread_id`，`messages` 最多返回最近 80 条消息。
 
 **后台任务（Run / Worker）**
@@ -406,15 +415,15 @@ Bilibili Connector 只接收用户主动提供的 UTF-8 JSON，不读取 Cookie�
 
 可选的 [`browser-helper/`](../browser-helper/README.md) 是 Chrome/Edge 本地页面采集工具：用户在 Bilibili、微博、抖音、掘金、CSDN、知乎、小红书或 GitHub 自己的页面登录、滚动加载，多次点击扩展汇总当前已加载的发布或互动条目，移除误采项并导出 JSON。工作台可逐条勾选，只有确认后才会写入 Evidence。扩展不读取 Cookie，也不提供后台同步；单次读取最多 100 条、一个分组最多保留 200 条，后端单文件最多 200 条且 2 MB。它不保证完整账号历史；点赞、收藏、关注仅作为兴趣线索，不直接推断技能。页面结构变化时可能漏项，详见[使用说明与限制](../browser-helper/README.md)。
 
-GitHub 走「用户自备只读令牌」，不需要注册 OAuth 应用：
+GitHub 使用用户自备的只读令牌。先预览仓库：
 
 ```bash
-curl -X POST http://localhost:8000/api/v1/connectors/github/import \
+curl -X POST http://localhost:8000/api/v1/connectors/github/preview \
   -H 'Content-Type: application/json' \
   -d '{"user_id":"u1","token":"github_pat_xxx","repos":["owner/name"]}'
 ```
 
-`repos` 为空时取最近推送的 10 个自有仓库；只读元数据与 README（单个仓库最多 6000 字符）；令牌只在本次请求内存中使用，不落库、不写日志。创建最小权限令牌的步骤见 [GitHub 仓库导入](github-token-import.md)。
+从 `choices` 取选中仓库的 `repo` 和 `snapshot`，提交给 `POST /api/v1/connectors/github/import`。传入选中的 `repos`，以及以 `repo` 为键、`snapshot` 为值的 `reviewed_snapshots` 对象。内容若变更，该项目会提示重新预览。`repos` 在预览时留空则读取最近推送的最多十个自有仓库。令牌只在请求内存中使用。 [GitHub 仓库导入](github-token-import.md)
 
 启用 OCR / ASR：
 

@@ -71,7 +71,7 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 
 | 路径 | 放的是什么 | AI 什么时候读 |
 | --- | --- | --- |
-| `README.md` | 产品定位、快速开始、架构图、技术栈、验证摘要 | 第一次理解项目；不要在这里找接口细节 |
+| `README.md` | 产品定位、界面展示、合成案例、快速开始、学习入口与验证摘要 | 第一次理解项目；接口细节看 `docs/` |
 | `CHANGELOG.md` | v0.1→v0.4 版本变更与破坏性修复 | 判断「以前/现在」、某行为何时引入 |
 | `ROADMAP.md` | 维护顺序和待环境验证项 | 判断哪些是计划、哪些已完成 |
 | `CONTRIBUTING.md` / `SECURITY.md` / `CODE_OF_CONDUCT.md` / `LICENSE` | 社区与法律文件 | 发布、贡献、安全相关任务 |
@@ -82,6 +82,7 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `docs-site/` | Docsify 教程站壳、侧栏、构建脚本 | 改教程站、发布 Pages、链接/锚点 |
 | `docs/` | 公开技术文档 | 架构、数据、Agent/检索、运维口径；`docs/adr/` 是 V4 决策记录 |
 | `docs/product-capabilities.md` | 工作台输入、处理和导出格式 | 改入口、README 或产品功能时核对 |
+| `docs/assets/saved-job-comparison.jpg` / `docs/assets/resume-workbench.jpg` | 当前工作台的岗位对比与简历版本截图 | README 和界面展示复用，使用虚构资料重拍 |
 | `contracts/` | V4 版本化机器可读契约：OpenAPI、API 基线、Runtime JSONL v1、daemon、agent runtime/multi/schedule/role/inbox/mcp-connector/wake/file broker | 改跨端/跨进程接口前先读；不要把 JSONL 日志当业务事实 |
 | `agent-runtime/` | 自研 Agent Core M0 原型：ScriptedModel、内存端口、JSONL 双向 RPC | 只用于验证状态机/协议；不要当生产运行时或安全边界 |
 | `desktop/` | Tauri 2 Host：daemon 自动启动、命名管道控制、托盘、关窗后台、NSIS 构建脚本 | 桌面壳与进程边界；不直连业务库、不替代 daemon |
