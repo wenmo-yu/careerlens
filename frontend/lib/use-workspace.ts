@@ -39,10 +39,14 @@ import {
   getCourses,
   recommendRoles,
   saveJob,
+  saveReportRevision,
   listSavedJobs,
   listPendingProfileUpdates,
   compareSavedJobs,
+  getLearningPlan,
   updateLearningProgress,
+  type LearningProgressEntry,
+  type ProgressChanges,
   type Course,
   type LearningPlanStep,
   type RoleSuggestion,
@@ -84,6 +88,7 @@ export function useWorkspace(
   const [roleSuggestions, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [savedJobs, setSavedJobs] = useState<SavedJob[]>([]);
+  const [jobComparison, setJobComparison] = useState<SavedJob[]>([]);
   const [savedJobTitle, setSavedJobTitle] = useState("");
   const [report, setReport] = useState<CareerReport | null>(null);
   const [chatInput, setChatInput] = useState("");
@@ -114,6 +119,9 @@ export function useWorkspace(
   const [latestRun, setLatestRun] = useState<BackgroundRun | null>(null);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [tasksVersion, setTasksVersion] = useState(0);
+  const [learningProgress, setLearningProgress] = useState<{
+    planId: string; userId: string; items: LearningProgressEntry[];
+  } | null>(null);
   const activeAction = useRef(false);
   const submittedKeys = useRef(new Map<string, string>());
   const gapNames = confirmedGaps.split(/[,，、\n]+/).map((item) => item.trim()).filter(Boolean);
@@ -124,6 +132,20 @@ export function useWorkspace(
     (analysis.report.self_assessment?.education ?? null) !== selfAssessment.education ||
     JSON.stringify(analysis.report.self_assessment?.confirmed_gaps ?? []) !== JSON.stringify(gapNames)
   ));
+  const planId = analysis?.id;
+  const planProgress = learningProgress?.planId === planId && learningProgress?.userId === userId
+    ? learningProgress.items : null;
+
+  useEffect(() => {
+    if (!planId) return;
+    let active = true;
+    void getLearningPlan(planId, userId).then((plan) => {
+      if (active) setLearningProgress({ planId, userId, items: plan.items });
+    }, () => {
+      if (active) setNotice({ kind: "error", text: "读取学习进度失败。请重新打开这份分析。" });
+    });
+    return () => { active = false; };
+  }, [planId, userId]);
 
   const skills = useMemo(
     () => profile?.items.filter((item) => item.category === "skill") ?? [],
@@ -216,6 +238,7 @@ export function useWorkspace(
     const result = task.result;
     void run("run-result", async () => {
       if (task.operation === "file_import" || task.operation === "media_import") {
+        retryResources();
         const { items } = await listWikiEvidence(userId);
         const wanted = new Set(result.evidence_ids ?? []);
         setImportResult({
@@ -235,7 +258,11 @@ export function useWorkspace(
         restoreAnalysis(saved);
         document.getElementById("matching")?.scrollIntoView();
       } else if (result.report_id) {
-        setReport(await getCareerReport(result.report_id));
+        const saved = await getCareerReport(result.report_id);
+        const origin = await getJobAnalysis(saved.job_analysis_id).catch(() => null);
+        if (origin?.user_id === userId) restoreAnalysis(origin);
+        else setAnalysis(null);
+        setReport(saved);
         document.getElementById("report")?.scrollIntoView();
       } else if (result.wiki_slug) {
         setOpenedWiki({ userId, page: await getWikiPage(userId, result.wiki_slug) });
@@ -275,13 +302,17 @@ export function useWorkspace(
     if (!analysisId && !reportId) return;
     let active = true;
     const request = analysisId ? getJobAnalysis(analysisId) : getCareerReport(reportId!);
-    void request.then((saved) => {
+    void request.then(async (saved) => {
       if (!active) return;
       if (saved.user_id !== userId) {
         setNotice({ kind: "error", text: "当前工作区无法查看这项结果。" });
       } else if ("jd_text" in saved) {
         restoreAnalysis(saved);
       } else {
+        const origin = await getJobAnalysis(saved.job_analysis_id).catch(() => null);
+        if (!active) return;
+        if (origin?.user_id === userId) restoreAnalysis(origin);
+        else setAnalysis(null);
         setReport(saved);
       }
     }, () => {
@@ -290,11 +321,16 @@ export function useWorkspace(
     return () => { active = false; };
   }, [userId]);
 
-  function handleBuildProfile(event: FormEvent) {
-    event.preventDefault();
+  function handleBuildProfile(event?: FormEvent) {
+    event?.preventDefault();
     void run("profile", async () => {
-      await importEvidence(userId, evidenceText);
-      const result = await rebuildProfile(userId);
+      if (event) {
+        await importEvidence(userId, evidenceText);
+      }
+      const result = await rebuildProfile(userId).catch((error: unknown) => {
+        retryResources();
+        throw error;
+      });
       setProfile(result);
       setOverview(await getProfileOverview(userId));
       setEvidenceList((await listEvidence(userId)).items);
@@ -326,9 +362,21 @@ export function useWorkspace(
       });
       setSavedJobs((await listSavedJobs(userId)));
       setSavedJobTitle("");
-      const comparison = await compareSavedJobs(userId);
-      setNotice({ kind: "ok", text: `已保存「${saved.title}」；当前可对比 ${comparison.count} 份 JD。${comparison.note}` });
+      setNotice({ kind: "ok", text: `已保存「${saved.title}」。` });
     });
+  }
+
+  function handleCompareJobs(ids: string[]) {
+    void run("compare-jobs", async () => {
+      setJobComparison((await compareSavedJobs(userId, ids)).jobs);
+    });
+  }
+
+  function handleOpenJob(job: SavedJob) {
+    setJobTitle(job.title);
+    setJdText(job.jd_text);
+    setAnalysis(null);
+    setReport(null);
   }
 
   function handleRecommendRoles() {
@@ -339,22 +387,35 @@ export function useWorkspace(
     });
   }
 
-  function handleProgress(step: LearningPlanStep, status: string) {
-    if (analysisChanged) return;
+  function handleProgress(step: LearningPlanStep, changes: ProgressChanges, revision: number) {
+    if (!planId || planProgress === null) return;
     void run("progress", async () => {
-      await updateLearningProgress(analysis?.id ?? "manual-plan", userId, {
-        skill: step.skill, stage: step.stage, status,
-        evidence_ids: step.source_evidence_ids ?? [],
-        actual_hours: step.estimated_hours ?? 0,
-      });
-      setNotice({ kind: "ok", text: `${step.skill} 进度已更新为「${status}」；完成状态不会自动新增能力事实。` });
+      try {
+        const saved = await updateLearningProgress(planId, userId, {
+          skill: step.skill, stage: step.stage, expected_revision: revision, ...changes,
+        });
+        setLearningProgress((current) => current?.planId === planId && current.userId === userId
+          ? { ...current, items: [
+            ...current.items.filter((row) => row.stage !== saved.stage || row.skill !== saved.skill),
+            saved,
+          ] } : current);
+        setNotice({ kind: "ok", text: `${step.skill} 的学习记录已保存。` });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 409) {
+          const latest = await getLearningPlan(planId, userId);
+          setLearningProgress((current) => current?.planId === planId && current.userId === userId
+            ? { ...current, items: latest.items } : current);
+        }
+        throw error;
+      }
     });
   }
 
   function handleChat(event: FormEvent) {
     event.preventDefault();
     void run("chat", async () => {
-      const result = await sendChat(userId, chatInput, chat?.thread_id, analysis?.id, knowledgeMode);
+      const result = await sendChat(userId, chatInput, chat?.thread_id,
+        analysisChanged ? undefined : analysis?.id, knowledgeMode);
       setChat(result);
     });
   }
@@ -388,11 +449,12 @@ export function useWorkspace(
     });
   }
 
-  function handleReport() {
+  function handleReport(assessmentIds: string[]) {
     if (!analysis || analysisChanged) return;
     void run("report", async () => {
-      await submitTask(JSON.stringify([userId, "report", analysis.id]), (key) =>
-        createRun(userId, { operation: "report", input: { job_analysis_id: analysis.id } }, key));
+      const input = { job_analysis_id: analysis.id, assessment_result_ids: assessmentIds };
+      await submitTask(JSON.stringify([userId, "report", input]), (key) =>
+        createRun(userId, { operation: "report", input }, key));
     });
   }
 
@@ -408,6 +470,14 @@ export function useWorkspace(
       anchor.click();
       URL.revokeObjectURL(url);
       setNotice({ kind: "ok", text: "Markdown 职业报告已下载。" });
+    });
+  }
+
+  function handleReportRevision(actions: string[], note: string) {
+    if (!report) return;
+    void run("report-edit", async () => {
+      setReport(await saveReportRevision(report.id, actions, note));
+      setNotice({ kind: "ok", text: "行动建议已保存为新的报告版本。" });
     });
   }
 
@@ -585,6 +655,6 @@ export function useWorkspace(
 
 
   return {
-    userId, evidenceText, setEvidenceText, profile, setProfile, overview, setOverview, evidenceList, setEvidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, setAnalysis, roleSuggestions, setRoleSuggestions, courses, setCourses, savedJobs, setSavedJobs, savedJobTitle, setSavedJobTitle, report, setReport, chatInput, setChatInput, chat, setChat, knowledgeMode, setKnowledgeMode, wikiSources, setWikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, setOpenedWiki, memoryInput, setMemoryInput, proposal, setProposal, evaluation, setEvaluation, telemetry, setTelemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, setAuditEvents, busy, setBusy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, setLatestRun, importResult, setImportResult, tasksVersion, setTasksVersion, run, submitTask, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleRecommendRoles, handleProgress, handleChat, loadWikiSources, handleWikiCompile, openWiki, handleReport, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleUpload, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
+    userId, evidenceText, setEvidenceText, profile, setProfile, overview, setOverview, evidenceList, setEvidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, setAnalysis, roleSuggestions, setRoleSuggestions, courses, setCourses, savedJobs, setSavedJobs, savedJobTitle, setSavedJobTitle, report, setReport, chatInput, setChatInput, chat, setChat, knowledgeMode, setKnowledgeMode, wikiSources, setWikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, setOpenedWiki, memoryInput, setMemoryInput, proposal, setProposal, evaluation, setEvaluation, telemetry, setTelemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, setAuditEvents, busy, setBusy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, setLatestRun, importResult, setImportResult, tasksVersion, setTasksVersion, run, submitTask, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, handleRecommendRoles, planProgress, handleProgress, handleChat, loadWikiSources, handleWikiCompile, openWiki, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleUpload, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
   };
 }

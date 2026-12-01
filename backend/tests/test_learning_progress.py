@@ -33,33 +33,53 @@ async def test_progress_only_links_existing_evidence(client):
     )
     assert created.status_code == 201
     e_real = created.json()["items"][0]["id"]
+    rebuilt = await client.post(f"/api/v1/profiles/{user_id}/rebuild")
+    assert rebuilt.is_success
+    analyzed = await client.post("/api/v1/jobs/analyze", json={
+        "user_id": user_id, "title": "搜索开发", "jd_text": "岗位需要熟悉 RAG 检索应用方法。",
+        "self_assessment": {"confirmed_gaps": ["RAG"]},
+    })
+    assert analyzed.is_success, analyzed.text
+    plan_id = analyzed.json()["id"]
+    plan_url = f"/api/v1/learning/plans/{plan_id}"
 
     response = await client.post(
-        "/api/v1/learning/plans/plan1/progress",
+        f"{plan_url}/progress",
         params={"user_id": user_id},
         json={"skill": "RAG", "stage": 1, "status": "待提交作品",
-              "evidence_ids": [e_real], "actual_hours": 3},
+              "evidence_ids": [e_real], "actual_hours": 3, "expected_revision": 0},
     )
     assert response.status_code == 200, response.text
     assert response.json()["status"] == "待提交作品"
 
     bad = await client.post(
-        "/api/v1/learning/plans/plan1/progress",
+        f"{plan_url}/progress",
         params={"user_id": user_id},
-        json={"skill": "RAG", "stage": 2, "status": "已核对", "evidence_ids": ["not-mine"]},
+        json={"skill": "RAG", "stage": 1, "status": "已核对", "evidence_ids": ["not-mine"]},
     )
     assert bad.status_code == 422
 
     bad_status = await client.post(
-        "/api/v1/learning/plans/plan1/progress",
+        f"{plan_url}/progress",
         params={"user_id": user_id},
         json={"skill": "RAG", "stage": 2, "status": "已完成"},
     )
     assert bad_status.status_code == 422
 
-    plan = await client.get("/api/v1/learning/plans/plan1", params={"user_id": user_id})
+    updated = await client.post(f"{plan_url}/progress", params={"user_id": user_id}, json={
+        "skill": "RAG", "stage": 1, "status": "已核对", "expected_revision": 1,
+    })
+    assert updated.is_success and updated.json()["revision"] == 2
+    stale = await client.post(f"{plan_url}/progress", params={"user_id": user_id}, json={
+        "skill": "RAG", "stage": 1, "actual_hours": 0, "expected_revision": 1,
+    })
+    assert stale.status_code == 409
+    assert (await client.get("/api/v1/learning/plans/manual-plan",
+                             params={"user_id": user_id})).status_code == 404
+    plan = await client.get(plan_url, params={"user_id": user_id})
     assert plan.status_code == 200
     assert plan.json()["items"][0]["evidence_ids"] == [e_real]
+    assert plan.json()["items"][0]["actual_hours"] == 3
 
 
 async def test_new_tables_are_exported_and_deleted(session_factory):

@@ -29,7 +29,7 @@ from app.models.heartbeat import RuntimeHeartbeat
 from app.models.mcp_connector import AgentMcpConnector
 from app.models.multi import AgentTask, AgentTaskBudgetUse, AgentTeamMessage
 from app.models.notification import AgentNotificationRead
-from app.models.profile import ProfileItem
+from app.models.profile import ProfileBuildState, ProfileItem
 from app.models.role import AgentRole
 from app.models.run import AgentRun, RunEvent
 from app.models.schedule import AgentSchedule, AgentScheduleOccurrence
@@ -712,6 +712,10 @@ async def _saved_analysis(factory, user_id):
             user_id=user_id, name="Docker", category="skill", level=3, confidence=0.95,
             evidence_ids=["career-fixture"],
         ))
+        session.add(ProfileBuildState(
+            user_id=user_id, evidence_revision=1, profile_revision=1,
+            built_from_evidence_revision=1,
+        ))
     async with factory() as session:
         analysis = await analyze_job(
             session, user_id=user_id, title="Platform role", jd_text="Required: Docker and SQL.",
@@ -862,8 +866,10 @@ async def test_report_draft_is_previewed_approved_saved_once_and_exported(
     report = await client.get(f"/api/v1/reports/{ids[0]}/markdown")
     assert report.status_code == 200 and "CareerLens Report v1" in report.text
     if remote:
-        assert "生成后应当原样保存的职业报告。" in preview.json()["content"]
-        assert "生成后应当原样保存的职业报告。" in report.text
+        assert "生成后应当原样保存的职业报告。" not in preview.json()["content"]
+        assert "回顾证据" in preview.json()["content"]
+        assert "生成后应当原样保存的职业报告。" not in report.text
+        assert "回顾证据" in report.text
         assert len(model_calls) == 1 and model_calls[0][0] == "career_report"
 
 
@@ -1059,7 +1065,8 @@ async def test_approval_dto_capabilities_and_idempotent_decision(agent_api):
     )
     payload = response.json()
     assert payload["write_tools"] == [
-        "save_career_note", "save_career_report", "save_job_analysis", "save_profile_proposal",
+        "save_career_document", "save_career_note", "save_career_report", "save_job_analysis",
+        "save_profile_proposal",
         "update_learning_progress", "write_workspace_file",
     ]
     assert payload["tool_ledger"] is True

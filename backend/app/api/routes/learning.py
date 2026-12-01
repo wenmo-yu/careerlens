@@ -7,16 +7,23 @@ Evidence IDs; it never creates a new capability fact.
 import hashlib
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
-from app.models.learning import LearningProgress, SavedJob
+from app.models.learning import SavedJob
 from app.runtime.store import check_write_scope
 from app.security import authorize_user
-from app.services.learning_progress import ProgressCreate, save_progress
+from app.services.learning_progress import (
+    LearningPlanNotFound,
+    ProgressConflict,
+    ProgressCreate,
+    progress_item,
+    read_progress,
+    save_progress,
+)
 
 router = APIRouter()
 Session = Annotated[AsyncSession, Depends(get_session)]
@@ -128,16 +135,23 @@ async def compare_saved_jobs(
     user_id: str,
     session: Session,
     authorization: Annotated[str | None, Header()] = None,
+    ids: Annotated[list[str] | None, Query()] = None,
 ) -> dict:
     await authorize_user(
         session, user_id=user_id, authorization=authorization, required_scope="read"
     )
-    rows = list(await session.scalars(
-        select(SavedJob)
-        .where(SavedJob.user_id == user_id)
-        .order_by(SavedJob.created_at.desc())
-        .limit(3)
-    ))
+    query = select(SavedJob).where(SavedJob.user_id == user_id)
+    if ids is not None:
+        if not 2 <= len(ids) <= 3 or len(ids) != len(set(ids)):
+            raise HTTPException(422, "Select two or three distinct saved jobs")
+        by_id = {record.id: record for record in await session.scalars(
+            query.where(SavedJob.id.in_(ids))
+        )}
+        if set(by_id) != set(ids):
+            raise HTTPException(404, "A saved job is no longer available")
+        rows = [by_id[id] for id in ids]
+    else:
+        rows = list(await session.scalars(query.order_by(SavedJob.created_at.desc()).limit(3)))
     return {
         "count": len(rows),
         "jobs": [{"id": row.id, "title": row.title, "jd_text": row.jd_text,
@@ -159,15 +173,10 @@ async def get_learning_plan(
     await authorize_user(
         session, user_id=user_id, authorization=authorization, required_scope="read"
     )
-    rows = await session.scalars(
-        select(LearningProgress).where(
-            LearningProgress.user_id == user_id, LearningProgress.plan_id == plan_id
-        ).order_by(LearningProgress.stage)
-    )
-    return {"plan_id": plan_id, "items": [{
-        "skill": row.skill, "stage": row.stage, "status": row.status,
-        "evidence_ids": row.evidence_ids, "actual_hours": row.actual_hours, "note": row.note,
-    } for row in rows]}
+    try:
+        return await read_progress(session, user_id, plan_id)
+    except LearningPlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
 
 
 @router.post("/learning/plans/{plan_id}/progress")
@@ -183,7 +192,11 @@ async def upsert_progress(
     )
     try:
         existing = await save_progress(session, user_id, plan_id, payload)
+    except LearningPlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ProgressConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     await session.commit()
-    return {"skill": existing.skill, "stage": existing.stage, "status": existing.status}
+    return progress_item(existing)

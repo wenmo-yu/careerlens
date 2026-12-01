@@ -78,6 +78,22 @@ async def list_constraints(
     return [{"kind": row.kind, "value": row.value, "strength": row.strength} for row in rows]
 
 
+@router.delete("/constraints/me/{kind}")
+async def clear_constraint(
+    kind: str, user_id: str, session: Session, authorization: Authorization = None,
+) -> dict:
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="write",
+        touch=False,
+    )
+    await check_write_scope(session, user_id)
+    await session.execute(delete(UserConstraint).where(
+        UserConstraint.user_id == user_id, UserConstraint.kind == kind,
+    ))
+    await session.commit()
+    return {"deleted": True}
+
+
 @router.get("/profiles/{user_id}/dimensions")
 async def list_dimensions(
     user_id: str,

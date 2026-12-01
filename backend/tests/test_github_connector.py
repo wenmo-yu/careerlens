@@ -69,7 +69,7 @@ async def test_fetch_builds_items_without_leaking_token():
     assert skipped == 0
     assert len(items) == 1
     item = items[0]
-    assert item.external_id == "github:octo/demo@2026-11-01T10:00:00Z"
+    assert item.external_id == f"github:octo/demo:{item.metadata['github_snapshot']}"
     assert "README 摘录" in item.content
     assert "FastAPI" in item.content
     assert item.metadata["claim_strength"] == "self_reported_published"

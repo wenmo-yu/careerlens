@@ -104,8 +104,32 @@ test.describe("workbench happy path", () => {
     await result.getByText("展开证据定位（1 条）").click();
     await result.getByRole("button", { name: "hy4-upload.html" }).click();
     await expect(result.getByText("林澈用 Python 完成课程接口。", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "根据已导入的资料更新画像" }).click();
+    await expect(page.locator(".skill-list")).toContainText("Python");
     await page.getByLabel("用户标识").fill("e2e-next-" + Date.now());
     await expect(result).toHaveCount(0);
+  });
+
+  test("saves a dossier and opens a downloadable resume after refresh", async ({ page }) => {
+    await page.goto("/workspace");
+    await page.getByLabel("用户标识").fill("e2e-dossier-" + Date.now());
+    const dossier = page.locator("#dossier");
+    await dossier.getByLabel("姓名", { exact: true }).fill("林澈");
+    await dossier.getByRole("button", { name: "添加经历" }).click();
+    await dossier.getByLabel("名称", { exact: true }).fill("教学数据核对工具");
+    await dossier.getByLabel("职责与成果（每行一项）").fill("使用 Python 整理并核对样例。");
+    await dossier.getByRole("button", { name: "确认并保存档案" }).click();
+    await expect(dossier).toContainText("档案已保存");
+    const outputs = page.locator("#outputs");
+    await outputs.getByRole("button", { name: "生成草稿" }).click();
+    await expect(outputs.getByLabel("文档标题")).toHaveValue("林澈 · 简历");
+    await outputs.getByRole("button", { name: "保存版本" }).click();
+    await expect(outputs.getByRole("heading", { name: "林澈 · 简历 · 版本 1" })).toBeVisible();
+    await page.reload();
+    await expect(outputs.getByRole("heading", { name: "林澈 · 简历 · 版本 1" })).toBeVisible();
+    const saved = page.waitForEvent("download");
+    await outputs.getByRole("button", { name: "下载 DOCX" }).click();
+    expect((await saved).suggestedFilename()).toMatch(/\.docx$/);
   });
 
   test("empty states tell the user what to do next", async ({ page }) => {
