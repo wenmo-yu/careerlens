@@ -42,6 +42,7 @@
 | 读 JD 和比较岗位 | `get_job_requirements`、`get_job_analysis`、`compare_jobs`、`analyze_skill_gap` |
 | 规划下一周的学习 | `get_learning_plan`、`propose_learning_plan`、`get_learning_progress` |
 | 整理报告和画像建议 | `generate_career_report`、`save_career_report`、`propose_profile_update` |
+| 按确认经历准备简历或自我介绍 | `get_career_dossier`、`generate_career_document`、`save_career_document`、`list_career_documents` |
 
 在 Agent 完成岗位草稿后，可预览并批准保存岗位分析和学习计划。结果卡打开保存的岗位输入与报告。画像建议保存为待审核条目，最终应用仍由本人确认。手动填写岗位或核对原文可以直接打开「资料与结果」。虚构体验保存在独立案例页，个人表单初始为空。
 
@@ -50,6 +51,8 @@
 较大结果可通过 `result_ref` 读取。使用 `read_tool_result` 按章节查找，从 `next_offset` 继续翻页。页面返回 `open_section` 时，可打开单独的长条目再翻页。结果超过 4,000,000 字节时会明确返回 `storage_limit_exceeded`。读取历史结果还需具备来源工具的权限。
 
 正式报告在审批时展示生成好的草稿。只要分析和证据输入仍有效，保存使用预览中的同一份正文。用户批准后可在报告页导出。
+
+Agent 可读取筛选后的档案条目并起草求职材料，保存仍需核对审批预览。可以在工作台编辑产出、切换版本并导出指定版本。Windows 内嵌工作台会把 Agent 消息里的 HTTP(S) 外链交给系统浏览器。 [保存与下载](product-capabilities.md#保存与下载)
 
 ## Windows 安装版隔离
 
