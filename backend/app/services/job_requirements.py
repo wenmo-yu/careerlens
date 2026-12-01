@@ -48,7 +48,8 @@ def _clauses(text: str):
         whole = text[start:end]
         joins = (
             list(_AND_BOUNDARY.finditer(whole)) if _ALTERNATIVE.search(whole)
-            and not _NEGATED_CLAUSE.match(whole.strip()) else []
+            and not _NEGATED_CLAUSE.match(whole.strip())
+            and not re.search(r"[()（）]|\band/or\b", whole, re.I) else []
         )
         offset = 0
         for join in [*joins, None]:
@@ -155,7 +156,7 @@ def _bounded_requirements(rows: list[dict], clauses: list) -> tuple[list[dict], 
         if not group or (not members and _QUALIFICATION.search(clause)):
             continue
         parts = _OR_JOIN.split(clause)
-        if len(members) >= 2 and (
+        if len(members) >= 2 and not _AND_BOUNDARY.search(clause) and (
             len(parts) == 1 or all(
                 any(_mentions(part, SKILL_ALIASES.get(row["name"], (row["name"],)))
                     for row in members)

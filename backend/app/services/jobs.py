@@ -205,7 +205,7 @@ def _qualification(row: dict, education: str | None) -> dict:
     if education and len(thresholds) == 1 and re.search(
         r"以上|及以上|最低|至少|\bat least\b|\bminimum\b", quote, re.I,
     ) and not re.search(
-        r"专业|经验|证书|仅|应届|在读|以下|或者|并且?|以及|"
+        r"专业|经验|证书|资质|仅|应届|在读|以下|全日制|统招|或(?!以上)|并且?|以及|"
         r"\b(?:experience|field|only|graduate|undergraduate|and|or)\b", quote, re.I,
     ):
         status = "met" if _DEGREE_LEVELS.index(education) >= thresholds[0] else "not_met"

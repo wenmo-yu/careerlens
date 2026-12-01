@@ -873,15 +873,18 @@ async def test_report_draft_is_previewed_approved_saved_once_and_exported(
         assert len(model_calls) == 1 and model_calls[0][0] == "career_report"
 
 
-async def test_job_draft_and_plan_survive_approval_and_retry(agent_api):
+@pytest.mark.parametrize("fact_confirmation", [None, False, True])
+async def test_job_draft_and_plan_survive_approval_and_retry(agent_api, fact_confirmation):
     client, factory = agent_api
     session_id, run_id, claim, generation = await create_turn(client, factory)
     await _saved_analysis(factory, claim.user_id)
     invoke = "/internal/agent/tools/invoke"
     headers = _headers(claim, generation)
+    proposed = {"confirmed_gaps": ["PostgreSQL"]} if fact_confirmation is not None else None
     draft = await client.post(invoke, headers=headers, json={
         "name": "analyze_skill_gap",
-        "args": {"title": "Backend analyst", "jd_text": "Required: Python and PostgreSQL"},
+        "args": {"title": "Backend analyst", "jd_text": "Required: Python and PostgreSQL",
+                 **({"self_assessment": proposed} if proposed else {})},
     })
     assert draft.json()["ok"], draft.text
     args = {"result_id": draft.json()["result_ref"]}
@@ -897,9 +900,11 @@ async def test_job_draft_and_plan_survive_approval_and_retry(agent_api):
     preview = await client.get(f"/api/v1/agent/approvals/{approval.id}/preview",
                                params={"user_id": claim.user_id})
     assert preview.json()["target"] == "Backend analyst"
+    assert preview.json()["requires_self_assessment_confirmation"] is (proposed is not None)
     assert "Required: Python and PostgreSQL" in preview.json()["content"]
     accepted = await client.post(f"/api/v1/agent/approvals/{run_id}/decision", json={
         "user_id": claim.user_id, "approve": True, "approval_id": approval.id,
+        "confirm_self_assessment": fact_confirmation is True,
     })
     assert accepted.status_code == 200, accepted.text
     async with factory.begin() as db:
@@ -909,12 +914,19 @@ async def test_job_draft_and_plan_survive_approval_and_retry(agent_api):
     headers = _headers(resumed, next_generation)
     write.update({"approval_id": approval.id, "approved": True})
     first = await client.post(invoke, headers=headers, json=write)
+    if fact_confirmation is False:
+        assert not first.json()["ok"]
+        assert "Confirm the displayed self-assessment" in first.json()["message"]
+        return
     second = await client.post(invoke, headers=headers, json=write)
     result = first.json()["result"]
     assert second.json()["result"] == result
     assert result["analysis_id"] == result["plan_id"]
     saved = await client.get(f"/api/v1/jobs/{result['analysis_id']}")
     assert saved.json()["jd_text"] == "Required: Python and PostgreSQL"
+    assert saved.json()["report"]["self_assessment"]["confirmed_gaps"] == (
+        ["PostgreSQL"] if fact_confirmation else []
+    )
     async with factory.begin() as db:
         await store.settle(db, claim=resumed, generation=next_generation, stop_reason="completed",
                            text="Saved the analysis.")

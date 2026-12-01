@@ -64,6 +64,19 @@ def test_compact_job_comparison_keeps_qualification_and_nullable_score():
     assert result["unresolved_required"] is True
 
 
+async def test_compound_alternative_marks_incomplete_instead_of_counting_members():
+    from app.services.jobs import prepare_analysis
+
+    jd = "必须 Python 或（Java 并且 SQL）。本科及以上或相关资质。"
+    requirements, extraction = await extract_requirements_with_fallback(jd)
+    result = prepare_analysis(
+        [], set(), "信息系统岗位", jd, 10, requirements, extraction, {"education": "bachelor"},
+    )
+    assert extraction["unresolved_required"]
+    assert result["report"]["score_applicable"] is False
+    assert result["report"]["match_coverage"]["qualification_checks"][0]["status"] == "unknown"
+
+
 class StubProvider:
     def __init__(self, result: dict | Exception):
         self.result = result
