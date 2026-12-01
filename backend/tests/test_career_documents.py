@@ -1,7 +1,19 @@
 import io
+import json
 from uuid import uuid4
 
 from docx import Document
+
+from app.api.routes import career_documents as routes
+from app.llm.provider import ModelUnavailable
+from app.schemas.career_documents import DocumentInput, DocumentWrite, DossierWrite
+from app.security import Principal
+from app.services.career_documents import (
+    draft_document,
+    forget_document,
+    save_document,
+    write_dossier,
+)
 
 
 async def test_dossier_resume_and_intro_versions_share_owned_confirmed_input(client):
@@ -124,6 +136,98 @@ async def test_dossier_replacement_updates_evidence_without_reintroducing_old_te
     assert len(items) == 1 and "Java" in items[0]["content"] and "Python" not in items[0]["content"]
     stale = (await client.get(f"/api/v1/profiles/{user_id}")).json()["freshness"]
     assert stale["status"] == "stale" and stale["evidence_revision"] == 2
+
+
+async def test_polish_is_opt_in_and_does_not_modify_facts_or_persist_draft(client, monkeypatch):
+    user_id = "document-polish"
+    root = f"/api/v1/career/{user_id}"
+    row = {
+        "id": str(uuid4()), "section": "project", "title": "校验工具",
+        "bullets": ["做了 3 类测试", "减少重复输入", "联系 team@example.com"],
+    }
+    saved = await client.put(f"{root}/dossier", json={
+        "expected_revision": 0, "basic_info": {"email": "owner@example.com"}, "entries": [row],
+    })
+    assert saved.is_success, saved.text
+
+    class Provider:
+        diagnostics = {"provider": "compatible"}
+        requests = []
+        online = True
+
+        async def generate_json(self, **kwargs):
+            self.requests.append(json.loads(kwargs["user_prompt"]))
+            if not self.online:
+                raise ModelUnavailable("timeout")
+            return {"rewrites": ["完成了 30 类测试", "减少了重复输入"]}
+
+    model = Provider()
+    monkeypatch.setattr(routes, "get_llm_provider", lambda: model)
+    url = f"{root}/documents/draft"
+    baseline = (await client.post(url, json={"kind": "resume"})).json()
+    assert not model.requests
+    polished = await client.post(url, json={"kind": "resume", "polish": True})
+    assert polished.is_success, polished.text
+    assert model.requests == [["做了 3 类测试", "减少重复输入"]]
+    assert polished.json()["content"] == baseline["content"]
+    assert [row["text"] for row in polished.json()["polish_suggestions"]] == ["减少了重复输入"]
+    assert (await client.get(f"{root}/documents")).json() == []
+    model.online = False
+    failed = (await client.post(url, json={"kind": "resume", "polish": True})).json()
+    assert failed["polish_status"] == "model_unavailable"
+    assert failed["content"] == baseline["content"]
+
+
+async def test_docx_source_fields_remain_draft_until_user_saves(client):
+    user_id = "dossier-docx"
+    root = f"/api/v1/career/{user_id}"
+    docx = Document()
+    docx.add_paragraph("项目名称：课程管理工具\n角色：测试维护\n起止时间：2025 年")
+    buffer = io.BytesIO()
+    docx.save(buffer)
+    mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    response = await client.post("/api/v1/evidence/file", data={"user_id": user_id},
+                                 files={"upload": ("sample.docx", buffer.getvalue(), mime)})
+    assert response.is_success, response.text
+    source = response.json()["items"][0]["id"]
+    draft = (await client.get(f"{root}/dossier/source-draft/{source}")).json()
+    assert draft["title"] == "课程管理工具"
+    assert draft["role"] == "测试维护" and draft["period"] == "2025 年"
+    assert (await client.get(f"{root}/dossier")).json()["entries"] == []
+
+
+async def test_shared_document_service_keeps_manual_draft_available_without_model(session_factory):
+    user_id = "direct-document"
+    principal = Principal(user_id=user_id, token_id=None, scopes=("*",))
+    async with session_factory() as session:
+        await write_dossier(session, principal, DossierWrite(
+            expected_revision=0, basic_info={"name": "林澈", "headline": "数据分析"},
+        ))
+        await session.commit()
+    async with session_factory() as session:
+        draft = await draft_document(
+            session, user_id, DocumentInput(kind="personal_bio", polish=True),
+        )
+        assert draft["polish_status"] == "model_not_configured"
+        assert draft["content"]["sections"][0]["lines"] == ["数据分析"]
+        payload = DocumentWrite.model_validate({
+            key: draft[key] for key in ("input", "content", "dossier_revision", "deletion_epoch")
+        } | {"save_key": str(uuid4())})
+        version = await save_document(session, user_id, payload)
+        await session.commit()
+        document_id = version.document_id
+        assert version.version == 1
+    async with session_factory() as session:
+        await forget_document(session, "other-owner", document_id)
+        replay = await save_document(session, user_id, payload)
+        assert replay.document_id == document_id
+        await forget_document(session, user_id, document_id)
+        await session.commit()
+    async with session_factory() as session:
+        replacement = await save_document(session, user_id, payload.model_copy(
+            update={"save_key": uuid4()},
+        ))
+        assert replacement.document_id != document_id
 
 
 async def test_interview_story_draft_is_read_only_and_tracks_dossier_evidence(client):

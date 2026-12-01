@@ -31,6 +31,7 @@ import {
   decideProfileUpdate,
   deleteAccount,
   deleteEvidence,
+  deleteSavedJob,
   downloadCareerReport,
   exportUserData,
   getAuditLog,
@@ -41,6 +42,9 @@ import {
   saveJob,
   saveReportRevision,
   listSavedJobs,
+  listJobAnalyses,
+  updateSavedJob,
+  type JobHistoryEntry,
   listPendingProfileUpdates,
   compareSavedJobs,
   getLearningPlan,
@@ -89,6 +93,10 @@ export function useWorkspace(
   const [roleSuggestions, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [savedJobs, setSavedJobs] = useState<SavedJob[]>([]);
+  const [savedFilter, setSavedFilter] = useState({ q: "", offset: 0 });
+  const [jobHistory, setJobHistory] = useState<{
+    items: JobHistoryEntry[]; q: string; offset: number; has_more: boolean;
+  } | null>(null);
   const [jobComparison, setJobComparison] = useState<SavedJobComparison[]>([]);
   const [savedJobTitle, setSavedJobTitle] = useState("");
   const [report, setReport] = useState<CareerReport | null>(null);
@@ -175,7 +183,6 @@ export function useWorkspace(
       resource("画像概览", getProfileOverview(userId), setOverview),
       resource("证据列表", listEvidence(userId), (value) => setEvidenceList(value.items)),
       resource("课程目录", getCourses(), setCourses),
-      resource("已保存岗位", listSavedJobs(userId), setSavedJobs),
     ];
     if (canOperate) {
       requests.push(
@@ -190,6 +197,15 @@ export function useWorkspace(
     });
     return () => controller.abort();
   }, [canOperate, userId, resourceRefresh]);
+
+  useEffect(() => {
+    let active = true;
+    void listSavedJobs(userId, savedFilter.q, savedFilter.offset).then(
+      (rows) => { if (active) setSavedJobs(rows); },
+      () => { if (active) setNotice({ kind: "error", text: "读取岗位收藏失败。" }); },
+    );
+    return () => { active = false; };
+  }, [userId, savedFilter, resourceRefresh]);
 
   function retryResources() {
     setJobComparison([]);
@@ -364,9 +380,35 @@ export function useWorkspace(
         jd_text: jdText,
         notes: weeklyHours ? `每周可投入 ${weeklyHours} 小时` : "",
       });
-      setSavedJobs((await listSavedJobs(userId)));
+      setSavedFilter({ q: "", offset: 0 });
       setSavedJobTitle("");
       setNotice({ kind: "ok", text: `已保存「${saved.title}」。` });
+    });
+  }
+
+  function handleEditSavedJob(row: SavedJob, onSaved: () => void) {
+    return run("edit-saved-job", async () => {
+      await updateSavedJob(userId, row);
+      setSavedFilter((filter) => ({ ...filter }));
+      setJobComparison([]);
+      onSaved();
+      setNotice({ kind: "ok", text: "岗位收藏已更新。历史分析保留原始输入。" });
+    });
+  }
+
+  function handleDeleteSavedJob(id: string, onDeleted: () => void) {
+    return run("delete-saved-job", async () => {
+      await deleteSavedJob(id, userId);
+      setSavedFilter((filter) => ({ ...filter }));
+      setJobComparison([]);
+      onDeleted();
+      setNotice({ kind: "ok", text: "岗位已从收藏移除。" });
+    });
+  }
+
+  function loadJobHistory(q = "", offset = 0) {
+    void run("job-history", async () => {
+      setJobHistory({ ...(await listJobAnalyses(userId, q, offset)), q, offset });
     });
   }
 
@@ -661,6 +703,6 @@ export function useWorkspace(
 
 
   return {
-    userId, evidenceText, setEvidenceText, profile, setProfile, overview, setOverview, evidenceList, setEvidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, setAnalysis, roleSuggestions, setRoleSuggestions, courses, setCourses, savedJobs, setSavedJobs, savedJobTitle, setSavedJobTitle, report, setReport, chatInput, setChatInput, chat, setChat, knowledgeMode, setKnowledgeMode, wikiSources, setWikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, setOpenedWiki, memoryInput, setMemoryInput, proposal, setProposal, evaluation, setEvaluation, telemetry, setTelemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, setAuditEvents, busy, setBusy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, setLatestRun, importResult, setImportResult, tasksVersion, setTasksVersion, run, submitTask, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, handleRecommendRoles, planProgress, handleProgress, handleChat, loadWikiSources, handleWikiCompile, openWiki, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleUpload, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
+    userId, evidenceText, setEvidenceText, profile, setProfile, overview, setOverview, evidenceList, setEvidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, setAnalysis, roleSuggestions, setRoleSuggestions, courses, setCourses, savedJobs, setSavedJobs, savedJobTitle, setSavedJobTitle, report, setReport, chatInput, setChatInput, chat, setChat, knowledgeMode, setKnowledgeMode, wikiSources, setWikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, setOpenedWiki, memoryInput, setMemoryInput, proposal, setProposal, evaluation, setEvaluation, telemetry, setTelemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, setAuditEvents, busy, setBusy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, setLatestRun, importResult, setImportResult, tasksVersion, setTasksVersion, run, submitTask, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, savedFilter, setSavedFilter, handleEditSavedJob, handleDeleteSavedJob, jobHistory, loadJobHistory, handleRecommendRoles, planProgress, handleProgress, handleChat, loadWikiSources, handleWikiCompile, openWiki, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleUpload, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
   };
 }

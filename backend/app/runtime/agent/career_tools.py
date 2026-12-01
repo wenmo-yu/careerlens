@@ -527,7 +527,8 @@ SPECS = (
     (list_career_documents, "List saved résumé and introduction versions.",
      {"offset": _OFFSET}, []),
     (generate_career_document, "Prepare a résumé or introduction for user preview and approval.",
-     DocumentInput.model_json_schema()["properties"], ["kind"]),
+     {key: value for key, value in DocumentInput.model_json_schema()["properties"].items()
+      if key != "polish"}, ["kind"]),
     (get_career_report, "Read an existing career report and its version.", {"report_id": _ID},
      ["report_id"]),
     (list_saved_jobs, "Find saved jobs by title. Follow next_offset.", _DISCOVER, []),

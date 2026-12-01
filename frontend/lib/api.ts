@@ -761,6 +761,7 @@ export type SavedJob = {
   source_url: string | null;
   notes: string;
   created_at: string;
+  revision: string;
 };
 
 export type SavedJobComparison = SavedJob & {
@@ -797,9 +798,23 @@ export function saveJob(payload: {
   user_id: string; title: string; jd_text: string; source_type?: string;
   source_url?: string | null; notes?: string;
 }) { return request<SavedJob>("/saved-jobs", { method: "POST", body: JSON.stringify(payload) }); }
-export function listSavedJobs(userId: string) {
-  const query = new URLSearchParams({ user_id: userId });
+export function listSavedJobs(userId: string, q = "", offset = 0, limit = 11) {
+  const query = new URLSearchParams({ user_id: userId, q, offset: String(offset), limit: String(limit) });
   return request<SavedJob[]>(`/saved-jobs?${query}`);
+}
+export function updateSavedJob(userId: string, row: SavedJob) {
+  const { id, title, jd_text, source_type, source_url, notes, revision } = row;
+  return request<SavedJob>(`/saved-jobs/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify({ user_id: userId, title, jd_text, source_type, source_url, notes, revision }),
+  });
+}
+export type JobHistoryEntry = {
+  id: string; title: string; created_at: string; freshness: "current" | "historical";
+};
+export function listJobAnalyses(userId: string, q = "", offset = 0) {
+  const query = new URLSearchParams({ user_id: userId, q, offset: String(offset) });
+  return request<{ items: JobHistoryEntry[]; has_more: boolean }>(`/jobs?${query}`);
 }
 export function deleteSavedJob(id: string, userId: string) {
   const query = new URLSearchParams({ user_id: userId });
@@ -1149,6 +1164,7 @@ export type DocumentInput = {
   purpose: string;
   max_chars: number;
   analysis_id: string | null;
+  polish?: boolean;
 };
 export type DocumentContent = {
   title: string;
@@ -1160,6 +1176,8 @@ export type CareerDocumentDraft = {
   dossier_revision: number;
   deletion_epoch: number;
   generation_method: string;
+  polish_status?: string;
+  polish_suggestions?: Array<{ section: number; index: number; original: string; text: string }>;
 };
 export type CareerDocumentVersion = {
   id: string;

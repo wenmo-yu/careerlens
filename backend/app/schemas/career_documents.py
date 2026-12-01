@@ -69,6 +69,7 @@ class DocumentInput(BaseModel):
     language: Literal["zh-CN", "en"] = "zh-CN"
     max_chars: int = Field(default=500, ge=50, le=2400)
     analysis_id: UUID | None = None
+    polish: bool = False
 
 
 class DocumentSection(BaseModel):

@@ -27,6 +27,15 @@ const STORY_FIELDS = [
   ["situation", "背景（Situation）"], ["task", "任务（Task）"],
   ["action", "行动（Action）"], ["result", "结果（Result）"],
 ] as const;
+const MERGE_FIELDS = [...ENTRY_FIELDS, ["skills", "技术或能力"], ["url", "项目链接"]] as const;
+type MergeField = typeof MERGE_FIELDS[number][0];
+const POLISH_STATUS: Record<string, string> = {
+  model_not_configured: "当前使用 Demo，已生成可编辑模板。",
+  model_unavailable: "模型暂不可用，已生成可编辑模板。",
+  no_eligible_text: "没有可提交润色的经历短句。",
+  invalid_response: "模型返回格式有误，请继续编辑模板。",
+  no_valid_suggestions: "暂时没有可采用的措辞建议。",
+};
 
 function emptyEntry(section: DossierEntry["section"]): DossierEntry {
   return {
@@ -55,13 +64,15 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
   const [source, setSource] = useState("");
   const [sourceDraft, setSourceDraft] = useState<DossierEntry | null>(null);
   const [sourceLines, setSourceLines] = useState<number[]>([]);
-  const [includeSourceLink, setIncludeSourceLink] = useState(true);
+  const [sourceTarget, setSourceTarget] = useState("");
+  const [sourceFields, setSourceFields] = useState<MergeField[]>([]);
   const [selected, setSelected] = useState<string[] | null>(null);
   const [kind, setKind] = useState<DocumentInput["kind"]>("resume");
   const [language, setLanguage] = useState<DocumentInput["language"]>("zh-CN");
   const [purpose, setPurpose] = useState("");
   const [maxChars, setMaxChars] = useState(500);
   const [tailored, setTailored] = useState(false);
+  const [polish, setPolish] = useState(false);
   const [draft, setDraft] = useState<CareerDocumentDraft | null>(null);
   const [editing, setEditing] = useState<CareerDocumentVersion>();
   const [storyEntryId, setStoryEntryId] = useState("");
@@ -104,6 +115,33 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
   function editDraft(value: CareerDocumentDraft) {
     saveKey.current = null;
     setDraft(value);
+  }
+  const mergeTarget = dossier?.entries.find((entry) => entry.id === sourceTarget);
+
+  function applySourceFields() {
+    if (!dossier || !sourceDraft) return;
+    if (sourceTarget && !mergeTarget) {
+      setMessage("选中的经历已移除，请重新预览资料。");
+      return;
+    }
+    const merge = mergeTarget ?? emptyEntry(sourceDraft.section);
+    const bullets = [...new Set([...merge.bullets, ...sourceDraft.bullets.filter(
+      (_, index) => sourceLines.includes(index),
+    )])];
+    const refs = [...new Set([...merge.source_refs, ...sourceDraft.source_refs])];
+    if (bullets.length > 12 || refs.length > 12) {
+      setMessage("每条经历最多 12 项职责与成果、12 个来源。请减少选择或先整理已有经历。");
+      return;
+    }
+    const chosen = Object.fromEntries(sourceFields.map((key) => [key, sourceDraft[key]]));
+    const entry = { ...merge, ...chosen, bullets, source_refs: refs,
+      id: mergeTarget?.id ?? sourceDraft.id, title: sourceFields.includes("title")
+        ? sourceDraft.title : mergeTarget?.title ?? sourceDraft.title };
+    editDossier({ ...dossier, entries: mergeTarget
+      ? dossier.entries.map((item) => item.id === mergeTarget.id ? entry : item)
+      : [...dossier.entries, entry] });
+    setSourceDraft(null);
+    setMessage("已应用选中的字段。确认并保存档案后生效。");
   }
 
   return <>
@@ -157,34 +195,42 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
           </select></label>
           <button type="button" className="secondary" disabled={!source} onClick={() => void act(async () => {
             const entry = await getDossierSourceDraft(userId, source);
-            if (dossier.entries.some((item) => item.id === entry.id || item.source_refs.includes(source))) {
-              setMessage("这份项目或资料已关联档案。如有新成果，请编辑已有经历。");
-              return;
-            }
-            setSourceDraft({ ...entry, section });
+            const existing = dossier.entries.find((item) => item.id === entry.id || item.source_refs.includes(source));
+            setSourceDraft({ ...entry, section: existing?.section ?? section });
+            setSourceTarget(existing?.id ?? "");
+            setSourceFields([]);
             setSourceLines([]);
-            setIncludeSourceLink(true);
           })}>预览可导入内容</button>
           {sourceDraft && <fieldset>
             <legend>核对资料 · {SECTIONS[sourceDraft.section]}</legend>
-            <label>经历名称<input maxLength={160} value={sourceDraft.title}
+            <label>合并到<select value={sourceTarget} onChange={(event) => {
+              setSourceTarget(event.target.value);
+              setSourceFields([]);
+            }}>
+              {!dossier.entries.some((entry) => entry.id === sourceDraft.id || entry.source_refs.includes(source)) &&
+                <option value="">新建经历</option>}
+              {dossier.entries.filter((entry) => entry.section === sourceDraft.section).map((entry) =>
+                <option key={entry.id} value={entry.id}>{entry.title || "未命名经历"}</option>)}
+            </select></label>
+            <label>资料中的名称<input maxLength={160} value={sourceDraft.title}
               onChange={(event) => setSourceDraft({ ...sourceDraft, title: event.target.value })} /></label>
-            <p>勾选能描述你本人经历的内容。加入后可修改，保存档案时才会入库。</p>
+            <p>勾选要采纳的字段。原有职责与成果会保留，选中的新内容会追加。</p>
+            {MERGE_FIELDS.filter(([key]) => Boolean(sourceDraft[key]?.length) && (key !== "title" || mergeTarget))
+              .map(([key, label]) => <label key={key}>
+                <input type="checkbox" checked={sourceFields.includes(key)} onChange={(event) =>
+                  setSourceFields((active) => event.target.checked
+                    ? [...active, key] : active.filter((item) => item !== key))} />
+                {label} · {Array.isArray(sourceDraft[key]) ? sourceDraft[key].join("、") : sourceDraft[key]}
+                {mergeTarget?.[key]?.length ? <small>当前：{String(mergeTarget[key])}</small> : null}
+              </label>)}
             {sourceDraft.bullets.map((line, index) => <label key={index}>
               <input type="checkbox" checked={sourceLines.includes(index)} onChange={(event) =>
                 setSourceLines((active) => event.target.checked
                   ? [...active, index] : active.filter((item) => item !== index))} />{line}
             </label>)}
-            {sourceDraft.url && <label><input type="checkbox" checked={includeSourceLink}
-              onChange={(event) => setIncludeSourceLink(event.target.checked)} />保留项目链接</label>}
-            <button type="button" disabled={!sourceDraft.title.trim()} onClick={() => {
-              editDossier({ ...dossier, entries: [...dossier.entries, {
-                ...sourceDraft, url: includeSourceLink ? sourceDraft.url : null,
-                bullets: sourceDraft.bullets.filter((_, index) => sourceLines.includes(index)),
-              }] });
-              setSourceDraft(null);
-              setMessage("草稿已加入。确认并保存档案后才会写入。");
-            }}>加入选中的内容</button>
+            <button type="button" onClick={applySourceFields}
+              disabled={mergeTarget ? !sourceFields.length && !sourceLines.length : !sourceDraft.title.trim()}
+            >加入选中的内容</button>
             <button type="button" className="secondary" onClick={() => setSourceDraft(null)}>取消导入</button>
           </fieldset>}
         </fieldset>
@@ -227,6 +273,9 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
           onChange={(event) => setMaxChars(Number(event.target.value))} /></label>}
         {analysisId && <label><input type="checkbox" checked={tailored} onChange={(event) => setTailored(event.target.checked)} />
           按当前岗位分析调整相关经历顺序</label>}
+        <label><input type="checkbox" checked={polish} onChange={(event) => setPolish(event.target.checked)} />
+          使用已配置模型建议措辞</label>
+        {polish && <small>会向模型发送少量所选经历的短句。请核对建议中的事实，再决定是否采用。</small>}
         {dossier.entries.map((entry) => <label key={entry.id}>
           <input type="checkbox" checked={selected?.includes(entry.id) ?? true} onChange={(event) => {
             const ids = selected ?? dossier.entries.map((item) => item.id);
@@ -238,6 +287,7 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
           editDraft(await draftCareerDocument(userId, {
             kind, language, purpose, max_chars: maxChars, entry_ids: entryIds ?? null,
             analysis_id: tailored ? analysisId ?? null : null,
+            polish,
           }));
           setEditing(undefined);
         })}>生成草稿</button>
@@ -246,6 +296,22 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
       {draft && <div className="panel input-panel">
         <h3>编辑草稿</h3>
         <p>根据已确认的档案生成。请核对事实，再调整措辞。</p>
+        {draft.polish_status && POLISH_STATUS[draft.polish_status] && <p role="status">{POLISH_STATUS[draft.polish_status]}</p>}
+        {!!draft.polish_suggestions?.length && <fieldset>
+          <legend>待核对的措辞建议</legend>
+          {draft.polish_suggestions.map((suggestion) => {
+            const block = draft.content.sections[suggestion.section];
+            const available = block?.lines[suggestion.index] === suggestion.original;
+            return <article key={`${suggestion.section}-${suggestion.index}`}>
+              <p>原句 · {suggestion.original}</p><p>建议 · {suggestion.text}</p>
+              <button type="button" disabled={!available} className="secondary" onClick={() =>
+                editDraft({ ...draft, content: { ...draft.content, sections: draft.content.sections.map((item, index) =>
+                  index !== suggestion.section ? item : { ...item, lines: item.lines.map((line, row) =>
+                    row === suggestion.index ? suggestion.text : line) }) } })
+              }>采用措辞</button>
+            </article>;
+          })}
+        </fieldset>}
         <label>文档标题<input maxLength={160} value={draft.content.title} onChange={(event) =>
           editDraft({ ...draft, content: { ...draft.content, title: event.target.value } })} /></label>
         {draft.content.sections.map((item, index) => <fieldset key={index}>

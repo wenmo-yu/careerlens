@@ -5,6 +5,7 @@ Evidence IDs; it never creates a new capability fact.
 """
 
 import hashlib
+import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
@@ -31,13 +32,30 @@ from app.services.profile_state import read_build_status
 router = APIRouter()
 Session = Annotated[AsyncSession, Depends(get_session)]
 
-class SavedJobCreate(BaseModel):
-    user_id: str = Field(min_length=1, max_length=128)
+
+class SavedJobFields(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     jd_text: str = Field(min_length=1, max_length=40000)
     source_type: str = Field(default="pasted", max_length=30)
     source_url: str | None = Field(default=None, max_length=1000)
     notes: str = Field(default="", max_length=4000)
+
+    def source_hash(self) -> str:
+        normalized = f"{self.title.strip().lower()}\n{self.jd_text.strip()}"
+        return hashlib.sha256(normalized.encode()).hexdigest()
+
+
+class SavedJobCreate(SavedJobFields):
+    user_id: str = Field(min_length=1, max_length=128)
+
+
+class SavedJobUpdate(SavedJobCreate):
+    revision: str = Field(min_length=64, max_length=64)
+
+
+def _saved_job_revision(row: SavedJob) -> str:
+    values = [row.title, row.jd_text, row.source_type, row.source_url, row.notes]
+    return hashlib.sha256(json.dumps(values, ensure_ascii=False).encode()).hexdigest()
 
 
 class SavedJobRead(BaseModel):
@@ -48,12 +66,14 @@ class SavedJobRead(BaseModel):
     source_url: str | None
     notes: str
     created_at: str
+    revision: str
 
     @classmethod
     def from_row(cls, row: SavedJob) -> "SavedJobRead":
         return cls(
             id=row.id, title=row.title, jd_text=row.jd_text, source_type=row.source_type,
             source_url=row.source_url, notes=row.notes, created_at=row.created_at.isoformat(),
+            revision=_saved_job_revision(row),
         )
 
 
@@ -67,9 +87,7 @@ async def save_job(
         session, user_id=payload.user_id, authorization=authorization, required_scope="write"
     )
     await check_write_scope(session, payload.user_id)
-    source_hash = hashlib.sha256(
-        f"{payload.title.strip().lower()}\n{payload.jd_text.strip()}".encode()
-    ).hexdigest()
+    source_hash = payload.source_hash()
     existing = (
         await session.scalars(
             select(SavedJob).where(
@@ -98,14 +116,51 @@ async def list_saved_jobs(
     user_id: str,
     session: Session,
     authorization: Annotated[str | None, Header()] = None,
+    q: Annotated[str, Query(max_length=160)] = "",
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int | None, Query(ge=1, le=50)] = None,
 ) -> list[SavedJobRead]:
     await authorize_user(
         session, user_id=user_id, authorization=authorization, required_scope="read"
     )
-    rows = await session.scalars(
-        select(SavedJob).where(SavedJob.user_id == user_id).order_by(SavedJob.created_at.desc())
-    )
+    query = select(SavedJob).where(SavedJob.user_id == user_id)
+    if q.strip():
+        term = q.strip().lower()
+        query = query.where(
+            func.lower(SavedJob.title).contains(term, autoescape=True)
+            | func.lower(SavedJob.jd_text).contains(term, autoescape=True)
+        )
+    query = query.order_by(SavedJob.created_at.desc(), SavedJob.id.desc()).offset(offset)
+    rows = await session.scalars(query.limit(limit) if limit is not None else query)
     return [SavedJobRead.from_row(row) for row in rows]
+
+
+@router.put("/saved-jobs/{job_id}", response_model=SavedJobRead)
+async def update_saved_job(
+    job_id: str, payload: SavedJobUpdate, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> SavedJobRead:
+    await authorize_user(
+        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
+    )
+    await check_write_scope(session, payload.user_id)
+    owned = select(SavedJob).where(SavedJob.user_id == payload.user_id)
+    row = await session.scalar(owned.where(SavedJob.id == job_id))
+    if row is None:
+        raise HTTPException(404, "Saved job not found")
+    if _saved_job_revision(row) != payload.revision:
+        raise HTTPException(409, "Saved job changed. Reload it before editing.")
+    source_hash = payload.source_hash()
+    duplicate = await session.scalar(owned.where(
+        SavedJob.source_hash == source_hash, SavedJob.id != job_id,
+    ))
+    if duplicate is not None:
+        raise HTTPException(409, "You already saved this job")
+    for key, value in payload.model_dump(exclude={"user_id", "revision"}).items():
+        setattr(row, key, value)
+    row.source_hash = source_hash
+    await session.commit()
+    return SavedJobRead.from_row(row)
 
 
 @router.delete("/saved-jobs/{job_id}")
@@ -115,13 +170,15 @@ async def delete_saved_job(
     session: Session,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict:
-    record = await session.get(SavedJob, job_id)
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="write"
+    )
+    await check_write_scope(session, user_id)
+    record = await session.scalar(select(SavedJob).where(
+        SavedJob.user_id == user_id, SavedJob.id == job_id,
+    ))
     if record is None:
         raise HTTPException(status_code=404, detail="Saved job not found")
-    await authorize_user(
-        session, user_id=record.user_id, authorization=authorization, required_scope="write"
-    )
-    await check_write_scope(session, record.user_id)
     await session.delete(record)
     await session.commit()
     return {"deleted": True, "id": job_id}

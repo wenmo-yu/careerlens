@@ -78,6 +78,39 @@ async def test_saved_job_comparison_uses_owned_current_analysis(client):
     assert duplicate_ids.status_code == 422
 
 
+async def test_saved_job_edit_keeps_the_original_analysis_and_rejects_old_revision(client):
+    user_id = "saved-edit"
+    old_text = "本科及以上学历，需提供毕业证明。"
+    new_text = "硕士及以上学历，需提供毕业证明。"
+    saved = await client.post("/api/v1/saved-jobs", json={
+        "user_id": user_id, "title": "数据研究", "jd_text": old_text,
+    })
+    assert saved.is_success, saved.text
+    row = saved.json()
+    analysis = await client.post("/api/v1/jobs/analyze", json={
+        "user_id": user_id, "title": row["title"], "jd_text": old_text,
+    })
+    assert analysis.is_success, analysis.text
+    path = f"/api/v1/saved-jobs/{row['id']}"
+    patch = {
+        "user_id": user_id, "title": "研究主管", "jd_text": new_text,
+        "revision": row["revision"], "notes": "已更新招聘资格",
+    }
+    assert (await client.put(path, json={**patch, "user_id": "other-user"})).status_code == 404
+    edited = await client.put(path, json=patch)
+    assert edited.is_success, edited.text
+    assert edited.json()["revision"] != row["revision"]
+    assert (await client.put(path, json=patch)).status_code == 409
+    assert (await client.delete(path, params={"user_id": "other-user"})).status_code == 404
+    page = await client.get("/api/v1/saved-jobs", params={"user_id": user_id, "q": "硕士"})
+    assert [item["title"] for item in page.json()] == ["研究主管"]
+    assert (await client.delete(path, params={"user_id": user_id})).is_success
+    history = await client.get("/api/v1/jobs", params={"user_id": user_id, "q": "数据"})
+    assert [item["id"] for item in history.json()["items"]] == [analysis.json()["id"]]
+    detail = await client.get(f"/api/v1/jobs/{analysis.json()['id']}")
+    assert detail.json()["jd_text"] == old_text
+
+
 async def test_progress_only_links_existing_evidence(client):
     user_id = "progress-user"
     created = await client.post(

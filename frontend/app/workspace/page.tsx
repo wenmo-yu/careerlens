@@ -17,7 +17,7 @@ import {
   getWorkspaceSession, listAssessmentResults, registerOwner, resetWorkspaceRequests, runBenchmarkRegression, setAccessToken,
   workspaceRequestSignal,
   type AssessmentResult, type EvaluationRun, type KnowledgeMode, type LearningPlanStep, type ObservabilitySummary,
-  type JobSelfAssessment, type WorkspaceSession,
+  type JobSelfAssessment, type SavedJob, type WorkspaceSession,
 } from "@/lib/api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { setLocalWorkspaceUser, useLocalWorkspaceUser } from "@/lib/local-workspace";
@@ -132,10 +132,13 @@ function WorkspaceContent({ userId, canOperate, onDeleted }: {
   onDeleted: (message: string) => void;
 }) {
   const [selectedJobIds, setSelectedJobIds] = useState<string[]>([]);
+  const [savedSearch, setSavedSearch] = useState("");
+  const [historySearch, setHistorySearch] = useState("");
+  const [savedEdit, setSavedEdit] = useState<SavedJob | null>(null);
   const [assessmentChoices, setAssessmentChoices] = useState<AssessmentResult[] | null>(null);
   const [selectedAssessmentIds, setSelectedAssessmentIds] = useState<string[]>([]);
   const {
-    evidenceText, setEvidenceText, profile, overview, evidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, roleSuggestions, courses, savedJobs, savedJobTitle, setSavedJobTitle, report, chatInput, setChatInput, chat, knowledgeMode, setKnowledgeMode, wikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, memoryInput, setMemoryInput, proposal, evaluation, telemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, busy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, importResult, setImportResult, tasksVersion, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, handleRecommendRoles, planProgress, handleProgress, handleChat, loadWikiSources, handleWikiCompile, openWiki, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
+    evidenceText, setEvidenceText, profile, overview, evidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, roleSuggestions, courses, savedJobs, savedJobTitle, setSavedJobTitle, report, chatInput, setChatInput, chat, knowledgeMode, setKnowledgeMode, wikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, memoryInput, setMemoryInput, proposal, evaluation, telemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, busy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, importResult, setImportResult, tasksVersion, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, savedFilter, setSavedFilter, handleEditSavedJob, handleDeleteSavedJob, jobHistory, loadJobHistory, handleRecommendRoles, planProgress, handleProgress, handleChat, loadWikiSources, handleWikiCompile, openWiki, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
   } = useWorkspace(userId, canOperate, onDeleted);
   const currentAnalysis = analysisChanged ? null : analysis;
 
@@ -302,17 +305,55 @@ function WorkspaceContent({ userId, canOperate, onDeleted }: {
         <div className="jd-save-row">
           <label>保存当前 JD 用于对比<input value={savedJobTitle} placeholder={jobTitle || "岗位名称"} onChange={(event) => setSavedJobTitle(event.target.value)} /></label>
           <button type="button" onClick={handleSaveJob} disabled={busy !== null}>保存 JD</button>
-          <span>已保存 {savedJobs.length} 份 · 最多对比 3 份</span>
+          <span>可选择两到三份进行对比</span>
         </div>
-        {savedJobs.length > 0 && <details><summary>选择保存的岗位进行对比</summary>
-          {savedJobs.map((job) => <div key={job.id}>
+        <details><summary>岗位收藏与对比</summary>
+          <form className="input-panel" onSubmit={(event) => {
+            event.preventDefault();
+            setSavedFilter({ q: savedSearch.trim(), offset: 0 });
+          }}>
+            <label>搜索收藏<input value={savedSearch} maxLength={160}
+              onChange={(event) => setSavedSearch(event.target.value)} /></label>
+            <button disabled={busy !== null}>查找岗位</button>
+          </form>
+          {!savedJobs.length && <p>当前页没有匹配的岗位。</p>}
+          {savedJobs.slice(0, 10).map((job) => <div key={job.id}>
             <label><input type="checkbox" checked={selectedJobIds.includes(job.id)}
               disabled={busy !== null || (selectedJobIds.length >= 3 && !selectedJobIds.includes(job.id))}
               onChange={(event) => setSelectedJobIds((prior) => event.target.checked
                 ? [...prior, job.id] : prior.filter((id) => id !== job.id))} />{job.title}</label>
             <button className="secondary" type="button" disabled={busy !== null}
               onClick={() => handleOpenJob(job)}>打开 JD</button>
+            <button className="secondary" type="button" disabled={busy !== null}
+              onClick={() => setSavedEdit(job)}>编辑收藏</button>
+            <button className="secondary" type="button" disabled={busy !== null}
+              onClick={() => {
+                if (window.confirm(`从收藏移除「${job.title}」？`)) void handleDeleteSavedJob(job.id, () => {
+                  setSelectedJobIds((prior) => prior.filter((id) => id !== job.id));
+                  setSavedEdit((prior) => prior?.id === job.id ? null : prior);
+                });
+              }}>移除收藏</button>
           </div>)}
+          {savedFilter.offset > 0 && <button type="button" className="secondary" disabled={busy !== null}
+            onClick={() => setSavedFilter({ ...savedFilter, offset: savedFilter.offset - 10 })}>上一页收藏</button>}
+          {savedJobs.length > 10 && <button type="button" className="secondary" disabled={busy !== null}
+            onClick={() => setSavedFilter({ ...savedFilter, offset: savedFilter.offset + 10 })}>下一页收藏</button>}
+          {savedEdit && <form className="input-panel" onSubmit={(event) => {
+            event.preventDefault();
+            void handleEditSavedJob(savedEdit, () => setSavedEdit(null));
+          }}>
+            <label>收藏标题<input maxLength={255} required value={savedEdit.title}
+              onChange={(event) => setSavedEdit({ ...savedEdit, title: event.target.value })} /></label>
+            <label>收藏原文<textarea maxLength={40000} required value={savedEdit.jd_text}
+              onChange={(event) => setSavedEdit({ ...savedEdit, jd_text: event.target.value })} /></label>
+            <label>收藏备注<textarea maxLength={4000} value={savedEdit.notes}
+              onChange={(event) => setSavedEdit({ ...savedEdit, notes: event.target.value })} /></label>
+            <button disabled={busy !== null}>保存收藏修改</button>
+            <button type="button" className="secondary" onClick={() => setSavedEdit(null)}>取消编辑</button>
+          </form>}
+          {selectedJobIds.length > 0 && <p>已选 {selectedJobIds.length} 份
+            <button type="button" className="secondary" disabled={busy !== null}
+              onClick={() => setSelectedJobIds([])}>清除选择</button></p>}
           <button type="button" disabled={busy !== null || selectedJobIds.length < 2}
             onClick={() => handleCompareJobs(selectedJobIds)}>对比所选 JD</button>
           {jobComparison.length === selectedJobIds.length && jobComparison.length > 0 &&
@@ -334,7 +375,30 @@ function WorkspaceContent({ userId, canOperate, onDeleted }: {
                 <details><summary>查看 JD 原文</summary><p style={{ whiteSpace: "pre-wrap" }}>{job.jd_text}</p></details>
               </article>;
             })}</div>}
-        </details>}
+        </details>
+        <details onToggle={(event) => {
+          if (event.currentTarget.open && !jobHistory) loadJobHistory();
+        }}><summary>岗位分析历史</summary>
+          <form className="input-panel" onSubmit={(event) => {
+            event.preventDefault();
+            loadJobHistory(historySearch.trim());
+          }}>
+            <label>搜索分析标题<input maxLength={160} value={historySearch}
+              onChange={(event) => setHistorySearch(event.target.value)} /></label>
+            <button disabled={busy !== null}>查找分析</button>
+          </form>
+          {jobHistory && <>
+            {!jobHistory.items.length && <p>当前页没有岗位分析。</p>}
+            <ul>{jobHistory.items.map((item) => <li key={item.id}>
+              <a href={`/workspace?analysis=${encodeURIComponent(item.id)}#matching`}>{item.title}</a>
+              {" · "}{item.freshness === "current" ? "当前" : "历史"}{" · "}{item.created_at.slice(0, 10)}
+            </li>)}</ul>
+            {jobHistory.offset > 0 && <button type="button" className="secondary" disabled={busy !== null}
+              onClick={() => loadJobHistory(jobHistory.q, jobHistory.offset - 15)}>上一页分析</button>}
+            {jobHistory.has_more && <button type="button" className="secondary" disabled={busy !== null}
+              onClick={() => loadJobHistory(jobHistory.q, jobHistory.offset + 15)}>下一页分析</button>}
+          </>}
+        </details>
         <div className="role-actions">
           <button type="button" onClick={handleRecommendRoles} disabled={busy !== null}>{busy === "roles" ? "生成中…" : "查看相邻职业方向"}</button>
           <small>方向来自本地教学模板；理由必须回到真实技能与证据，不使用人格测评结果排序。</small>

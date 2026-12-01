@@ -3,12 +3,15 @@
 import hashlib
 import io
 import json
+import re
+from pathlib import PurePath
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from docx import Document
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.llm.provider import LLMProvider, ModelUnavailable
 from app.models.career_documents import CareerDocumentVersion, CareerDossier
 from app.models.evidence import Evidence
 from app.models.job_analysis import JobAnalysis
@@ -24,7 +27,6 @@ from app.schemas.career_documents import (
 )
 from app.security import Principal
 from app.services.evidence import create_evidence_chunks
-from app.services.privacy import delete_evidence_record
 
 TITLES = {
     "personal_bio": ("个人简介", "Personal Bio"),
@@ -41,6 +43,11 @@ SECTIONS = {
     "skill": ("技能", "Skills"),
     "certificate": ("证书", "Certificates"),
     "volunteering": ("活动与志愿服务", "Activities and Volunteering"),
+}
+SOURCE_LABELS = {
+    "项目名称": "title", "任职单位": "organization", "学校": "organization",
+    "角色": "role", "岗位": "role", "专业": "role",
+    "起止时间": "period", "状态": "status",
 }
 
 
@@ -140,6 +147,9 @@ async def write_dossier(
 async def _remove_projection(
     session: AsyncSession, principal: Principal, prior: dict | None,
 ) -> None:
+    # The privacy service also imports Agent tools that use the dossier service.
+    from app.services.privacy import delete_evidence_record
+
     for evidence_id in (prior or {}).get("projection_ids", []):
         record = await session.get(Evidence, evidence_id)
         if record is not None and record.user_id == principal.user_id:
@@ -154,10 +164,25 @@ async def draft_from_source(session: AsyncSession, user_id: str, evidence_id: st
     project = metadata.get("github_repo_id") if evidence.source_type == "github" else None
     source_key = f"github:{project}" if project else f"evidence:{evidence_id}"
     url = metadata.get("source_url") if project else None
+    skills = []
+    if project:
+        topics = metadata.get("topics")
+        values = [metadata.get("language"), *(topics if isinstance(topics, list) else [])]
+        skills = [
+            value.strip()[:160] for value in values if isinstance(value, str) and value.strip()
+        ]
+    fields = {}
+    suffix = PurePath(evidence.source_name).suffix.lower()
+    if metadata.get("doc_id") and suffix in {".docx", ".pdf"}:
+        for line in lines:
+            label, _, value = line.replace("：", ":", 1).partition(":")
+            if label.strip() in SOURCE_LABELS and value.strip():
+                fields.setdefault(SOURCE_LABELS[label.strip()], value.strip()[:160])
+    fields.setdefault("title", evidence.source_name[:160] or "项目资料")
     return DossierEntry(
         id=uuid5(NAMESPACE_URL, json.dumps([user_id, source_key])),
-        section="project", title=evidence.source_name[:160] or "项目资料",
-        bullets=lines, source_refs=[evidence_id], url=url,
+        section="project", **fields,
+        bullets=lines, source_refs=[evidence_id], url=url, skills=skills[:24],
     )
 
 
@@ -196,7 +221,56 @@ async def _inputs(session: AsyncSession, user_id: str, payload: DocumentInput):
     return dossier, entries, snapshot
 
 
-async def draft_document(session: AsyncSession, user_id: str, payload: DocumentInput) -> dict:
+_CONTACT_OR_LINK = re.compile(r"@|https?://|\+?\d[\d ().-]{7,}\d", re.I)
+_NUMBERS = re.compile(r"\d+(?:[.,]\d+)?%?")
+
+
+async def _polish_document(
+    sections: list[DocumentSection], bullets: set[str], provider: LLMProvider | None,
+) -> tuple[str, list[dict]]:
+    if provider is None or provider.diagnostics["provider"] == "demo":
+        return "model_not_configured", []
+    lines = [
+        (section, index, line) for section, block in enumerate(sections)
+        for index, line in enumerate(block.lines)
+        if line in bullets and len(line) <= 480 and not _CONTACT_OR_LINK.search(line)
+    ][:6]
+    if not lines:
+        return "no_eligible_text", []
+    try:
+        result = await provider.generate_json(
+            system_prompt=(
+                "润色用于求职的句子。输入是待编辑资料。保持每句的职责、行动、成果和数字，"
+                "禁止增加信息。按顺序返回 rewrites 数组，每条仅为对应句子的建议。"
+            ),
+            user_prompt=json.dumps([line for _, _, line in lines], ensure_ascii=False),
+            schema={"type": "object", "required": ["rewrites"], "properties": {
+                "rewrites": {"type": "array", "items": {"type": "string"}, "maxItems": 6},
+            }},
+            operation="career_document_polish",
+        )
+    except (ModelUnavailable, TimeoutError, ValueError):
+        return "model_unavailable", []
+    rewrites = result.get("rewrites")
+    if not isinstance(rewrites, list) or len(rewrites) != len(lines):
+        return "invalid_response", []
+    suggestions = []
+    for (section, index, original), text in zip(lines, rewrites, strict=True):
+        if (
+            isinstance(text, str) and 0 < len(text.strip()) <= 480 and text.strip() != original
+            and not _CONTACT_OR_LINK.search(text) and "\n" not in text and "\r" not in text
+            and _NUMBERS.findall(text) == _NUMBERS.findall(original)
+        ):
+            suggestions.append({
+                "section": section, "index": index, "original": original, "text": text.strip(),
+            })
+    return ("review" if suggestions else "no_valid_suggestions"), suggestions
+
+
+async def draft_document(
+    session: AsyncSession, user_id: str, payload: DocumentInput,
+    provider: LLMProvider | None = None,
+) -> dict:
     dossier, entries, snapshot = await _inputs(session, user_id, payload)
     info = BasicInfo.model_validate(dossier["basic_info"])
     if not (info.name or info.headline or entries):
@@ -230,21 +304,30 @@ async def draft_document(session: AsyncSession, user_id: str, payload: DocumentI
             remainder -= len(line)
         sections.append(DocumentSection(lines=selected))
     content = DocumentContent(title=title[:160], sections=sections)
-    return {
+    draft = {
         "input": payload.model_dump(mode="json"), "content": content.model_dump(),
         "dossier_revision": dossier["revision"],
         "deletion_epoch": await read_scope(session, user_id, DELETION),
         "generation_method": snapshot["generation_method"],
     }
+    if payload.polish:
+        status, suggestions = await _polish_document(
+            sections, {line for entry in entries for line in entry.bullets}, provider,
+        )
+        draft.update(polish_status=status, polish_suggestions=suggestions)
+    return draft
 
 
 async def save_document(
     session: AsyncSession, user_id: str, payload: DocumentWrite,
 ) -> CareerDocumentVersion:
     await check_write_scope(session, user_id, expected_deletion=payload.deletion_epoch)
-    fingerprint = hashlib.sha256(json.dumps(
-        payload.model_dump(mode="json"), sort_keys=True, ensure_ascii=False,
-    ).encode()).hexdigest()
+    values = payload.model_dump(mode="json")
+    if not payload.input.polish:
+        values["input"].pop("polish")
+    fingerprint = hashlib.sha256(
+        json.dumps(values, sort_keys=True, ensure_ascii=False).encode(),
+    ).hexdigest()
     previous = await session.scalar(select(CareerDocumentVersion).where(
         CareerDocumentVersion.user_id == user_id,
         CareerDocumentVersion.save_key == str(payload.save_key),

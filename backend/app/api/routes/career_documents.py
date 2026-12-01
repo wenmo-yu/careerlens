@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
+from app.llm.provider import get_llm_provider
 from app.models.career_documents import CareerDocumentVersion, CareerDossier
 from app.runtime.store import StaleInput
 from app.schemas.career_documents import DocumentInput, DocumentWrite, DossierWrite
@@ -66,9 +67,13 @@ async def get_source_draft(
 async def create_draft(
     user_id: str, payload: DocumentInput, db: Session, authorization: Auth = None,
 ) -> dict:
-    await authorize_user(db, user_id=user_id, authorization=authorization, required_scope="read")
+    await authorize_user(
+        db, user_id=user_id, authorization=authorization,
+        required_scope="write" if payload.polish else "read",
+    )
     try:
-        return await draft_document(db, user_id, payload)
+        provider = get_llm_provider() if payload.polish else None
+        return await draft_document(db, user_id, payload, provider)
     except CareerConflict as exc:
         raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:
