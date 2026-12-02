@@ -100,6 +100,40 @@ flowchart TB
 | fencing token | 旧执行不能写回 |
 | DB 约束 | 不允许无租约的 running |
 
+### 代码走读：fencing 是一个 SQL WHERE，不是应用层的 if
+
+第 3 块说"检查 token"，具体怎么检查？看 `store.py::live_claim`——所有写回操作都带这六个条件：
+
+```python
+# backend/app/runtime/store.py（当前源码）
+def live_claim(claim: Claim):
+    return (
+        AgentRun.id == claim.run_id,
+        AgentRun.user_id == claim.user_id,
+        AgentRun.status == "running",
+        AgentRun.lease_owner == claim.owner,          # ① 还是这个人持有吗
+        AgentRun.fencing_token == claim.token,        # ② 还是这一代吗
+        AgentRun.lease_until > now_seconds(),         # ③ 租约还没过期吗
+    )
+
+async def heartbeat(session, claim) -> bool:
+    return (await session.scalar(
+        update(AgentRun).where(*live_claim(claim))    # ← 六条件都满足才更新
+        .values(lease_until=now_seconds() + get_settings().run_lease_seconds)
+        .returning(AgentRun.id)
+    )) is not None
+```
+
+**这是关键设计**：续租、写事件、结算都用 `WHERE *live_claim(claim)`。如果 Worker A 拿着旧 token=3 想续租或写结果，而 run 的 token 已经是 B 的 4，`UPDATE ... WHERE fencing_token=3` 匹配不到任何行——**写回自然失败，不是靠应用层 if 判断**。
+
+为什么这样更好：
+
+1. **原子性**：检查和写入在同一个 SQL 语句里，没有"先查再写"的竞态窗口（对比第 35 课 event_seq 的道理）。
+2. **绕过不了**：就算某段代码忘了手动检查 token，只要它用 `live_claim` 构造 WHERE，数据库就会挡住旧代次写回。
+3. **一个条件函数复用到所有写回**：heartbeat、append_event、settle 共用 `live_claim`，规则不漂移。
+
+`lease_until > now_seconds()` 这第六条也重要——租约过期的执行者，token 再新也不能写。
+
 **先预测，再核对**：
 
 | 情形 | 预期 |

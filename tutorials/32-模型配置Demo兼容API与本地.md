@@ -7,6 +7,8 @@
 **前置**：第 31 课的 `state/subagents.json`。
 **本篇产出**：`state/model_config.json`——三种路线的对照与边界。
 
+> **概念回链**：`model_fallback` 的"降级要诚实标注"和全书一致——第 13 课本地回退标 `fusion`、第 29 课模型异常标 `model_fallback`、第 40 课结算标 `run.settled` 不等于提交。模型层是这条原则的又一个落点。
+
 ---
 
 ## 先把上一课的产出接上
@@ -31,6 +33,34 @@ print('接上第 31 课：受控分工 =', s['orchestration'])
 | 本地 | 同上，配 Ollama 等兼容端点 | 无需云密钥 |
 
 `_get_llm_provider_for(role, model)`（第 212 行）按角色选 provider。还有 `MODEL_ROLE_BINDINGS` 这样的配置，让不同角色（画像抽取、JD 解析、Agent）用不同模型。
+
+### 代码走读：按角色绑定模型，缓存键是 (role, model)
+
+```python
+# backend/app/llm/provider.py（当前源码）
+def _get_llm_provider_for(role: str, model: str) -> LLMProvider:
+    """Cache keyed on (role, model) so different roles can bind different models."""
+    settings = get_settings()
+    provider = settings.ai_provider.lower().strip()
+    if provider == "demo":
+        return DemoProvider()
+    settings.validate_generation()          # 非 demo 必须有完整配置
+    return OpenAICompatibleProvider(
+        provider=provider, base_url=settings.ai_base_url,
+        api_key=settings.ai_api_key, model=model,
+        timeout=settings.ai_timeout_seconds,
+    )
+
+def get_llm_provider(role: str = "answer") -> LLMProvider:
+    """Return the provider bound to ``role`` (answer/wiki/analysis/profile)."""
+    return _get_llm_provider_for(role, get_settings().model_for_role(role))
+```
+
+三点设计：
+
+1. **role 决定模型**：`answer`/`wiki`/`analysis`/`profile` 各角色通过 `model_for_role(role)` 拿到自己的模型，没显式绑定的落到默认 `ai_model`。这样可以让"JD 解析用强模型、简单问答用便宜模型"，成本和质量分开调。
+2. **缓存键含解析后的 model**：注释明确 "role bindings take effect without touching other roles"——改一个角色的绑定不影响其他角色的缓存。这是个容易忽略的工程细节。
+3. **demo 短路配置校验**：demo 模式直接返回 `DemoProvider`，不要求 API key/base_url；非 demo 才 `validate_generation()`——保证切换到真实模型时配置完整，不会跑一半才发现缺 key。
 
 `DemoProvider.diagnostics()` 返回 `{"provider": "demo", "model": "deterministic", "fallback": False, "status": "demo"}`——明明白白告诉你"这是 demo 模式"。这种诚实标注贯穿全项目。
 
@@ -126,7 +156,33 @@ flowchart TB
 | --- | --- | --- |
 | 正常 | 有 usage 字段 | 基线 |
 | `no_usage` | 缺 usage | 客户端不崩、有降级 |
-| `server_error` | 返回 5xx | 正确报错/重试 |
+| `server_error` | 返回 5xx（504） | 正确报错/重试 |
+| `rate_limit` | 返回 429 | 限流处理 |
+| `bad_request` | 返回 400 | 错误请求处理 |
+| `slow` | 慢响应 | 超时处理 |
+| 部分工具调用片段 | SSE `choices[].delta` 分片 | 分片拼接，不丢片段 |
+
+一致性服务器的 docstring 写得很清楚：它消费 SSE `data:` 帧、`choices[].delta`、`usage`、`[DONE]`，能注入"429、5xx、慢响应、缺 usage、部分工具调用片段"这些**必须处理的失败模式**。模式做成 URL 路径段（如 `/v1/.../server_error`），测试里切换方便。
+
+## 第 6 块：五个模型配置场景
+
+| # | 配置/情况 | 结果 | 依据 |
+| --- | --- | --- | --- |
+| 1 | 默认（demo） | 确定性输出、无需 key | `_get_llm_provider_for` 短路 |
+| 2 | 切到 openai_compatible 但没配 key | `validate_generation()` 报错 | 非 demo 才校验配置 |
+| 3 | 真实模型调用抛异常 | 降级 demo + 记 `requested_provider/model` | `model_fallback` |
+| 4 | 一致性服务器返回 429 | 客户端按限流处理 | conformance 注入 |
+| 5 | 一致性测试全过 | 只证明传输语义对 | 不证明真实模型质量 |
+
+**共同教训**：这一课把"诚实标注基线"贯彻到底——demo 标 demo、fallback 记原本请求什么、一致性测试明说只测传输。**模型的"能跑"和"答得好"被严格分开**，教程不会拿前者冒充后者。这和全书对"机器验证 vs 真人验收"的区分是一条线。
+
+## 常见错误，提前绕开
+
+1. **把一致性测试通过当"真实模型验收"**：它只用假服务器测协议，不测质量。
+2. **以为 demo 需要 API key**：demo 短路配置校验，无需密钥。
+3. **把 fallback 的 demo 结果当真实模型结果**：diagnostics 里记着 `requested_provider`，要看。
+4. **忽略 role 绑定**：不同角色可用不同模型，缓存键是 (role, model)。
+5. **以为三种路线质量一样**：demo 是示意，本地/真实模型各异，别混着说。
 
 ## 能证明什么 / 不能证明什么
 

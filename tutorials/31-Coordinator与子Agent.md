@@ -3,9 +3,11 @@
 第 30 课的助手能记住上下文了，但复杂任务——梳理需求、编译 Wiki、生成报告、校验结果——一个人干既慢又容易错。这一课看 `agents.py` 怎样把任务拆给多个"专才"（specialist），由 Coordinator 汇总。你会理解这不是"多个自主 Agent 自由协作"，而是**受控的分工**。 [上一课：30 两轮会话](30-两轮会话与画像确认.md) · 下一课：32 模型配置
 
 **对应版本**：按当前 `backend/app/runtime/agents.py` 核对。
-**对应源码**：`backend/app/runtime/agents.py::specialist::requirements_task::wiki_task::report_task::verification_task::Coordinator::report_projection`。
+**对应源码**：`backend/app/runtime/agents.py::specialist::DraftProjection::Coordinator::report_projection`。
 **前置**：第 30 课的 `state/session.json`。
 **本篇产出**：`state/subagents.json`——一次分工与汇总的记录。
+
+> **概念回链**：子 Agent 是 [C07 模型工具与 LangChain](C07-模型工具与LangChain.md) 里"Agent + 记忆"的进阶形态；"专才只看白名单"延续第 28 课的工具权限边界——给子任务的能力也要最小化。
 
 ---
 
@@ -42,6 +44,56 @@ def specialist(call: Callable[[dict], Awaitable[dict]]):
 | 课程规划 | `curriculum_planner_task`（第 126 行） | 学习计划 |
 
 每个任务有明确的输入输出模型（`SourceExcerpt`、`WikiTask`、`TaskSummary`、`RequirementsTask`、`VerificationTask` 等，第 15-43 行）。**结构化输入输出是受控的关键**——专才只能按约定格式交活，不能自由发挥。
+
+### 代码走读：专才只看白名单，绝不碰原始上传和秘密
+
+最值得学的安全设计是 `DraftProjection`——画像制图专职能看到什么：
+
+```python
+# backend/app/runtime/agents.py（当前源码）
+class DraftProjection(BaseModel):
+    """HY4-E: specialists see only a whitelist, never raw uploads or secrets."""
+
+    skill_names: list[str] = Field(default_factory=list, max_length=100)
+    evidence_ids: list[str] = Field(default_factory=list, max_length=500)
+    enabled_dimensions: list[str] = Field(default_factory=list, max_length=50)
+    gaps: list[str] = Field(default_factory=list, max_length=100)
+    weekly_hours: int = Field(default=8, ge=1, le=80)
+
+async def profile_cartographer_task(inputs: dict) -> dict:
+    """Draft dimension mapping only; never writes a profile table."""
+    task = DraftProjection.model_validate(inputs)
+    return {
+        "draft": {...},
+        "diagnostics": {"readonly": True, "fallback": False},
+    }
+```
+
+三层保护：
+
+1. **白名单字段**：专才只能看到 `skill_names`/`evidence_ids`/`dimensions`/`gaps`/`weekly_hours` 这几个字段——原始上传文件、用户秘密、完整对话都不在可见范围。注释直说 "never raw uploads or secrets"。
+2. **每字段有上限**：`max_length=100/500/50/100`、`weekly_hours` 限 1–80——防止一次塞爆 prompt。
+3. **只读不写库**：函数 docstring 明确 "never writes a profile table"，返回 `readonly: True` 诊断——专才只产出草案（draft），写画像还得走 proposals 确认（第 18/30 课）。
+
+这就是**最小权限原则**在子 Agent 上的应用：给专才完成任务所需的最少信息、最少能力。和第 28 课工具调用里"删掉模型传的身份字段"是同一思路。
+
+### Coordinator 的调用预算
+
+```python
+# backend/app/runtime/agents.py::Coordinator（当前源码注释）
+"""Serial-by-default specialist dispatcher with an explicit call budget.
+...
+``delegate`` emits a failed step on error so the SSE view never shows a
+step stuck at running. ``delegate_many`` is opt-in for genuinely independent
+read-only roles and only safe after the event sequence was moved to an
+atomic SQL increment."""
+```
+
+三个设计点：
+
+- **默认串行 + 显式预算**：`budget` 默认 2、可配置，至少 1（`budget<1` 抛错）。防止一个任务无限调用专才烧钱。
+- **出错也发 failed step**：`delegate` 出错时产生一个失败步骤，让 SSE 界面不会永远卡在 "running"——这是可观测性的细节（第 38 课讲 SSE）。
+- **并发是 opt-in**：`delegate_many` 只对"真正独立的只读角色"开放，而且要等事件序号改成 SQL 原子递增后才安全——否则并发回调会拿到同一个 seq、写重复事件（第 38 课会看到这段修复）。这是"知道什么时候不能并发"的克制。
 
 ## 第 2 块：Coordinator 怎么分工
 
@@ -121,6 +173,26 @@ flowchart TB
 - 并行执行的真实性能、失败重试的真实表现，本课没测。
 
 架构文档原话："不是自主执行的多智能体平台"——教程要把这条边界讲清楚，别让读者以为自己做了一个"AI 军团"。
+
+## 第 6 块：五个分工场景
+
+| # | 场景 | 系统行为 | 设计 |
+| --- | --- | --- | --- |
+| 1 | 画像制图专才拿到原始上传文件 | 看不到——`DraftProjection` 白名单只放行 5 个字段 | 最小权限 |
+| 2 | `weekly_hours=0` 传给专才 | 校验失败 | `ge=1, le=80` |
+| 3 | 专才想直接写画像表 | 做不到——`profile_cartographer_task` 只读，返回 draft | readonly 设计 |
+| 4 | 专才调用超过预算 | 被 `budget` 挡住（默认 2） | 成本控制 |
+| 5 | 专才抛异常 | 发 failed step，SSE 不卡 running | 可观测性 |
+
+**共同教训**：这一课的核心不是"怎么让多个 Agent 协作"，而是"**怎么让子任务安全、可控、可观测地协作**"——白名单限信息、结构化 IO 限输出、预算限成本、投影限汇总、失败 step 保可观测。受控分工的价值恰恰在于这些"限制"，而不是 Agent 有多自由。
+
+## 常见错误，提前绕开
+
+1. **以为子 Agent 能看所有数据**：`DraftProjection` 白名单是硬边界，原始上传/秘密看不到。
+2. **以为专才能直接写库**：画像制图只读，产出 draft，写库走 proposals。
+3. **以为并发总是更快**：`delegate_many` 只对独立只读角色开放，且有 seq 原子递增前提。
+4. **把受控分工吹成"自主多 Agent"**：项目明说不是自主多智能体平台。
+5. **忽略失败步骤**：专才出错必须发 failed step，否则 SSE 永远卡 running。
 
 ## 能证明什么 / 不能证明什么
 
