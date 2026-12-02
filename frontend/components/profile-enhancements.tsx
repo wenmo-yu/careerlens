@@ -43,8 +43,8 @@ export function CapabilityCards({ profile, evidence }: {
   );
 }
 
-export function ProfileModes({ userId, onNotice }: {
-  userId: string; onNotice: (text: string) => void;
+export function ProfileModes({ userId, demo, onNotice }: {
+  userId: string; demo?: boolean; onNotice: (text: string) => void;
 }) {
   const [prefs, setPrefs] = useState<ViewPreferences | null>(null);
   const [stories, setStories] = useState<InterviewStory[]>([]);
@@ -65,9 +65,14 @@ export function ProfileModes({ userId, onNotice }: {
       .then(([preferenceData, storyData]) => {
         setPrefs(preferenceData);
         setStories(storyData.stories);
+        if (demo && !storyData.stories.length) {
+          setStoryTitle("搭建可回查的 RAG 检索流程");
+          setStoryAction("用 FastAPI 暴露检索接口，Qdrant 存向量，LangGraph 编排多轮问答。");
+          setStoryEvidence("ev-lc-02");
+        }
       })
       .catch(() => undefined);
-  }, [userId]);
+  }, [userId, demo]);
 
   function changeMode(mode: string) {
     if (!prefs) return;

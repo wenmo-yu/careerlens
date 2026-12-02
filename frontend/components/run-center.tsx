@@ -56,11 +56,12 @@ function pause(ms: number, signal: AbortSignal) {
   });
 }
 
-export function RunCenter({ userId, latest, refresh, onOpen }: {
+export function RunCenter({ userId, latest, refresh, onOpen, onRefreshed }: {
   userId: string;
   latest: BackgroundRun | null;
   refresh: number;
   onOpen: (run: BackgroundRun) => void;
+  onRefreshed?: () => void;
 }) {
   const [rows, setRows] = useState<BackgroundRun[]>([]);
   const [selection, setSelection] = useState("");
@@ -184,7 +185,10 @@ export function RunCenter({ userId, latest, refresh, onOpen }: {
   return <section className="workspace run-center" id="runs">
     <div className="section-heading"><div><span>运行记录</span><h2>后台任务</h2></div>
       <p>前台关闭后仍会运行，回来查看进度与结果。</p></div>
-    <button type="button" className="secondary" onClick={() => { setError(""); setReload(reload + 1); }}>刷新任务</button>
+    <button type="button" className="secondary" onClick={() => {
+      setError(""); setNotice(""); setReload(reload + 1);
+      onRefreshed?.();
+    }}>刷新任务</button>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {rows.length > 0 && <label>选择任务

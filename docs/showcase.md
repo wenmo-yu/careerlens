@@ -1,138 +1,37 @@
-# CareerLens 界面展示
+# CareerLens 界面导览
 
-这些页面使用虚构经历和岗位演示 CareerLens。工作台使用确定性 Demo 模型。 [返回 GitHub 项目首页](https://github.com/wenmo-yu/careerlens)
+从工作台右上角选「案例实操」，便可在同一个窗口用林澈的虚构资料体验画像、岗位分析、学习路线和求职材料。侧栏可以收起，底部的上一页、下一页也能在工作台分区之间切换。 [Web 启动](../README.md#快速开始) · [Windows 源码启动](../desktop/README.md#从源码启动)
 
-## 页面导航
+![CareerLens 首页的工作台与案例入口](assets/desktop-home.jpg)
 
-| 页面 | 设计重点 | 本地地址 |
-| --- | --- | --- |
-| 产品首页 | 项目定位、能力亮点、端到端流程 | `http://localhost:3000/` |
-| 虚构案例 | 沿一份自述和 JD 理解完整链路 | `http://localhost:3000/demo` |
-| 系统设计 | 分层、证据生命周期、Agent 与安全边界 | `http://localhost:3000/architecture` |
-| 快速开始 | 启动命令、服务入口和模型模式 | `http://localhost:3000/start` |
-| 工作台 · 导入与画像 | 文本/文件导入、Evidence、画像与能力证据卡 | `http://localhost:3000/workspace#profile` |
-| 工作台 · 岗位匹配 | 收藏搜索、两到三份岗位对比、历史分析、课程与学习看板 | `http://localhost:3000/workspace#matching` |
-| 工作台 · 个人档案 | 手填经历，预览资料并逐字段合并 | `http://localhost:3000/workspace#dossier` |
-| 工作台 · 我的产出 | 编辑简历、简介与 STAR，下载指定版本 | `http://localhost:3000/workspace#outputs` |
-| 工作台 · 报告 | 版本化八章报告与证据目录 | `http://localhost:3000/workspace#report` |
-| 工作台 · Copilot | 多轮问答、检索诊断与引用回查 | `http://localhost:3000/workspace#copilot` |
-| 工作台 · 自我探索 | 快测、三份自写量表、约束与自定义维度 | `http://localhost:3000/workspace#assessment` |
-| 工作台 · 质量与数据控制 | 回归门禁、模型观测、导出/删除/审计 | `http://localhost:3000/workspace#quality`、`#privacy` |
-| 持久 Agent | 会话、Run、写工具审批、计划、任务树与通知 | `http://localhost:3000/agent`，需[启用 scheduler](api-and-configuration.md#启动持久-agent) |
-| 桌面设置 | 本机开机自启与当前程序路径 | [Windows 宿主内的 `/settings`](../desktop/README.md) |
+## 用林澈的资料走一遍
 
-## 1. 产品首页
+| 分区 | 可以试什么 |
+| --- | --- |
+| [导入与画像](http://localhost:3000/workspace#profile) | 在职业画像概览中切换技能，看技能等级、引用条数和补证提示。向下查看资料来源分布与证据原文。 |
+| [岗位匹配](http://localhost:3000/workspace#matching) | 把每周学习时间改为 12 小时，点击「更新学习排期」。到「后台任务」打开结果，对照新的周数、逐项岗位要求和证据。 |
+| [职业报告](http://localhost:3000/workspace#report) | 基于新版岗位分析生成报告。逐章查看职业方向、缺口、行动建议、学习路线与面试陈述，核对后下载 Markdown。 |
+| [档案与产出](http://localhost:3000/workspace#dossier) | 预览简历和面试自我介绍，再查看已保存的版本。案例简历可下载 Word 兼容文档（`.doc`），自己的工作区可生成与下载 DOCX。 |
+| [自我探索](http://localhost:3000/workspace#assessment) | 完成两道案例兴趣题，选一份记录生成画像更新草案。确认后原地查看写入维度、测评来源与日期。自陈兴趣不计入技能分。 |
 
-首页用证据驱动的职业判断作为主线。标题下方内嵌工作台真实渲染截图，数据明确标注为虚构示例；它不是已登录用户的资料，完整交互看下一节。
+案例数据保存在当前窗口的会话存储中。修改、下载和报告生成在本地用合成数据演示。点击「退出案例实操」会清掉练习数据并还原进入前的工作区。首页、Agent 和设置也使用同一套侧栏。
 
-![CareerLens 产品首页](assets/overview.jpg)
+![林澈案例的岗位要求、匹配分与证据提示](assets/desktop-workspace.jpg)
 
-## 2. 虚构案例体验
+## 用自己的资料开始
 
-案例页是帮助理解流程的静态内容。第一张截图只展示上半部的案例入口与两份虚构输入（自述 + 目标 JD）；逐项要求和缺口见第二张局部图。完整操作请进入工作台。
+打开普通工作台后，粘贴一段项目经历，或导入 PDF、DOCX、XLSX、HTML 与其他支持的格式。导入结果会显示可读数、重复数、待 OCR 数量和可回查原文。选择资料中的字段可起草个人档案，确认后再用经历编辑简历或面试故事。 [支持的格式和保存规则](product-capabilities.md)
 
-![案例页上半部：入口与两份虚构输入](assets/demo.jpg)
+在「岗位匹配」可收藏、搜索及对比多个岗位。待核实表示现有材料不足，已确认缺口表示你明确确认了该项尚未掌握。比较结果帮助决定先补证还是安排练习。学习看板可以保存实际工时和成果。 [岗位评分与学习路线](job-matching-and-planning.md)
 
-![案例页岗位要求表：Kubernetes 为 gap，其余多为 partial](assets/demo-requirements.jpg)
+![两份已分析岗位的技能组、待核实项和预计学习时间](assets/saved-job-comparison.jpg)
 
-## 3. 系统设计
+## 网页与 Windows 客户端
 
-系统设计页顶部用四层概览说明交互层、服务层、决策层与数据层的职责；JD 匹配与 Copilot 检索两条请求链、Run/Worker 和权限边界见页面下半部及[架构文档](architecture.md)。
+网页与 Windows 源码版共用工作台界面和业务 API。下面的截图使用网页中的虚构会话。Windows 应用由 Tauri 2 与 WebView2 渲染界面，桌面 daemon 管理本机 API、Worker 和 Agent scheduler。可以从「持久 Agent」打开会话、跟踪任务和处理审批，从「桌面设置」切换外观、检查运行状态。连接服务器、配置本机模型及开机自启在桌面宿主内使用。 [桌面与持久 Agent 指南](desktop-and-agent.md)
 
-## 4. 快速开始与工作台
+![持久 Agent 的会话、通知、任务审批和证据入口](assets/desktop-agent.jpg)
 
-快速开始页顶部给出启动命令和服务入口。虚构案例在独立页面。新工作区的个人表单从空白开始，可使用默认 Demo 模式粘贴案例材料或上传文件。以下工作台旧截图展示了填入合成资料后的界面。
+![浏览器设置中的侧栏与减弱动效控制](assets/desktop-settings.jpg)
 
-![快速开始页顶部：Docker 启动与验收命令](assets/start.jpg)
-
-![填入合成资料后的工作台总览，包含导入、画像、岗位和报告区域](assets/workspace.jpg)
-
-## 5. 导入结果卡与证据回查
-
-上传用户另存的 HTML 后，后台任务中心显示“已完成”，打开结果即出现导入结果卡：可读证据 1、待 OCR 0、重复跳过 0、可定位条目 1。展开证据定位后可直接看到正文、来源文件名和 Evidence ID；脚本标签里的 Kubernetes 标记不会进入正文，这正是证据边界的示例。
-
-![导入结果卡：可读数、待 OCR、重复数和可定位条目](assets/import-result.jpg)
-
-![展开的证据原文：来源为 hy4-lin-api.html，正文不含 script 标记](assets/evidence-card.jpg)
-
-## 6. 构建职业画像
-
-画像概览包含类别分布、证据覆盖度、L1–L5 技能矩阵与证据时间线。技能用五格刻度、可信度高/中/低和证据条数表示；单条自述通常只有 `L2 / 1 条证据 / 可信低`，不会画成“掌握度 100%”。能力证据卡把条目拆成动作、环境与证据 ID；画像模式只改展示和软排序，不改事实、证据或匹配分。
-
-![画像概览：类别分布、证据覆盖度、技能矩阵与证据时间线](assets/profile.jpg)
-
-![能力证据卡：动作、环境与可回查证据 ID](assets/capability-cards.jpg)
-
-![画像模式、显示模块开关与面试故事库](assets/profile-modes.jpg)
-
-## 7. 岗位逐项匹配、课程与学习看板
-
-在「岗位收藏与对比」勾选两到三份已存岗位。每份岗位有当前分析时，卡片会并排显示技能组覆盖、待核实项、资格摘要和预计学习小时。下方的虚构例子中，数据工程岗位多了一项 Docker 确认缺口，排期也更长。
-
-![两份已分析岗位的并排对比](assets/saved-job-comparison.jpg)
-
-打开分析详情可以展开原文和证据。学习计划按周排布，可记录实际小时和成果引用。本地课程目录同时展示先修、学时与验收方式。下方的旧截图示例提供不同视图的布局参考。 [评分与学习路线](job-matching-and-planning.md)
-
-![规则匹配分卡：70%，不是录用概率](assets/score-card.jpg)
-
-![逐项匹配结果与 Gap 学习路径：partial / gap、证据条数与按周计划](assets/job-match.jpg)
-
-![学习看板：按周阶段、状态选择与作品验收](assets/learning-board.jpg)
-
-![本地课程目录：技能、学时、先修、许可与核对日期](assets/course-catalog.jpg)
-
-![相邻职业方向：必需技能覆盖、缺口与可回查证据](assets/role-suggestions.jpg)
-
-## 8. 版本化职业报告
-
-报告把一次岗位分析、证据和学习计划整理成可查阅的版本。使用者可选择附上自我探索记录，并编辑行动建议与备注另存。展开证据目录能看到该版本引用的来源。 [保存与下载](product-capabilities.md#保存与下载)
-
-![报告版本、Provider 诊断与四个摘要项](assets/report.jpg)
-
-![报告证据目录展开：列出引用的 Evidence ID 与来源](assets/report-evidence.jpg)
-
-### 个人档案与简历
-
-从已有资料选中字段并合并到档案，再到「我的产出」选择经历、用途和语言。可编辑草稿、调整区块、保存新版本，或下载指定版本的 DOCX 和 Markdown。截图使用虚构经历和账号。
-
-![我的产出与保存的中文简历版本](assets/resume-workbench.jpg)
-
-## 9. Career Copilot 与证据引用
-
-对话区展示回答、引用来源 chip 与检索诊断（`local` / `retrieval fallback` / `model fallback`）；本次为确定性回答，不应描述为真实大模型生成效果。点开引用后显示原文与 Evidence ID，回答里的每个结论都能沿着这条链回查。
-
-![Copilot 回答卡：RAG 来源 chip 与检索诊断](assets/copilot.jpg)
-
-![点开引用后展开的原始 Evidence 与 ID](assets/copilot-evidence.jpg)
-
-## 10. 自我探索与测评边界
-
-工作台先问真实选择，再做可选测评。三份量表是项目自写的工作偏好、RIASEC 兴趣与大五 20 题：结果单独保存，标 `self_report`，不进入事实画像、不改匹配分。自填 MBTI 标签只作线索；项目**不复制 MBTI® 官方题目，也不声称官方类型**。许可比对和计分规则见[测评题库与许可](assessments.md)。
-
-![自陈测评：三份量表切换、大五结果与许可边界](assets/assessment.jpg)
-
-## 11. 质量评测与模型观测
-
-回归门禁用合成开发基准衡量画像抽取、证据召回、支持结论率和岗位匹配，不让模型给自己打分；右侧展示请求数、成功率、延迟、Token 与估算成本。合成基准不等于真实用户准确率，真实模型效果需另行验收，详见[评测与运维](evaluation-and-operations.md)。
-
-![质量门禁与模型观测：四项指标、PASS 状态与调用健康度](assets/quality-observability.jpg)
-
-## 12. 隐私与数据控制
-
-数据控制区提供 Owner Token 初始化、JSON 数据导出、单条 Evidence / 整账号删除和审计日志。审计只记录动作与资源，不含 Evidence 原文或 Token 哈希；截图里的 `user_data_exported` 是本次实拍产生的合成事件。详见[接入、MCP 与安全](integrations-and-security.md)。
-
-![隐私与数据控制：Token、导出、删除和审计列表](assets/data-control.jpg)
-
-## 13. 持久 Agent 工作台
-
-林澈在 `/agent` 向 Agent 询问一条项目经历。消息历史记录问题与答复，运行时卡片显示 scheduler 心跳，事件面板显示同一轮 Run 的进度和终态。待审批项、计划、任务树与通知也从业务库读取。
-
-![持久 Agent 会话，包含中文答复、调度器状态与已完成的 Run](assets/agent-workbench.jpg)
-
-截图来自 Windows 源码启动后的真实 Demo Run，使用合成经历。浏览器启用相同的 scheduler 后也可运行这条链路。 [桌面与持久 Agent 指南](desktop-and-agent.md)
-
-## 14. Windows 桌面设置
-
-在桌面宿主内打开 `/settings`，可以设置本机模型、连接已有 HTTPS 服务与查看开机自启状态。启用自启后，宿主随当前用户登录在托盘启动，由 daemon 管理后台进程。 [Windows 安装与源码](../desktop/README.md)
-
-每条业务链路的实现边界见[架构说明](architecture.md)和[Agent、检索与模型](agent-and-retrieval.md)。
+调试或学习时，可以从「质量评测」查看合成基准和模型观测，通过「数据控制」导出资料、处理删除和查看审计。 [评测与运维](evaluation-and-operations.md) · [接入与数据安全](integrations-and-security.md)

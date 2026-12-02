@@ -1,6 +1,6 @@
 # CareerLens AI 上下文导航（AI 专用）
 
-> 更新时间：2026-11-30。这个文件是给 AI 查阅用的代码与公开文档索引。
+> 更新时间：2026-12-03。这个文件是给 AI 查阅用的代码与公开文档索引。
 > 目标：让 AI 在回答「某个功能在哪、以前怎么做、现在怎么做、改它要读什么」时，不必重新遍历整个仓库。
 > 入口规则见 [`AGENTS.md`](AGENTS.md)；仓库外的本地管理文档见 [`../AI查阅导航.md`](../AI查阅导航.md)。
 
@@ -323,15 +323,18 @@ HTTP/MCP 请求
 | `frontend/app/start/page.tsx` | 新手开始页 |
 | `frontend/app/demo/page.tsx` | 演示页 |
 | `frontend/app/architecture/page.tsx` | 公开架构展示页 |
-| `frontend/app/workspace/page.tsx` | 工作台渲染层（约 340 行）：工具头、五步流程条、各区块 JSX；不再持有业务状态 |
+| `frontend/app/workspace/page.tsx` | 工作台分区、案例入口、报告预览及任务结果导航。业务状态由 `use-workspace.ts` 管理 |
 | `frontend/e2e/happy-path.spec.ts` | Playwright 端到端：导入证据 → 画像 → 岗位匹配（真实确认 + worker）→ 报告；另有首页跳转与 404。`PW_CHANNEL=msedge` 可复用本机浏览器 |
 | `frontend/lib/use-workspace.ts` | 工作台全部状态与副作用（约 520 行）：32 个 state、26 个 handler、挂载时恢复已保存画像；改交互先看这里 |
 | `frontend/app/error.tsx` / `loading.tsx` / `not-found.tsx` | 路由级错误、加载与 404 状态页；样式在 `styles/shell.css` 的 `state-*` 段 |
-| `frontend/components/site-sidebar.tsx` | 全站左侧固定导航（概览 / 工作台分区 / 资源），按路径高亮；窄屏折叠为顶部条 |
+| `frontend/components/site-sidebar.tsx` | 共享侧栏、工作台分区高亮与导航展开偏好 |
 | `frontend/components/site-chrome.tsx` | 共享顶部面包屑条与页脚 |
 | `frontend/components/run-center.tsx` | 后台任务中心：进度、审批、取消、打开结果；消费 Run 事件；运行时补充轮 步名映射含 `profile_cartographer`/`role_scout`/`curriculum_planner` 与 `step.failed` |
 | `frontend/components/import-result-card.tsx` | 导入结果卡 导入结果卡：可读/待 OCR/重复数、告警、证据定位与删除 |
 | `frontend/components/profile-insights.tsx` | 画像概览 画像分布、技能矩阵、证据时间线、覆盖度，均带文字表格降级 |
+| `frontend/components/profile-visual.tsx` / `evidence-insights.tsx` | 覆盖率、技能选择、证据来源与性质分布 |
+| `frontend/components/pane-overview.tsx` / `document-showcase.tsx` | 分区摘要指标与案例求职材料预览 |
+| `frontend/components/assessment-to-profile.tsx` | 兴趣测评生成自陈画像草案，审批后就地展示成果 |
 | `frontend/components/score-breakdown.tsx` | 画像概览 分数构成与报告八章全览 |
 | `frontend/components/learning-board.tsx` | 学习看板 职业方向卡、课程目录、按周学习看板与进度 |
 | `frontend/components/assessment-card.tsx` | 测评区编排：加载量表清单与历史结果、切换量表、提交后回显、历史查看/删除；具体答题、结果渲染、约束与维度分别下沉到下面四个组件 |
@@ -347,6 +350,7 @@ HTTP/MCP 请求
 | `frontend/lib/profile-views.ts` | 画像概览 纯函数：技能矩阵、能力卡、证据时间线、分数拆解、类别分布聚合 |
 | `frontend/lib/browser-capture.ts` | 浏览器采集页通信 |
 | `frontend/lib/demo-story.ts` | 工作台预填的虚构案例数据 |
+| `frontend/lib/demo-case.ts` | 林澈练习数据及传输层拦截，案例状态保存在当前浏览器会话。退出由 `local-workspace.ts` 清理 |
 | `frontend/lib/*.test.mjs` | 浏览器采集与 Run 事件的小范围回归 |
 | `frontend/public/images/workspace-preview.jpg` | 首页真实产品截图主视觉（新版界面） |
 | `frontend/AGENTS.md` | Next.js 生成的框架规则；不要删除，提交它可保持工作树干净 |
@@ -391,6 +395,7 @@ HTTP/MCP 请求
 | `docs/evaluation-and-operations.md` | 评测口径、本地验收、故障定位 |
 | `docs/api-and-configuration.md` | 完整接口、非 Docker 启动、迁移、真实模型与生产配置 |
 | `docs/showcase.md` | 页面截图展示 |
+| `docs/assets/desktop-home.jpg` / `desktop-workspace.jpg` / `desktop-agent.jpg` / `desktop-settings.jpg` | 新版共享界面的合成案例截图 |
 | `docs/adr/README.md` | V4 决策索引：进程拓扑、API 基线、JSONL 协议、M0 原型边界 |
 | `docs/adr/0004-m0-scripted-runner-prototype.md` | 自研 Runner 原型的验证结论、测试 ID 与未做项 |
 | `docs/adr/0005-m0-static-export-packaging-and-job-object.md` | Next.js 静态导出、PyInstaller 启动与 Job Object 原型的已验证边界 |
@@ -501,6 +506,7 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 | 未发布整改 | 分离 API/MCP/实例运维身份，靠持久任务清理外部副本，聊天上下文改用关系表，向量集合检查指纹 | 升级先运行迁移，维护窗口内重建旧向量集合；生产配置和恢复命令以 `docs/api-and-configuration.md` 为准 |
 | V4 M0–M8（v0.5.0 源码） | 自研 Runner/JSONL、daemon、预热池、模型网关、写工具审批账本、任务树、计划与 Tauri 宿主 | Agent 面以 `backend/app/runtime/agent/` + `contracts/agent-*` + `desktop/` 为准；M7 职业体验沿用既有业务层，不另起一套 |
 | V4 生产运行时复核 | 验收直接运行 Python CLI。模型适配、整轮工具审批、最新历史和会话排队进入回归，网关核对租约与授权 | 旧 TypeScript Runner 仍是 M0 原型。生产行为以 `cli.py`、`model.py`、`scheduler.py`、Agent store 和内网网关为准 |
+| v0.5.0 后续界面更新 | 工作台长页面、以空白输入为主 | 按任务分区。可在当前窗口走林澈案例并调整排期、版本化报告、导出材料，普通模式仍使用业务 API |
 
 ### 10.2 教程与站点（2026-11-24 → 2026-11-25）
 

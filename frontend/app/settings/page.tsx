@@ -1,9 +1,11 @@
 "use client";
 
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { SiteFooter } from "@/components/site-chrome";
+import { setNavigationCollapsed, useNavigationCollapsed } from "@/components/site-sidebar";
 import {
   connectDesktopServer,
   getDesktopModel,
+  getRuntimeStatus,
   saveDesktopModel,
   selectLocalDesktopServer,
   type DesktopModelSettings,
@@ -15,11 +17,123 @@ import {
   setAutostart,
   type AutostartStatus,
 } from "@/lib/desktop";
+import { useLocalWorkspaceUser } from "@/lib/local-workspace";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 
-// The desktop bridge only exists after hydration. useSyncExternalStore gives a
-// server snapshot (false) and a client snapshot without a setState-in-effect.
 const noopSubscribe = () => () => {};
+
+function SettingsTabs({ active, onSelect }: { active: string; onSelect: (id: string) => void }) {
+  const tabs = [
+    { id: "local", label: "本机与模型" },
+    { id: "appearance", label: "外观与导航" },
+    { id: "runtime", label: "运行状态" },
+  ];
+  return (
+    <nav className="workspace-tabs settings-tabs" aria-label="设置分区">
+      <div className="workspace-tabs-track">
+        {tabs.map((tab) => <button key={tab.id} type="button"
+          className={`workspace-tab${active === tab.id ? " is-active" : ""}`}
+          onClick={() => onSelect(tab.id)} aria-current={active === tab.id ? "page" : undefined}>
+          {tab.label}
+        </button>)}
+      </div>
+      <span className="workspace-tabs-note">设置只影响当前浏览器或本机客户端</span>
+    </nav>
+  );
+}
+
+function BrowserNotice() {
+  return (
+    <div className="input-panel settings-notice-panel">
+      <div className="panel-title"><h3>当前是浏览器模式</h3><span>WEB</span></div>
+      <p>连接服务器、本机模型与开机自启需要真正的桌面宿主才能修改。你现在仍可以调整外观、查看运行状态，并前往工作台的数据控制导出或删除资料。</p>
+      <div className="settings-links">
+        <a href="/workspace#privacy">数据控制 ↗</a>
+        <a href="/architecture">系统设计 ↗</a>
+        <a href="https://wenmo-yu.github.io/careerlens/" target="_blank" rel="noreferrer">在线教程 ↗</a>
+      </div>
+    </div>
+  );
+}
+
+function Appearance() {
+  const navCollapsed = useNavigationCollapsed();
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== "undefined" && window.localStorage.getItem("careerlens-motion") === "reduced",
+  );
+
+  function applyMotion(nextMotion: boolean) {
+    window.localStorage.setItem("careerlens-motion", nextMotion ? "reduced" : "normal");
+    document.documentElement.dataset.motion = nextMotion ? "reduced" : "normal";
+    setReducedMotion(nextMotion);
+  }
+
+  return (
+    <div className="settings-grid">
+      <section className="input-panel">
+        <div className="panel-title"><h3>侧边导航</h3><span>{navCollapsed ? "已收起" : "完整展开"}</span></div>
+        <p>收起后用「展开导航」按钮找回侧栏。选择会立即生效并被记住。</p>
+        <div className="settings-options">
+          <button type="button" className={!navCollapsed ? "" : "secondary"}
+            onClick={() => setNavigationCollapsed(false)}>完整展开</button>
+          <button type="button" className={navCollapsed ? "" : "secondary"}
+            onClick={() => setNavigationCollapsed(true)}>收起侧栏</button>
+        </div>
+      </section>
+      <section className="input-panel">
+        <div className="panel-title"><h3>动效</h3><span>{reducedMotion ? "已减弱" : "标准"}</span></div>
+        <p>标准模式会给分区切换和面板出现加入轻微淡入。若系统启用了“减少动态效果”，页面也会自动尊重该偏好。</p>
+        <div className="settings-options">
+          <button type="button" className={!reducedMotion ? "" : "secondary"}
+            onClick={() => applyMotion(false)}>标准动效</button>
+          <button type="button" className={reducedMotion ? "" : "secondary"}
+            onClick={() => applyMotion(true)}>减弱动效</button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function RuntimePanel() {
+  const demoUser = useLocalWorkspaceUser();
+  const [status, setStatus] = useState<Awaited<ReturnType<typeof getRuntimeStatus>> | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let live = true;
+    void getRuntimeStatus(demoUser).then((next) => {
+      if (live) setStatus(next);
+    }, (caught: unknown) => {
+      if (live) setError(caught instanceof Error ? caught.message : "运行状态读取失败。");
+    });
+    return () => { live = false; };
+  }, [demoUser]);
+
+  const worker = status?.heartbeats?.worker;
+  const scheduler = status?.heartbeats?.scheduler;
+  return (
+    <div className="settings-grid">
+      <section className="input-panel">
+        <div className="panel-title"><h3>后台服务</h3><span>协议 v{status?.protocol ?? "—"}</span></div>
+        <div className="settings-status-list">
+          <div><span>业务 Worker</span><b className={worker?.healthy ? "is-ok" : "is-idle"}>{worker?.healthy ? "healthy" : "未连接"}</b></div>
+          <div><span>Agent 调度器</span><b className={scheduler?.healthy ? "is-ok" : "is-idle"}>{scheduler?.healthy ? "healthy" : "未连接"}</b></div>
+          <div><span>活跃 Run</span><b>{status ? Object.keys(status.runs).length : "—"}</b></div>
+          <div><span>待审批</span><b>{status?.pending_approvals ?? "—"}</b></div>
+        </div>
+        {error && <p role="alert">{error}</p>}
+        <p>浏览器和桌面预览共用同一套 API。这里显示的是最近一次心跳，不代表真实模型供应商已验收。</p>
+      </section>
+      <section className="input-panel">
+        <div className="panel-title"><h3>数据说明</h3><span>LOCAL</span></div>
+        <p>当前演示使用合成账号 <code>{demoUser}</code> 和本地业务库。资料、会话与 Run 事件保存在本机，不随页面刷新消失。</p>
+        <div className="settings-links">
+          <a href="/workspace#privacy">导出与删除 ↗</a>
+          <a href="/workspace#runs">后台任务 ↗</a>
+        </div>
+      </section>
+    </div>
+  );
+}
 
 function ServerConnection({ server }: { server: string | null }) {
   const [pending, setPending] = useState(false);
@@ -142,6 +256,7 @@ export default function SettingsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [settingsTab, setSettingsTab] = useState("local");
 
   useEffect(() => {
     if (!inDesktop) return;
@@ -149,9 +264,7 @@ export default function SettingsPage() {
     void getAutostartStatus().then((next) => {
       if (live) setStatus(next);
     });
-    return () => {
-      live = false;
-    };
+    return () => { live = false; };
   }, [inDesktop]);
 
   async function toggle(next: boolean) {
@@ -172,108 +285,47 @@ export default function SettingsPage() {
   }
 
   const enabled = status?.enabled ?? false;
-
   return (
     <main className="site-page workspace-page">
-      <SiteHeader active="settings" />
-      <section className="workspace" id="settings" aria-label="桌面设置">
+      <section className="workspace settings-page" aria-label="设置">
         <div className="section-heading light">
-          <div>
-            <h2>桌面设置</h2>
-          </div>
-          {!inDesktop && <p>请在桌面客户端内修改连接、模型和后台设置。</p>}
+          <div><h2>设置</h2></div>
+          <p>{inDesktop ? "本机客户端设置" : "浏览器模式 · 外观与运行状态"}</p>
         </div>
+        <SettingsTabs active={settingsTab} onSelect={setSettingsTab} />
 
-        {inDesktop && <div className="two-column">
-          <ServerConnection server={server} />
-          {server
-            ? <div className="input-panel"><h3>服务器模型</h3><p>模型和工具由服务器管理员配置。</p></div>
-            : <LocalModel />}
-        </div>}
-
-        <div className="two-column">
-          <div className="input-panel">
-            <div className="panel-title">
-              <h3>开机自启</h3>
-              <span>{enabled ? "已开启" : "已关闭"}</span>
+        <div className="settings-pane" hidden={settingsTab !== "local"}>
+          {!inDesktop && <BrowserNotice />}
+          {inDesktop && <div className="two-column">
+            <ServerConnection server={server} />
+            {server
+              ? <div className="input-panel"><h3>服务器模型</h3><p>模型和工具由服务器管理员配置。</p></div>
+              : <LocalModel />}
+          </div>}
+          <div className="two-column">
+            <div className="input-panel">
+              <div className="panel-title"><h3>开机自启</h3><span>{enabled ? "已开启" : "已关闭"}</span></div>
+              <p>开启后，登录 Windows 时会在托盘启动 CareerLens；关闭时只有手动打开应用后才会补跑错过的计划。</p>
+              {inDesktop ? (
+                <button type="button" role="switch" aria-checked={enabled} aria-label="开机自启"
+                  className={enabled ? "" : "secondary"} disabled={busy} onClick={() => void toggle(!enabled)}>
+                  {enabled ? "关闭开机自启" : "开启开机自启"}
+                </button>
+              ) : <p className="settings-hint">仅在桌面应用中可修改；当前是浏览器访问。</p>}
+              {status && !status.matchesCurrentExe && enabled && <p className="settings-hint">启动路径与当前程序位置不一致，关闭再开启即可刷新。</p>}
+              {status?.command ? <pre className="settings-command">{status.command}</pre> : null}
+              {error ? <p className="settings-error" role="alert">{error}</p> : null}
+              {notice ? <p className="settings-notice" role="status">{notice}</p> : null}
             </div>
-            <p>
-              开启后，登录 Windows 时会在托盘启动 CareerLens，持久计划才能在到期时真正执行；
-              关闭时只有你手动打开应用后才会补跑错过的计划。
-            </p>
-            <p>
-              实现方式是当前用户的启动项（注册表
-              <code> HKCU\Software\Microsoft\Windows\CurrentVersion\Run </code>
-              下的 <code>CareerLens</code> 值），不需要管理员权限，可在任务管理器“启动”标签里随时禁用。
-            </p>
-            {inDesktop ? (
-              <button
-                type="button"
-                role="switch"
-                aria-checked={enabled}
-                aria-label="开机自启"
-                className={enabled ? "" : "secondary"}
-                disabled={busy}
-                onClick={() => void toggle(!enabled)}
-              >
-                {enabled ? "关闭开机自启" : "开启开机自启"}
-              </button>
-            ) : (
-              <p className="settings-hint">仅在桌面应用中可修改；当前是浏览器访问。</p>
-            )}
-            {status && !status.matchesCurrentExe && enabled ? (
-              <p className="settings-hint">
-                记录的启动路径与当前程序位置不一致（可能是升级或移动了安装目录）。关闭再开启即可刷新。
-              </p>
-            ) : null}
-            {status?.command ? <pre className="settings-command">{status.command}</pre> : null}
-            {error ? <p className="settings-error" role="alert">{error}</p> : null}
-            {notice ? <p className="settings-notice" role="status">{notice}</p> : null}
-          </div>
-
-          <div className="input-panel">
-            <div className="panel-title">
-              <h3>计划与唤醒</h3>
-              <span>未注册</span>
+            <div className="input-panel">
+              <div className="panel-title"><h3>计划与唤醒</h3><span>未注册</span></div>
+              <p><code>WakeToRun</code> 只提供任务定义，不会自动注册 Windows 计划任务；真实睡眠/唤醒尚未验收。睡眠期间到期的计划会在下次启动时按策略对账。</p>
             </div>
-            <p>
-              自启解决“登录后是否在跑”，唤醒解决“到点时机器在睡眠”。后者需要 Windows
-              计划任务的 <code>WakeToRun</code> 能力，配置为当前用户、最低权限、每 30 分钟一次。
-            </p>
-            <p>
-              当前版本只提供任务定义与显式注册入口，<strong>不会自动注册</strong>；真实睡眠/唤醒与
-              跨时区行为仍未在本机验证，所以这里不声称已生效。
-            </p>
-            <p className="settings-hint">
-              未实现前，睡眠期间到期的计划会在下次启动时按 <code>skip</code> /{" "}
-              <code>run_once</code> 策略对账。
-            </p>
           </div>
         </div>
 
-        <div className="two-column">
-          <div className="input-panel">
-            <div className="panel-title">
-              <h3>关闭窗口的行为</h3>
-              <span>隐藏到托盘</span>
-            </div>
-            <p>
-              点击窗口关闭按钮只会隐藏窗口，后台会话与 Run 不中断；真正退出请用托盘菜单的“退出”，
-              退出时会先停止 daemon 再结束进程。
-            </p>
-          </div>
-
-          <div className="input-panel">
-            <div className="panel-title">
-              <h3>范围说明</h3>
-              <span>LOCAL</span>
-            </div>
-            <p>
-              以上设置都只作用于本机，不写业务库、不同步到其他设备。Agent 的工具权限、审批与
-              数据访问仍由服务端 scope 与工具账本决定，不受这里的开关影响。
-            </p>
-          </div>
-        </div>
+        <div className="settings-pane" hidden={settingsTab !== "appearance"}><Appearance /></div>
+        <div className="settings-pane" hidden={settingsTab !== "runtime"}><RuntimePanel /></div>
       </section>
       <SiteFooter />
     </main>

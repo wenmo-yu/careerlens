@@ -96,7 +96,7 @@
   .agent-inspector { grid-column: 1; }
 }
 
-.workspace-page section[id] { scroll-margin-top: 132px; }
+.workspace-page section[id] { scroll-margin-top: 76px; }
 
 .workspace {
   max-width: var(--shell);

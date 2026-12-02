@@ -6,19 +6,47 @@ import { getSourceRegistry, importGitHubRepos, importPublicLinks, previewGitHubR
 
 type LinkDraft = { url: string; title: string; note: string; confirmed: boolean };
 
-export function ImportHub({ userId, onNotice, onImported }: {
-  userId: string; onNotice: (text: string) => void; onImported: () => void;
+const DEMO_GITHUB_PREVIEW: GitHubPreview = {
+  choices: [
+    {
+      repo: "octo/rag-demo",
+      name: "rag-demo",
+      visibility: "public",
+      snapshot: "Python · 42 stars",
+      content: "用 Qdrant 与 FastAPI 做的 RAG 检索示例；README 描述索引、召回与引用回查流程。",
+    },
+    {
+      repo: "octo/agent-workbench",
+      name: "agent-workbench",
+      visibility: "public",
+      snapshot: "TypeScript · 18 stars",
+      content: "多轮 Agent 工作台前端，包含会话、审批与运行事件视图。",
+    },
+  ],
+  diagnostics: [],
+};
+
+export function ImportHub({ userId, demo, onNotice, onImported }: {
+  userId: string;
+  demo: boolean;
+  onNotice: (text: string) => void;
+  onImported: () => void;
 }) {
   const [sources, setSources] = useState<SourceSpec[]>([]);
-  const [draft, setDraft] = useState<LinkDraft>({
+  const [draft, setDraft] = useState<LinkDraft>(demo ? {
+    url: "https://github.com/linche-career/rag-demo/pull/1",
+    title: "我提交的 RAG 检索 PR",
+    note: "补齐 Qdrant 混合检索与证据引用回查。",
+    confirmed: true,
+  } : {
     url: "", title: "", note: "", confirmed: false,
   });
   const [token, setToken] = useState("");
-  const [repos, setRepos] = useState("");
-  const [repoConsent, setRepoConsent] = useState(false);
+  const [repos, setRepos] = useState(demo ? DEMO_GITHUB_PREVIEW.choices.map((item) => item.repo).join("\n") : "");
+  const [repoConsent, setRepoConsent] = useState(demo);
   const [githubBusy, setGithubBusy] = useState(false);
-  const [preview, setPreview] = useState<GitHubPreview | null>(null);
-  const [checked, setChecked] = useState<string[]>([]);
+  const [preview, setPreview] = useState<GitHubPreview | null>(demo ? DEMO_GITHUB_PREVIEW : null);
+  const [checked, setChecked] = useState<string[]>(demo ? DEMO_GITHUB_PREVIEW.choices.map((item) => item.repo) : []);
   const [diagnostics, setDiagnostics] = useState<GitHubPreview["diagnostics"]>([]);
 
   useEffect(() => {
@@ -66,6 +94,10 @@ export function ImportHub({ userId, onNotice, onImported }: {
 
   function submitGithub() {
     if (!preview || !checked.length || githubBusy) return;
+    if (demo) {
+      onNotice("预览已就绪；确认后才会写入仓库证据。");
+      return;
+    }
     const reviewed = Object.fromEntries(preview.choices.filter((item) => checked.includes(item.repo))
       .map((item) => [item.repo, item.snapshot]));
     setGithubBusy(true);
@@ -118,15 +150,16 @@ export function ImportHub({ userId, onNotice, onImported }: {
           用你自己创建的只读令牌读取仓库简介、语言、Star 与 README，生成可回查的证据。
           令牌只在本次请求使用：不写数据库、不写日志，刷新页面即丢失。不读 issues、PR、提交记录或令牌未授权的仓库。
         </p>
+        {demo && <p className="demo-source-note">已填入示例链接与仓库预览，可直接体验导入流程。</p>}
         <div className="github-row">
-          <label>只读令牌
+          {demo ? <div className="demo-token-note">只读令牌 · 已预置</div> : <label>只读令牌
             <input type="password" value={token} autoComplete="off" spellCheck={false}
               placeholder="github_pat_… 或 ghp_…"
               disabled={githubBusy || Boolean(preview)} onChange={(event) => setToken(event.target.value)} />
-          </label>
+          </label>}
           <label>仓库（可选，每行一个 owner/name；留空则取最近推送的 10 个）
             <textarea value={repos} placeholder={"octo/demo\nocto/another-repo"}
-              disabled={githubBusy || Boolean(preview)} onChange={(event) => setRepos(event.target.value)} />
+              disabled={githubBusy || Boolean(preview) || demo} onChange={(event) => setRepos(event.target.value)} />
           </label>
         </div>
         <label className="link-consent">

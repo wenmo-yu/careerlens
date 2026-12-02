@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { AgentMessageBody } from "@/components/agent-message-body";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { SiteFooter } from "@/components/site-chrome";
 import {
   ApiError,
   SESSION_CHANGE,
@@ -48,7 +47,7 @@ import {
   type RunEvent,
 } from "@/lib/api";
 import { desktopServer, notify } from "@/lib/desktop";
-import { setLocalWorkspaceUser, useLocalWorkspaceUser } from "@/lib/local-workspace";
+import { useDemoMode, useLocalWorkspaceUser } from "@/lib/local-workspace";
 import { RunEventProtocolError } from "@/lib/run-events";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 
@@ -157,18 +156,11 @@ export default function AgentPage() {
 
   const userId = identity || (demo ? demoUser.trim() : "");
   return <main className="site-page workspace-page">
-    <SiteHeader active="agent" />
     <section className="workspace agent-workspace" aria-label="Agent 工作台">
       <div className="section-heading light">
         <div><h2>职业 Agent</h2></div>
-        <p>{identity && desktopServer() ? "服务器工作区" : "当前工作区"}{identity && " · " + identity}</p>
       </div>
-      {demo && <details className="agent-demouser">
-        <summary>本地访客工作区</summary>
-        <label>用户标识<input value={demoUser} maxLength={128} onChange={(event) =>
-          setLocalWorkspaceUser(event.target.value)} /></label>
-      </details>}
-      {error && <p role="alert">{error} <Link href="/workspace">打开工作台</Link></p>}
+      {error && <p role="alert">{error} <a href="/workspace">打开工作台</a></p>}
       {!userId && !error && !demo && <p role="status">正在确认工作区身份…</p>}
       {userId && <Workbench key={revision + ":" + userId} userId={userId} />}
     </section>
@@ -177,6 +169,7 @@ export default function AgentPage() {
 }
 
 function Workbench({ userId }: { userId: string }) {
+  const caseActive = useDemoMode();
   const [title, setTitle] = useState("");
   const [input, setInput] = useState("");
   const [sessions, setSessions] = useState<AgentSession[]>([]);
@@ -216,6 +209,7 @@ function Workbench({ userId }: { userId: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [agentTab, setAgentTab] = useState("chat");
   const submitting = useRef(false);
   const openedEvidence = useRef("");
   const seen = useRef(new Set<string>());
@@ -595,6 +589,8 @@ function Workbench({ userId }: { userId: string }) {
   }
 
   const status = current?.run?.status;
+  const unreadCount = notifications.filter((item) => !item.read).length;
+  const activeTaskCount = approvals.length + (status && !terminalRun(status) ? 1 : 0);
   const waitingForExperts = current?.run?.error_code === "awaiting_experts";
   const rootTaskIds = new Set(tasks.filter((task) => task.team_id === teamId).map(({ id }) => id));
   const nestedTeams = new Set(tasks.filter(
@@ -603,27 +599,102 @@ function Workbench({ userId }: { userId: string }) {
   return <>
     {error && <p className="agent-feedback" role="alert">{error}</p>}
     {notice && <p className="agent-feedback" role="status">{notice}</p>}
-    <div className="agent-workbench">
-      <aside className="input-panel agent-rail" aria-label="会话与通知">
-        <h3>会话</h3>
-        <div className="agent-shortcuts">
-          <Link href="/workspace#profile">导入资料与查看画像</Link>
-          <Link href="/workspace#matching">手动分析岗位</Link>
-          <Link href="/demo">体验虚构案例</Link>
-        </div>
-        <form className="agent-form" onSubmit={create}>
-          <label>会话标题<input value={title} onChange={(event) => setTitle(event.target.value)}
-            maxLength={200} placeholder="例如，准备数据分析岗位" /></label>
-          <button type="submit" disabled={busy}>新建会话</button>
-        </form>
-        <ul className="agent-list">
-          {sessions.map((session) => <li key={session.id}>
-            <button type="button" className="secondary" aria-pressed={selected === session.id}
-              disabled={busy} onClick={() => select(session.id)}>{session.title || "未命名会话"}</button>
-          </li>)}
-        </ul>
-        <details>
-          <summary>搜索工作区</summary>
+    <AgentTabs
+      active={agentTab}
+      sessions={sessions.length}
+      unread={unreadCount}
+      tasks={activeTaskCount}
+      files={pendingFileEffects?.length ?? 0}
+      onSelect={setAgentTab}
+    />
+    <div className="agent-workbench" data-tab={agentTab}>
+      <div className="agent-pane" data-pane="chat" hidden={agentTab !== "chat"}>
+        <aside className="input-panel agent-rail" aria-label="会话列表">
+          <h3>会话</h3>
+          <div className="agent-shortcuts">
+            <a href="/workspace#profile">导入资料与查看画像</a>
+            <a href="/workspace#matching">手动分析岗位</a>
+            <a href="/workspace?demo=1#profile">体验完整示例</a>
+          </div>
+          <form className="agent-form" onSubmit={create}>
+            <label>会话标题<input value={title} onChange={(event) => setTitle(event.target.value)}
+              maxLength={200} placeholder="例如，准备数据分析岗位" /></label>
+            <button type="submit" disabled={busy}>新建会话</button>
+          </form>
+          <ul className="agent-list">
+            {sessions.map((session) => <li key={session.id}>
+              <button type="button" className="secondary" aria-pressed={selected === session.id}
+                disabled={busy} onClick={() => select(session.id)}>{session.title || "未命名会话"}</button>
+            </li>)}
+          </ul>
+        </aside>
+        <section className="input-panel agent-conversation" aria-label="对话">
+          <div className="panel-title">
+            <h3>{selectedSession?.title || "对话"}</h3>
+            {!!runtime.model && <span>{runtime.model === "demo" ? "Demo" : "已配置模型"}</span>}
+          </div>
+          {!selected && <p>新建会话或打开一个已有会话，继续整理职业资料。</p>}
+          {selected && <div ref={historyPane} className="agent-history" aria-live="polite" onScroll={(event) => {
+            const pane = event.currentTarget;
+            followHistory.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 64;
+          }}>
+            {displayedHistory?.older && <button type="button" className="secondary"
+              disabled={loadingEarlier === historyKey} onClick={() => void loadEarlier()}>
+              {loadingEarlier === historyKey ? "正在加载…" : "加载较早的消息"}
+            </button>}
+            {displayedHistory?.messages.filter((message) => message.role !== "tool").map((message) => (
+              <article key={message.id} className={"agent-message agent-message-" + message.role}>
+                <strong>{message.role === "user" ? "你" : "Agent"}</strong>
+                {message.role === "assistant" ? <AgentMessageBody text={message.content} /> : <p>{message.content}</p>}
+                {message.citations.map((ref, index) => typeof ref.evidence_id === "string" && (
+                  <div key={index} className="agent-citation">
+                    {typeof ref.quote === "string" && ref.quote && <q>{ref.quote}</q>}
+                    <button type="button" className="linklike" onClick={() => void inspectEvidence(String(ref.evidence_id))}>
+                      {ref.support === "exact_quote" ? "查看证据原文" : "查看关联证据"} {index + 1}
+                    </button>
+                  </div>
+                ))}
+              </article>
+            ))}
+            {status === "running" && current?.draft && <article className="agent-message">
+              <strong>正在生成</strong><AgentMessageBody text={current.draft} />
+            </article>}
+          </div>}
+          {selected && <form className="agent-form" onSubmit={send}>
+            {!input && <div className="agent-shortcuts" aria-label="常用任务">
+              <button type="button" className="secondary" onClick={() =>
+                setInput("从我的经历中找出适合写进简历的项目证据，并列出需要补充的细节。")
+              }>整理简历证据</button>
+              <button type="button" className="secondary" onClick={() =>
+                setInput("查看我已保存的岗位，先请我选择要对比的岗位。")
+              }>对比收藏岗位</button>
+            </div>}
+            <label>消息<textarea value={input} rows={4} maxLength={20000} disabled={busy}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => {
+                if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }} placeholder="例如，找出我能写进项目经历的三条证据" /></label>
+            <button type="submit" disabled={busy || !runtime.ready || !input.trim()}>提交一轮</button>
+            <details>
+              <summary>导入附件</summary>
+              <label>选择简历或项目文档<input type="file" accept=".pdf,.docx,.txt,.md,.html,.xlsx,.csv"
+                key={attachment === null ? "empty" : "selected"} onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} /></label>
+              {attachment && <span>{attachment.name}</span>}
+              <button type="button" className="secondary" disabled={!attachment || busy}
+                onClick={() => void importAttachment()}>导入到资料库</button>
+            </details>
+            {!runtime.ready && <small>{caseActive ? "案例会话可回看。回到自己的工作区后可以提交新对话。"
+              : "后台调度器暂不可用。检查客户端连接或服务器状态后再提交。"}</small>}
+          </form>}
+        </section>
+      </div>
+
+      <div className="agent-pane" data-pane="inbox" hidden={agentTab !== "inbox"}>
+        <aside className="input-panel agent-rail" aria-label="搜索与通知">
+          <h3>搜索工作区</h3>
           <form className="agent-form" onSubmit={search}>
             <label>关键词<input name="query" required /></label><button type="submit">搜索</button>
           </form>
@@ -632,125 +703,122 @@ function Workbench({ userId }: { userId: string }) {
               <button type="button" className="secondary" onClick={() => select(item.id)}>{item.title || "会话"}</button>
             </li>)}
             {results.tasks.map((item) => <li key={item.id}>
-              <button type="button" className="secondary" onClick={() => setTeamOverride(item.team_id)}>
+              <button type="button" className="secondary" onClick={() => { setTeamOverride(item.team_id); setAgentTab("tasks"); }}>
                 查看专家团队 · {item.title || item.status}
               </button>
             </li>)}
             {results.schedules.map((item) => <li key={item.id}>{item.name}</li>)}
             {results.roles.map((item) => <li key={item.id}>{item.name}</li>)}
           </ul>}
-        </details>
-        <details>
-          <summary>通知（{notifications.filter((item) => !item.read).length} 未读）</summary>
+          <div className="agent-divider" />
+          <div className="panel-title"><h3>通知</h3><span>{unreadCount} 未读</span></div>
           <label className="agent-toggle"><input type="checkbox" checked={dnd} onChange={(event) => {
             setDndOverride(event.target.checked);
             window.localStorage.setItem("careerlens-dnd", event.target.checked ? "1" : "0");
           }} />免打扰</label>
           <label className="agent-toggle"><input type="checkbox" checked={unreadOnly} onChange={(event) => setUnreadOnly(event.target.checked)} />只看未读</label>
           <ul className="agent-list">
-            {notifications.filter((item) => !unreadOnly || !item.read).slice(0, 12).map((item) => <li key={item.fact_key}>
+            {notifications.filter((item) => !unreadOnly || !item.read).slice(0, 20).map((item) => <li key={item.fact_key}>
               <button type="button" className="secondary" onClick={() => void acknowledge(item)}>{item.title}</button>
               <small>{item.detail}</small>
             </li>)}
           </ul>
-          <button type="button" className="secondary" onClick={() => void markAllRead()}>全部标记已读</button>
-        </details>
-        {!!schedules.length && <details>
-          <summary>计划（{schedules.length}）</summary>
-          <ul className="agent-list">{schedules.map((item) => <li key={item.id}>
-            <strong>{item.name}</strong>
-            <small>{item.state === "active" ? "已启用" : item.state} · {new Date(item.next_due * 1000).toLocaleString()}</small>
-          </li>)}</ul>
-        </details>}
-      </aside>
-
-      <section className="input-panel agent-conversation" aria-label="对话">
-        <div className="panel-title">
-          <h3>{selectedSession?.title || "对话"}</h3>
-          {!!runtime.model && <span>{runtime.model === "demo" ? "Demo" : "已配置模型"}</span>}
-        </div>
-        {!selected && <p>新建会话或打开一个已有会话，继续整理职业资料。</p>}
-        {selected && <div ref={historyPane} className="agent-history" aria-live="polite" onScroll={(event) => {
-          const pane = event.currentTarget;
-          followHistory.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 64;
-        }}>
-          {displayedHistory?.older && <button type="button" className="secondary"
-            disabled={loadingEarlier === historyKey} onClick={() => void loadEarlier()}>
-            {loadingEarlier === historyKey ? "正在加载…" : "加载较早的消息"}
-          </button>}
-          {displayedHistory?.messages.filter((message) => message.role !== "tool").map((message) => (
-            <article key={message.id} className={"agent-message agent-message-" + message.role}>
-              <strong>{message.role === "user" ? "你" : "Agent"}</strong>
-              {message.role === "assistant" ? <AgentMessageBody text={message.content} /> : <p>{message.content}</p>}
-              {message.citations.map((ref, index) => typeof ref.evidence_id === "string" && (
-                <div key={index} className="agent-citation">
-                  {typeof ref.quote === "string" && ref.quote && <q>{ref.quote}</q>}
-                  <button type="button" className="linklike" onClick={() => void inspectEvidence(String(ref.evidence_id))}>
-                    {ref.support === "exact_quote" ? "查看证据原文" : "查看关联证据"} {index + 1}
-                  </button>
-                </div>
-              ))}
-            </article>
-          ))}
-          {status === "running" && current?.draft && <article className="agent-message">
-            <strong>正在生成</strong><AgentMessageBody text={current.draft} />
-          </article>}
-        </div>}
-        {selected && <form className="agent-form" onSubmit={send}>
-          {!input && <div className="agent-shortcuts" aria-label="常用任务">
-            <button type="button" className="secondary" onClick={() =>
-              setInput("从我的经历中找出适合写进简历的项目证据，并列出需要补充的细节。")
-            }>整理简历证据</button>
-            <button type="button" className="secondary" onClick={() =>
-              setInput("查看我已保存的岗位，先请我选择要对比的岗位。")
-            }>对比收藏岗位</button>
-          </div>}
-          <label>消息<textarea value={input} rows={4} maxLength={20000} disabled={busy}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={(event) => {
-              if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }} placeholder="例如，找出我能写进项目经历的三条证据" /></label>
-          <button type="submit" disabled={busy || !runtime.ready || !input.trim()}>提交一轮</button>
-          <details>
-            <summary>导入附件</summary>
-            <label>选择简历或项目文档<input type="file" accept=".pdf,.docx,.txt,.md,.html,.xlsx,.csv"
-              key={attachment === null ? "empty" : "selected"} onChange={(event) => setAttachment(event.target.files?.[0] ?? null)} /></label>
-            {attachment && <span>{attachment.name}</span>}
-            <button type="button" className="secondary" disabled={!attachment || busy}
-              onClick={() => void importAttachment()}>导入到资料库</button>
-          </details>
-          {!runtime.ready && <small>后台调度器暂不可用。检查客户端连接或服务器状态后再提交。</small>}
-        </form>}
-      </section>
-
-      <aside className="agent-inspector" aria-label="任务进度、审批和证据">
-        <section className="input-panel">
-          <div className="panel-title"><h3>任务进度</h3>{status && <span>{waitingForExperts ? "等待专家" : statusLabel[status]}</span>}</div>
-          {runId && status && !terminalRun(status) && <button type="button" className="secondary" onClick={() => {
-            void cancelRun(userId, runId).catch((caught: unknown) => setError(describeError(caught, "取消任务失败。")));
-          }}>取消本轮</button>}
-          {current?.offline && <small role="status">实时连接已断开，正在续读。</small>}
-          {current?.run?.error_code && !waitingForExperts && <p role="status">{errors[current.run.error_code] ?? "任务未完成，可查看执行步骤。"}</p>}
-          {!!current?.run?.result?.saved_outputs?.length && <ul className="agent-list">
-            {current.run.result.saved_outputs.map((output) => <li key={output.id}>
-              <Link href={`/workspace?${output.kind}=${encodeURIComponent(output.id)}#${outputLinks[output.kind].section}`}>
-                {outputLinks[output.kind].label}{output.title && ` · ${output.title}`}
-              </Link>
-            </li>)}
-          </ul>}
-          <details>
-            <summary>核对待确认的文件</summary>
-            <button type="button" className="secondary" onClick={() => void loadFileEffects()}>读取待核对记录</button>
-            {pendingFileEffects?.length === 0 && <p>当前没有待核对记录。</p>}
-            <ul>{pendingFileEffects?.map((item) => <li key={item.id}>
-              <button type="button" className="secondary" onClick={() => void openFileEffect(item.id)}>
-                任务 {item.run_id.slice(0, 8)} · 记录 {item.id.slice(0, 8)}
-              </button>
+          {!!notifications.length && <button type="button" className="secondary" onClick={() => void markAllRead()}>全部标记已读</button>}
+          {!!schedules.length && <>
+            <div className="agent-divider" />
+            <div className="panel-title"><h3>计划</h3><span>{schedules.length}</span></div>
+            <ul className="agent-list">{schedules.map((item) => <li key={item.id}>
+              <strong>{item.name}</strong>
+              <small>{item.state === "active" ? "已启用" : item.state} · {new Date(item.next_due * 1000).toLocaleString()}</small>
             </li>)}</ul>
-          </details>
+          </>}
+        </aside>
+        <section className="input-panel agent-placeholder">
+          <span className="site-kicker">INBOX / SEARCH</span>
+          <h3>所有异步消息集中在这里</h3>
+          <p>通知、计划和工作区搜索不再混在会话列表里。检查完再回到“会话”继续提问。</p>
+          <button type="button" onClick={() => setAgentTab("chat")}>回到会话 ↗</button>
+        </section>
+      </div>
+
+      <div className="agent-pane" data-pane="tasks" hidden={agentTab !== "tasks"}>
+        <aside className="input-panel agent-rail" aria-label="任务记录">
+          <div className="panel-title"><h3>历史任务</h3><span>{runs.length}</span></div>
+          {runs.length ? <ul className="agent-list">{runs.map((run) => <li key={run.id}>
+            <button type="button" className="secondary" aria-pressed={runId === run.id} onClick={() => {
+              setManualRun(run.id); setTeamOverride("");
+            }}>{statusLabel[run.status]} · {new Date(run.created_at).toLocaleTimeString()}</button>
+          </li>)}</ul> : <p>还没有运行记录。提交一轮对话后会出现在这里。</p>}
+        </aside>
+        <aside className="agent-inspector" aria-label="任务进度、审批和专家任务">
+          <section className="input-panel">
+            <div className="panel-title"><h3>任务进度</h3>{status && <span>{waitingForExperts ? "等待专家" : statusLabel[status]}</span>}</div>
+            {runId && status && !terminalRun(status) && <button type="button" className="secondary" onClick={() => {
+              void cancelRun(userId, runId).catch((caught: unknown) => setError(describeError(caught, "取消任务失败。")));
+            }}>取消本轮</button>}
+            {current?.offline && <small role="status">实时连接已断开，正在续读。</small>}
+            {current?.run?.error_code && !waitingForExperts && <p role="status">{errors[current.run.error_code] ?? "任务未完成，可查看执行步骤。"}</p>}
+            {!!current?.run?.result?.saved_outputs?.length && <ul className="agent-list">
+              {current.run.result.saved_outputs.map((output) => <li key={output.id}>
+                <a href={`/workspace?${output.kind}=${encodeURIComponent(output.id)}#${outputLinks[output.kind].section}`}>
+                  {outputLinks[output.kind].label}{output.title && ` · ${output.title}`}
+                </a>
+              </li>)}
+            </ul>}
+            {current?.steps.length ? <ol className="agent-steps">
+              {current.steps.map((step) => <li key={step.seq}>
+                {eventLabel[step.event_type]}{step.data.tool && <small>{step.data.tool}</small>}
+              </li>)}
+            </ol> : <p>{runId ? "正在读取任务记录…" : "提交消息后可查看执行步骤。"}</p>}
+          </section>
+          {!!approvals.length && <section className="input-panel">
+            <div className="panel-title"><h3>待审批</h3><span>{approvals.length}</span></div>
+            <ul className="agent-list">{approvals.map((item) => <li key={item.id}>
+              <strong>{approvalLabel[item.tool] ?? item.tool}</strong>
+              <small>{sessions.find((session) => session.id === item.session_id)?.title ?? "后台会话"}</small>
+              {preview?.id === item.id ? <div className="agent-preview">
+                <p>目标 {preview.data.target}</p>
+                {preview.data.tool === "write_workspace_file" &&
+                  <small>{preview.data.expected_version ? "替换已核对版本 " + preview.data.expected_version : "创建新文件"}</small>}
+                <pre tabIndex={0}>{preview.data.content}</pre>
+                {preview.data.requires_self_assessment_confirmation && <label>
+                  <input type="checkbox" checked={confirmedFactsFor === item.id} onChange={(event) =>
+                    setConfirmedFactsFor(event.target.checked ? item.id : "")} />
+                  我确认预览中列出的已取得学历及尚未掌握的能力。
+                </label>}
+                <button type="button" disabled={busy || (preview.data.requires_self_assessment_confirmation
+                  && confirmedFactsFor !== item.id)} onClick={() => void decide(item, true)}>批准此操作</button>
+              </div> : <button type="button" className="secondary" onClick={() => void inspectApproval(item)}>核对操作内容</button>}
+              <button type="button" className="secondary" disabled={busy} onClick={() => void decide(item, false)}>拒绝</button>
+            </li>)}</ul>
+          </section>}
+          {teamId && <section className="input-panel">
+            <div className="panel-title"><h3>专家任务</h3><span>{tasks.filter((task) => task.team_id === teamId || nestedTeams.has(task.team_id)).length}</span></div>
+            <ul className="agent-list">{tasks.filter((task) => task.team_id === teamId || nestedTeams.has(task.team_id)).map((task) => <li key={task.id} className={task.parent_id ? "agent-child" : undefined}>
+              <strong>{task.title || task.role}</strong>
+              {task.owner_task_id && <small>由 {tasks.find((item) => item.id === task.owner_task_id)?.title ?? "上一级专家"} 委派</small>}
+              <small>{statusLabel[task.status] || task.status}</small>
+              {typeof task.result.text === "string" && task.result.text && <details><summary>查看结果</summary><p>{task.result.text}</p></details>}
+              {task.parent_id && ["queued", "running", "waiting"].includes(task.status) &&
+                <button type="button" className="secondary" onClick={() => void actOnTask(task, false)}>取消专家任务</button>}
+              {["failed", "cancelled"].includes(task.status) &&
+                <button type="button" className="secondary" onClick={() => void actOnTask(task, true)}>重跑任务</button>}
+            </li>)}</ul>
+          </section>}
+        </aside>
+      </div>
+
+      <div className="agent-pane" data-pane="files" hidden={agentTab !== "files"}>
+        <section className="input-panel">
+          <div className="panel-title"><h3>文件核对</h3><span>{pendingFileEffects?.length ?? 0} 待核对</span></div>
+          <p>Agent 写入文件前会记录版本预期。这里只处理需要人工确认的写入，不影响已经批准的业务操作。</p>
+          <button type="button" className="secondary" onClick={() => void loadFileEffects()}>读取待核对记录</button>
+          {pendingFileEffects?.length === 0 && <p>当前没有待核对记录。</p>}
+          <ul className="agent-list">{pendingFileEffects?.map((item) => <li key={item.id}>
+            <button type="button" className="secondary" onClick={() => void openFileEffect(item.id)}>
+              任务 {item.run_id.slice(0, 8)} · 记录 {item.id.slice(0, 8)}
+            </button>
+          </li>)}</ul>
           {fileEffect && <div className="agent-preview">
             <p>{fileEffect.path}</p>
             <small>写入前版本 {fileEffect.before_version ?? "无"}</small>
@@ -761,60 +829,47 @@ function Workbench({ userId }: { userId: string }) {
               onClick={() => void resolveFileEffect(fileEffect, true)}>确认写入结果</button>
             <button type="button" className="secondary" onClick={() => void resolveFileEffect(fileEffect, false)}>放弃此次写入</button>
           </div>}
-          {current?.steps.length ? <ol className="agent-steps">
-            {current.steps.map((step) => <li key={step.seq}>
-              {eventLabel[step.event_type]}{step.data.tool && <small>{step.data.tool}</small>}
-            </li>)}
-          </ol> : <p>{runId ? "正在读取任务记录…" : "提交消息后可查看执行步骤。"}</p>}
-          {!!runs.length && <details>
-            <summary>历史任务</summary>
-            <ul className="agent-list">{runs.filter((run) => run.session_id === selected).map((run) => <li key={run.id}>
-              <button type="button" className="secondary" aria-pressed={runId === run.id} onClick={() => {
-                setManualRun(run.id); setTeamOverride("");
-              }}>{statusLabel[run.status]} · {new Date(run.created_at).toLocaleTimeString()}</button>
-            </li>)}</ul>
-          </details>}
         </section>
-        {!!approvals.length && <section className="input-panel">
-          <h3>待审批</h3>
-          <ul className="agent-list">{approvals.map((item) => <li key={item.id}>
-            <strong>{approvalLabel[item.tool] ?? item.tool}</strong>
-            <small>{sessions.find((session) => session.id === item.session_id)?.title ?? "后台会话"}</small>
-            {preview?.id === item.id ? <div className="agent-preview">
-              <p>目标 {preview.data.target}</p>
-              {preview.data.tool === "write_workspace_file" &&
-                <small>{preview.data.expected_version ? "替换已核对版本 " + preview.data.expected_version : "创建新文件"}</small>}
-              <pre tabIndex={0}>{preview.data.content}</pre>
-              {preview.data.requires_self_assessment_confirmation && <label>
-                <input type="checkbox" checked={confirmedFactsFor === item.id} onChange={(event) =>
-                  setConfirmedFactsFor(event.target.checked ? item.id : "")} />
-                我确认预览中列出的已取得学历及尚未掌握的能力。
-              </label>}
-              <button type="button" disabled={busy || (preview.data.requires_self_assessment_confirmation
-                && confirmedFactsFor !== item.id)} onClick={() => void decide(item, true)}>批准此操作</button>
-            </div> : <button type="button" className="secondary" onClick={() => void inspectApproval(item)}>核对操作内容</button>}
-            <button type="button" className="secondary" disabled={busy} onClick={() => void decide(item, false)}>拒绝</button>
-          </li>)}</ul>
-        </section>}
-        {teamId && <section className="input-panel">
-          <h3>专家任务</h3>
-          <ul className="agent-list">{tasks.filter((task) => task.team_id === teamId || nestedTeams.has(task.team_id)).map((task) => <li key={task.id} className={task.parent_id ? "agent-child" : undefined}>
-            <strong>{task.title || task.role}</strong>
-            {task.owner_task_id && <small>由 {tasks.find((item) => item.id === task.owner_task_id)?.title ?? "上一级专家"} 委派</small>}
-            <small>{statusLabel[task.status] || task.status}</small>
-            {typeof task.result.text === "string" && task.result.text && <details><summary>查看结果</summary><p>{task.result.text}</p></details>}
-            {task.parent_id && ["queued", "running", "waiting"].includes(task.status) &&
-              <button type="button" className="secondary" onClick={() => void actOnTask(task, false)}>取消专家任务</button>}
-            {["failed", "cancelled"].includes(task.status) &&
-              <button type="button" className="secondary" onClick={() => void actOnTask(task, true)}>重跑任务</button>}
-          </li>)}</ul>
-        </section>}
         {evidence && <section className="input-panel agent-preview" aria-label="证据原文">
           <div className="panel-title"><h3>证据原文</h3><button type="button" className="secondary" onClick={() => setEvidence(null)}>关闭</button></div>
           <p>{evidence.source_name} · {evidence.source_type}</p>
           <pre tabIndex={0}>{evidence.content}</pre>
         </section>}
-      </aside>
+        {!evidence && <section className="input-panel agent-placeholder">
+          <span className="site-kicker">EVIDENCE PREVIEW</span>
+          <h3>从回答里的引用打开证据</h3>
+          <p>回到“会话”，点开回答下方的“查看证据原文”，内容会在这里展开。</p>
+          <button type="button" onClick={() => setAgentTab("chat")}>回到会话 ↗</button>
+        </section>}
+      </div>
     </div>
   </>;
+}
+
+function AgentTabs({ active, sessions, unread, tasks, files, onSelect }: {
+  active: string;
+  sessions: number;
+  unread: number;
+  tasks: number;
+  files: number;
+  onSelect: (id: string) => void;
+}) {
+  const tabs = [
+    { id: "chat", label: "会话", count: sessions },
+    { id: "inbox", label: "通知与搜索", count: unread },
+    { id: "tasks", label: "任务与审批", count: tasks },
+    { id: "files", label: "文件与证据", count: files },
+  ];
+  return (
+    <nav className="workspace-tabs agent-tabs" aria-label="Agent 分区">
+      <div className="workspace-tabs-track">
+        {tabs.map((tab) => <button key={tab.id} type="button"
+          className={`workspace-tab${active === tab.id ? " is-active" : ""}`}
+          onClick={() => onSelect(tab.id)} aria-current={active === tab.id ? "page" : undefined}>
+          {tab.label}{tab.count > 0 && <span className="tab-count">{tab.count}</span>}
+        </button>)}
+      </div>
+      <span className="workspace-tabs-note">当前会话与任务由本机工作区保存</span>
+    </nav>
+  );
 }

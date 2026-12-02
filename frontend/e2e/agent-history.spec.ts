@@ -32,9 +32,8 @@ test("keeps new answers and loads older history after 150 messages", async ({ pa
   test.skip(!isTestDb, "Requires the isolated SQLite e2e.db used by the browser suite.");
   const user = "agent-history-" + Date.now();
   seed(user, 150);
+  await page.addInitScript((id) => sessionStorage.setItem("careerlens-local-workspace", id), user);
   await page.goto("/agent");
-  await page.locator(".agent-demouser summary").click();
-  await page.getByLabel(/用户标识/).fill(user);
   await page.getByRole("button", { name: "Long history" }).click();
   await expect(page.getByText("History message 0150", { exact: true })).toHaveCount(1);
   await expect(page.getByText("History message 0001", { exact: true })).toHaveCount(0);
@@ -61,5 +60,5 @@ test("keeps new answers and loads older history after 150 messages", async ({ pa
   await page.getByRole("button", { name: "导入到资料库" }).click();
   await expect(page.getByText(/附件已交给后台导入/)).toBeVisible();
   await page.getByRole("link", { name: "导入资料与查看画像" }).click();
-  await expect(page.getByLabel("用户标识")).toHaveValue(user);
+  await expect(page.getByRole("complementary", { name: "站点导航" }).locator(".sidebar-identity")).toContainText(user);
 });
