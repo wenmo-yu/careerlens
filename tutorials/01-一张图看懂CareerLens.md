@@ -2,11 +2,11 @@
 
 林澈打开 CareerLens 的工作台，导入一段自述，等一会儿拿到岗位分析。他看到页面上写着"证据""画像""缺口""可重建索引"这些词，但不清楚它们分别是系统里的什么东西，也不确定结论存在了哪里。这一课先不写代码，只回答一个问题：**这个系统由哪几块组成，数据存在哪，谁跟谁说话。**
 
-阅读约 14 分钟，动手约 8 分钟。学完你能画出一张四层结构图，说清两个存储的分工，并判断"索引坏了"和"业务数据坏了"哪个更严重。 [下一课：一条请求走完全链](02-一条请求走完全链.md)
+阅读约 20 分钟，动手约 8 分钟。学完你能画出一张四层结构图，说清两个存储的分工，把每层对上一个真实代码文件，并判断"索引坏了"和"业务数据坏了"哪个更严重。 [下一课：一条请求走完全链](02-一条请求走完全链.md)
 
 **对应版本**：结构按当前仓库 `docs/architecture.md` 与 `frontend/app/architecture/page.tsx` 核对。
-**对应源码**：`docs/architecture.md`、`frontend/app/architecture/page.tsx`。
-**前置**：无。这是全书第一课。
+**对应源码**：`docs/architecture.md`、`frontend/app/architecture/page.tsx`、`backend/app/api/router.py`、`backend/app/graph/career.py`、`backend/app/models/evidence.py`、`backend/app/retrieval/`。
+**前置**：无。这是全书第一课。建议先读[概念篇 C00 导读](C00-概念篇导读.md)建立术语；没读过也能学，遇到不懂的词回概念篇查。
 **本篇产出**：`state/overview.json`——你自己填的一份"四层 + 两存储"对照表。
 
 ---
@@ -88,6 +88,61 @@ flowchart TB
 
 第 4 条会反复出现：这门课里"机器验证通过"和"真人/真实模型已验收"是两回事，教程不会混着说。
 
+## 第 3 块：从目录到代码——每层挑一个真实文件
+
+上面的表格给了每层一个目录，但"目录"和"代码"之间还隔一层。这一块把每层落实到一个你能打开的文件，这样后面读到某段代码时，你知道它在整张图的哪个位置。
+
+**交互层** → `frontend/app/workspace/page.tsx`。这是工作台主页面，导入材料、看画像、问问题都从这里发起。它不装业务规则，只负责把用户动作变成 API 请求、把结果显示出来。
+
+**API 层** → `backend/app/api/router.py`。打开它你会看到一长串 `include_router`：
+
+```python
+router.include_router(evidence.router, prefix="/evidence", tags=["evidence"])
+router.include_router(profile.router, prefix="/profiles", tags=["profiles"])
+router.include_router(jobs.router, prefix="/jobs", tags=["jobs"])
+router.include_router(chat.router, prefix="/chat", tags=["chat"])
+router.include_router(reports.router, prefix="/reports", tags=["reports"])
+router.include_router(runs.router, prefix="/runs", tags=["runs"])
+```
+
+这就是"API 层不装业务规则"的证据——这个文件只做一件事：把 URL 前缀映射到对应的路由模块。真正的逻辑在 `evidence.py`、`profile.py` 这些被挂载的模块里。
+
+**Domain 层** → `backend/app/services/`。这里才是"真正干活"的地方。第 06 课你会读 `services/evidence.py`，看一段文本怎么变成证据；第 18 课读 `services/profile.py`，看画像怎么从证据重建。
+
+**Agent 对话** → `backend/app/graph/career.py`。这是一个 LangGraph 状态图，按用户意图分流到"证据问答/岗位缺口/画像提示"几个分支。概念篇 [C01](C01-Agent到底是什么.md)讲的"谁决定下一步"，在这份代码里就是节点函数加条件边——不是自由发挥。
+
+**Retrieval 检索** → `backend/app/retrieval/`。`service.py` 是检索入口，`hybrid.py` 做 Dense+Sparse 融合，`qdrant_store.py` 管向量库。它只负责"找原文"，不替你下结论——这条边界在 [C04](C04-RAG与检索.md)和 [C08](C08-混合检索与排名融合.md)展开。
+
+**Runtime 运行时** → `backend/app/runtime/`。`agent/store.py` 管 Run/Step/Event，`worker.py` 执行后台任务。C14/C15 讲的 Run 和幂等就落在这里。
+
+**Persistence 存储** → `backend/app/models/evidence.py` 里能看到真相源的样子：
+
+```python
+class Evidence(Base):
+    __tablename__ = "evidence"
+    id: Mapped[str] = ...           # 证据主键
+    user_id: Mapped[str] = ...      # 用户隔离
+    content_hash: Mapped[str | None] = ...
+    __table_args__ = (
+        Index("ix_evidence_user_hash", "user_id", "content_hash", unique=True),
+    )
+```
+
+那个 `unique=True` 的索引就是 [C05](C05-数据模型大白话.md)讲的去重键——"一张图看懂"里的抽象概念，在代码里就是这一行。
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, sans-serif","fontSize":"13px","lineColor":"#55746c","edgeLabelBackground":"#f4f8f6"},"flowchart":{"nodeSpacing":18,"rankSpacing":24,"curve":"basis"}}}%%
+flowchart LR
+    L["四层结构"] --> F["每层一个真实文件"]
+    F --> W["workspace/page.tsx<br/>交互"]
+    F --> A["api/router.py<br/>路由映射"]
+    F --> D["services/evidence.py<br/>业务规则"]
+    F --> G["graph/career.py<br/>意图分流"]
+    F --> P["models/evidence.py<br/>真相源"]
+```
+
+读图抓一条：**看一个系统，先记住每层对应哪个文件，之后所有细节都能归位**。这就是为什么第一课要做"目录到代码"的映射，而不是只给一张漂亮的架构图。
+
 ## 只改一个变量，再跑一次
 
 这一课没有服务调用，只做一个"换视角"的小实验：把系统图换成从数据流动方向看，而不是从技术分层看。
@@ -101,6 +156,36 @@ flowchart TB
 | 数据流视角 | 授权材料 → Evidence → 画像/检索 → 结论 | 适合理解"结论能追回原文" |
 
 两种视角都对，但不能混：说"结论存在 Qdrant"就是把分层和存储搞混了。
+
+## 先预测，再核对——三个判断题
+
+这一课不连服务，用三个判断题检验你是否真的理解了边界。先写下答案，再核对。
+
+**判断 1**：用户问"我的技能画像存在哪"，答"存在 Qdrant 的向量里"。对吗？
+
+- **不对**。画像写在 PostgreSQL 的业务表里，Qdrant 只存证据的向量索引。把画像说成向量，就是把"存储"和"检索辅助"搞混了。依据：`backend/app/profile/` 与 `backend/app/models/` 里的画像表在业务库。
+
+**判断 2**：删掉 Qdrant 集合后，系统还能导入新材料、生成报告吗？
+
+- **能**。导入和报告生成走 PostgreSQL 和业务服务，不依赖向量索引。受影响的是"相似性检索"这一路——结果为空或退化到本地模式。这正是 [C12](C12-双存储PostgreSQL与Qdrant.md)讲的"可重建"。
+
+**判断 3**：删掉 PostgreSQL 里的 Evidence 表，能从 Qdrant 恢复吗？
+
+- **不能**。Qdrant 里只有向量和定位信息，没有完整原文；索引方向是 PostgreSQL → Qdrant，不是反向。真相源没了就是没了——这就是为什么它叫"真相源"。
+
+| 判断 | 正确答案 | 依据 |
+| --- | --- | --- |
+| 画像存在 Qdrant？ | 错，在 PostgreSQL | 画像表在业务库 |
+| 删 Qdrant 后还能导入？ | 能，只影响检索 | 索引可重建 |
+| 删 Evidence 能从索引恢复？ | 不能 | outbox 方向 PG→Qdrant |
+
+## 常见错误，提前绕开
+
+1. **把"四层"当成四个独立系统**：层是代码职责的划分，不是四个要分别部署的服务。Web 和 API、Domain 在同一个仓库里。
+2. **以为 Qdrant 是第二个数据库**：它是可重建的检索索引，不是事实来源。真正的证据在 PostgreSQL 的 `evidence` 表。
+3. **把 Agent 对话想成"通用大模型随便聊"**：`graph/career.py` 是有限分支的意图分流，不是自由发挥。边界在 [C01](C01-Agent到底是什么.md)。
+4. **把"架构图正确"当成"系统可用"**：这张图来自 `docs/architecture.md`，是设计描述；它不等于真实部署已验收。教程始终区分这两者。
+5. **跳过 state 产出**：`state/overview.json` 会被第 02 课读取。不写它，下一课会提示"先跑第 01 课"。
 
 ## 能证明什么 / 不能证明什么
 
