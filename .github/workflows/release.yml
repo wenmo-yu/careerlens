@@ -47,8 +47,8 @@ jobs:
           next_section = re.search(r"^## ", text[start:], re.MULTILINE)
           end = start + next_section.start() if next_section else len(text)
           section = text[start:end].strip()
-          print(f"CareerLens {version}")
-          print()
+          if not section:
+              raise SystemExit(f"Empty changelog entry for {version}")
           print(section)
           PY
           echo " notes extracted: $(wc -l < release-notes.md) lines"
@@ -59,7 +59,7 @@ jobs:
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
           gh release create "$TAG" \
-            --title "CareerLens $TAG" \
+            --title "CareerLens $TAG 源码发行" \
             --notes-file release-notes.md \
             --latest \
             --verify-tag

@@ -4,6 +4,32 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-02
+
+CareerLens 正式源码发行。Web 和 Windows 客户端源码都包含在本版本中。请在发行页选择 **Source code (zip)** 或 **Source code (tar.gz)**，也可以用 Git 切换到标签 `v0.5.0`。Windows x64 预览安装包采用独立的标签和下载入口。 [Windows 预览](https://github.com/wenmo-yu/careerlens/releases/tag/desktop-v0.4.1-rc.1)
+
+### 从哪开始
+
+- Web 用户按[快速开始](https://github.com/wenmo-yu/careerlens/blob/v0.5.0/README.md#快速开始)用 Docker Compose 启动。用合成经历可以试跑从导入、画像到岗位分析和报告的完整路径。
+- Windows 源码版按[桌面启动说明](https://github.com/wenmo-yu/careerlens/blob/v0.5.0/desktop/README.md#从源码启动)运行 `desktop/scripts/start.ps1`。桌面宿主管理本机 API、Worker、scheduler 和 SQLite。
+- 学习者可先读 18 篇概念预备课，再跟着 58 课主线逐步搭建自己的项目。 [固定版本的课程目录](https://github.com/wenmo-yu/careerlens/blob/v0.5.0/tutorials/README.md) · [在线教程](https://wenmo-yu.github.io/careerlens/)
+
+### 本版本新增
+
+- **岗位与学习**。收藏、编辑和对比多个岗位，按证据查看资格、技能覆盖、待核实条件及确认缺口。学习看板记录实际投入、练习产出和对应证据。
+- **个人档案与求职材料**。合并选中的档案字段，整理 STAR 面试故事、个人简介、自我介绍和简历。草稿可编辑并保存版本，简历支持导出可编辑 DOCX。
+- **导入与职业画像**。GitHub 项目可先预览，再选择导入。画像显示能力证据和引用覆盖，职业方向、课程以及可选自陈测评有各自的浏览和使用入口。
+- **持久 Agent 与桌面**。会话保留记录，断线后可续看任务。专家子任务按预算执行，写入操作先审批，桌面可配置 Demo、兼容 API 或 Ollama。 [完整版本差异](https://github.com/wenmo-yu/careerlens/compare/v0.4.0...v0.5.0)
+
+### 从 v0.4.0 升级与回退
+
+1. 记下旧代码版本和启动时使用的 Compose 文件、项目名及配置。暂停 API、Worker、MCP 和桌面客户端的写入。备份并校验 PostgreSQL 或 SQLite、应用配置及凭据、用户资料目录和需要保留的 Qdrant 集合。Compose 用户请保留原数据卷，并沿用原项目名。
+2. 在干净的副本切换到 `v0.5.0`，对照新版本的 `.env.example` 或生产模板补齐配置。Web 运行原部署对应的 `docker compose up -d --build`，由 `migrate` 服务先升级数据库。Windows 源码版使用同一配置启动，检查本机迁移和健康状态。
+3. 检查 `/health/ready`、一条资料的证据回查和一次后台任务。使用自管鉴权的部署还要检查现有令牌及 MCP 受众配置。自管向量索引若遇到指纹不兼容，按配置参考用新集合重建。
+4. 需要回退时先停新版本的写入，再切回 `v0.4.0`，恢复升级前相互匹配的数据库、索引和配置，最后启动旧服务。恢复点之后的写入需先单独保存，再按业务需要补录。 [迁移、备份、重建索引与认证](https://github.com/wenmo-yu/careerlens/blob/v0.5.0/docs/api-and-configuration.md) · [自动化检查](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml)
+
+### 详细变更
+
 - 更新 GitHub 首页和技术文档导航。首页加入项目经历到求职材料的使用示例，补齐岗位收藏、GitHub 预览、个人档案、产出和学习进度的说明。
 - 岗位收藏支持搜索分页、编辑和移除，并保留独立的分析历史。个人档案支持逐字段合并资料。文档草稿可选择获取模型措辞建议，用户核对后再采用。
 - Windows 客户端的 Agent 外链由系统浏览器打开。安装回归覆盖编辑并重开 DOCX、重装后读取已保存简历。

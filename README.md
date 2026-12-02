@@ -118,7 +118,7 @@ docker compose up -d --build
 ## 版本与验证
 
 - `main` 提供当前 Web、Windows 源码和技术文档。Windows 安装预览使用独立的 `desktop-v*` 标签。 [变更记录](CHANGELOG.md) · [发行列表](https://github.com/wenmo-yu/careerlens/releases)
-- `v0.4.0` 是第三期后台运行时的源码快照。想试用后续新增的岗位收藏与求职产出，用包含相应改动的源码提交或查阅安装预览的发行说明。 [技术文档](docs/README.md)
+- [v0.5.0 源码发行](https://github.com/wenmo-yu/careerlens/releases/tag/v0.5.0)包含岗位收藏与对比、求职材料、持久 Agent 和完整课程主线。已有数据的用户请先阅读[升级与回退说明](CHANGELOG.md#从-v040-升级与回退)。 [技术文档](docs/README.md)
 - CI 覆盖 API、前端、Agent 运行时、浏览器测试和 Docker 全栈。桌面工作流另验 NSIS 安装、简历导出、重装与本机数据恢复。在线课程使用单独的部署工作流。 [Quality Gate](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml) · [Desktop Host](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml) · [Docsify Pages](https://github.com/wenmo-yu/careerlens/actions/workflows/docs-pages.yml) · [评测口径](docs/evaluation-and-operations.md)
 - 本地启动后，可在 PowerShell 运行 `./scripts/docker-smoke.ps1`，用一次性合成数据检查 API、后台 Worker 和 MCP。 [本地验证步骤](docs/api-and-configuration.md#验证)
 
