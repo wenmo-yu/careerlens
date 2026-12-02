@@ -5,9 +5,11 @@
 阅读约 16 分钟，动手约 18 分钟。学完你能说清 Wiki 页和 RAG 回答的区别，并验证"页里每条结论能追回证据"。 [上一课：14 引用校验](14-引用校验合法ID不等于语义支持.md) · 下一课：16 Wiki 版本与回滚
 
 **对应版本**：按当前 `backend/app/api/routes/wiki.py` 与 `services/wiki_pages.py` 核对。
-**对应源码**：`backend/app/api/routes/wiki.py::compile`、`backend/app/services/wiki_pages.py`、`backend/app/wiki/`。
+**对应源码**：`backend/app/api/routes/wiki.py::compile`、`backend/app/services/wiki_pages.py`、`backend/app/schemas/wiki.py`、`backend/app/wiki/`。
 **前置**：第 14 课的 `state/citation_check.json` + M1 证据库 + 本机服务。
 **本篇产出**：`state/wiki.json`——你编译出的第一张 Wiki 页。
+
+> **概念回链**：Wiki 页"先编译、存下来、可引用"的思路，来自 [C11 Wiki 怎样组织知识](C11-Wiki怎样组织知识.md)；和 RAG 即时问答的区别在第 13 课三种模式里已经见过。
 
 ---
 
@@ -44,15 +46,26 @@ Wiki 是**沉淀**，RAG 是**即时问答**。第 13 课说的"Wiki 命中"和"
 POST /api/v1/wiki/compile   → 201 Created
 ```
 
-它接收主题、相关证据（或让系统检索），产出一张 `WikiPageRead`。源码入口在 `services/wiki_pages.py::create_compiled_page`。
+它接收请求体，产出一张 `WikiPageRead`（含 `page` 和 `diagnostics`）。按当前 `schemas/wiki.py`，请求体 `WikiCompileRequest` 有六个字段：
 
-编译的大致过程：
+| 字段 | 作用 | 约束 |
+| --- | --- | --- |
+| `user_id` | 用户隔离 | 1–128 字符 |
+| `slug` | 短句柄，页的唯一标识 | 1–255 字符 |
+| `title` | 页标题 | 1–255 字符 |
+| `evidence_ids` | 这次编译用哪些证据 | 最多 50 条 |
+| `base_version` | 乐观锁：基于哪个版本改 | 可选，≥1 |
+| `edit_source` | 谁发起的编辑 | `user`/`agent`/`pipeline`/`revert` 四选一 |
 
-1. 收集主题相关的证据；
-2. 组织成结构化的条目（标题、要点、证据 ID）；
-3. 生成短句柄（slug），方便 URL 与引用；
+源码入口在 `services/wiki_pages.py::create_compiled_page`。编译做的事：
+
+1. 拿 `evidence_ids` 找到证据（或让系统检索）；
+2. 组织成结构化条目（标题、要点、证据 ID）；
+3. 用 `slug` 作为页的短句柄；
 4. 写入 `wiki_pages` 表，初始版本为 1；
-5. 可能生成 `WikiRevision` 快照。
+5. 生成 `WikiRevision` 快照（供第 16 课回滚）。
+
+**注意 `edit_source` 这个字段**：它区分"人改的""Agent 改的""流水线编译的""回滚产生的"。第 16 课你会看到，版本裁剪时不同来源的 revision 优先级不同——机器流水线产生的中间快照会被优先裁掉，人工/回滚的快照保留更久。
 
 **先预测，再核对**：
 
@@ -101,7 +114,22 @@ Wiki 页用 slug 做 URL 和引用标识，比如 `python-project-experience`。
 - **可读**：人一看就知道是什么主题；
 - **可引用**：回答和页面都能指向同一个 slug。
 
-编译时要避免 slug 冲突——同一用户同一主题重复编译，是创建新版本还是更新同一页？源码里有处理（看 `create_compiled_page` 与 `update_page` 的分工），写正文时按当前实现核对。
+**slug 冲突怎么办**：源码用 `insert_no_conflict` + `(user_id, slug)` 唯一键处理。看这段：
+
+```python
+# backend/app/services/wiki_pages.py::create_compiled_page（当前源码）
+statement = insert_no_conflict(
+    session, WikiPage, {**values, "user_id": user_id, "slug": slug},
+    ["user_id", "slug"],                       # ← 唯一键
+)
+page = await session.scalar(statement.returning(WikiPage))
+if page is None:
+    raise StaleWikiWriteError("page version changed: page already exists")
+```
+
+意思是：**同一用户、同一 slug 已经存在时，`create_compiled_page` 不会创建第二页，而是报 `StaleWikiWriteError`**。这是编译路径的保护——防止流水线重复编译把人工编辑过的页覆盖掉。要更新现有页，得走 `update_page`（带 `base_version`），不是重新 compile。
+
+这就是为什么"编译"和"更新"是两个不同函数：编译是**创建**新页（冲突即拒），更新是**修改**已有页（乐观锁）。混用会踩坑。
 
 ## 第 5 块：只改一个变量
 
@@ -110,8 +138,26 @@ Wiki 页用 slug 做 URL 和引用标识，比如 `python-project-experience`。
 | 情形 | 预期 | 依据 |
 | --- | --- | --- |
 | 第一次编译 | 创建页，version=1 | `create_compiled_page` |
-| 内容不变再编译 | 可能复用/更新，看当前实现 | 幂等与版本逻辑 |
-| 带过期 base_version 更新 | 409 冲突 | `StaleVersion` 防覆盖 |
+| 同 slug 再编译 | **报 `StaleWikiWriteError`，不创建第二页** | `(user_id, slug)` 唯一键 + `insert_no_conflict` |
+| 带过期 base_version 更新 | 报 stale 冲突 | `update_page` 的 `base_version` 检查 |
+
+## 第 6 块：三个编译时的失败样例
+
+| # | 操作 | 结果 | 为什么 |
+| --- | --- | --- | --- |
+| 1 | 同一 slug 编译两次，以为第二次会"刷新" | 第二次抛 `StaleWikiWriteError` | 编译是创建，冲突即拒；要更新走 `update_page` |
+| 2 | 传 51 个 `evidence_ids` | 请求校验失败 | schema 限制 `max_length=50` |
+| 3 | `edit_source` 写成 `"manual"` | 请求校验失败 | 只允许 `user/agent/pipeline/revert` 四个值 |
+
+**共同教训**：Wiki 编译不是"往里塞一页"那么简单——它有唯一键、有来源标记、有乐观锁。这些约束看起来烦，但正是它们让"每条结论能追回证据、每次改动有据可查"成立。
+
+## 常见错误，提前绕开
+
+1. **把 compile 当 update 用**：重复编译同 slug 想刷新内容，结果报错。记住"编译创建、update 修改"的分工。
+2. **忽略 `edit_source` 的取值**：随便写字符串会被 schema 拒绝。
+3. **以为 slug 可以随便改**：slug 是稳定标识，改了等于换了一页，旧引用会失效。
+4. **以为编译不产快照**：每次编译都生成 `WikiRevision`，这是第 16 课能回滚的前提。
+5. **把本机编译成功当"内容质量好"**：合成数据编译通过，不代表真实编译器生成的内容人能看懂。这是未验证项。
 
 ## 能证明什么 / 不能证明什么
 
