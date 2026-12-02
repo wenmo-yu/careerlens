@@ -3,9 +3,12 @@
 第六编最后一课先看 capability——一个 HMAC 令牌怎样把一次执行限定在"指定用户、会话、Run、尝试、代次"里，然后验收 M5。 [上一课：40 三阶段结算](40-三阶段结算ACK不算成功.md) · 下一课：42 模型网关与流式 SSE（第七编开始）
 
 **对应版本**：按当前 `backend/app/runtime/agent/capability.py` 与 `backend/app/api/routes/agent_internal.py` 核对。
-**对应源码**：`backend/app/runtime/agent/capability.py`、`backend/app/api/routes/agent_internal.py::_capability`。
+**对应源码**：`backend/app/runtime/agent/capability.py::issue::verify`、`backend/app/api/routes/agent_internal.py::_capability`。
 **前置**：第 40 课的 `state/settlement.json`。
 **本篇产出**：`state/capability.json` + 勾选 M5。
+**概念回链**：五元组是 C14「长任务为什么需要 Run」里"一次执行"概念的代码落地——符号本身只是身份，代次与尝试才隔离了旧执行。
+
+> **零基础提示**：capability 就是一个"加签名的工牌"。工牌上写着你是谁、在哪个会话、跑哪次任务；签名让你改不了上面的字；过期时间让工牌有时效。网关每次都重新验工牌，不信 CLI 自己报的身份。
 
 ---
 
@@ -46,6 +49,31 @@ scheduler 绑定会话与代次后签发令牌。五个字段把一次执行锁�
 
 `expires_at` 加时间上限。
 
+**代码走读：令牌里实际装的是什么**。`issue()` 把五个字段压成短键名再签名，不是直接塞 dataclass：
+
+```python
+def issue(*, user_id, session_id, run_id, attempt, runtime_generation, ttl_seconds=None):
+    ttl = ttl_seconds or get_settings().agent_capability_ttl_seconds
+    payload = {
+        "v": VERSION,        # 令牌格式版本
+        "sub": user_id,      # subject：用户
+        "sid": session_id,   # 会话
+        "rid": run_id,       # Run
+        "att": attempt,      # 第几次尝试
+        "gen": runtime_generation,  # 运行时代次
+        "exp": int(time.time()) + ttl,  # 过期时间戳
+    }
+    body = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()
+    signature = hmac.new(_secret(), body, hashlib.sha256).digest()
+    return f"{_encode(body)}.{_encode(signature)}"
+```
+
+三个细节值得留意：
+
+- `sort_keys=True` + `separators=(",", ":")` 让 JSON 序列化**确定化**——同样的字段永远得到同样的字节串，签名才稳定。若序列化顺序不定，验签会随机失败。
+- 令牌是 `body.signature` 两段 base64url 拼成，密钥来自 `auth_token_pepper|agent-capability|v{VERSION}` 再 SHA256——和站点登录 token 用了不同的派生材料，互不串味。
+- TTL 默认取 `agent_capability_ttl_seconds` 配置，调用方可传 `ttl_seconds` 覆盖。
+
 ## 第 2 块：HMAC 签发与校验
 
 密钥来自配置：
@@ -62,6 +90,26 @@ return hashlib.sha256(material.encode()).digest()
 3. 用 `undefer(AgentRun.payload)` 显式加载角色快照，做工具收窄（第 43 课）。
 
 **一个真实 bug 的教训**：早期网关代码用 `session.get(AgentRun, ...)`，`payload` 列是 deferred 的，读角色快照时触发 `MissingGreenlet`。修复是用 `undefer()` 显式加载。这个坑记在工作日志里——deferred 列在异步 context 里访问要小心。
+
+**代码走读：`verify()` 的五道校验**，每一道对应一种拒绝理由：
+
+```python
+def verify(token: str) -> Capability:
+    body_part, signature_part = token.split(".", 1)   # ① 格式
+    expected = hmac.new(_secret(), body, hashlib.sha256).digest()
+    if not hmac.compare_digest(signature, expected):  # ② 签名（恒定时间比较）
+        raise CapabilityError("Capability signature mismatch")
+    payload = json.loads(body)
+    if payload.get("v") != VERSION:                   # ③ 版本
+        raise CapabilityError("Unsupported capability version")
+    if int(payload.get("exp", 0)) <= int(time.time()):  # ④ 过期
+        raise CapabilityError("Capability expired")
+    return Capability(user_id=str(payload["sub"]), ...)  # ⑤ 必需字段齐全
+```
+
+`hmac.compare_digest` 而不是 `==` 是关键——前者是恒定时间比较，防时序侧信道猜签名。网关把 `CapabilityError` 统一转成 HTTP 401「Missing/Invalid agent capability」，所以客户端拿到的是干净的认证失败，不是堆栈。
+
+**网关 `_capability` 的第五道校验**（verify 之后）：查到的 Run 还要满足 `user_id / session_id / executor_kind=="agent" / status=="running" / attempts==claim.attempt` 全部匹配，否则 409「Capability no longer matches an active run」——这才是把五元组"钉"在活 Run 上的一步。令牌本身合法、但 Run 已经结束或换代，照样拒绝。
 
 ## 第 3 块：为什么需要 attempt 和 generation
 
@@ -94,6 +142,25 @@ return hashlib.sha256(material.encode()).digest()
 | 正常令牌能调工具 | 基线 |
 | 改过的令牌被拒 | HMAC 有效 |
 | attempt/generation 不符被拒 | 五元组生效 |
+
+**失败样例：四种被拒的令牌**（自己跑一遍，看错误码对不对）：
+
+| 输入 | 预期 | 实际依据 |
+| --- | --- | --- |
+| 把令牌 base64 解出来，改 `sub` 为别人，重新编码（签名不变） | 401 signature mismatch | `compare_digest` 失败 |
+| 把令牌从中间截断（只剩一段） | 401 Malformed capability | `split(".", 1)` 只拿到一段 |
+| 手动把 `exp` 改成过去时间并重新签名（若有密钥） | 401 expired | `exp <= now` |
+| 用一个合法令牌，但对应的 Run 已被另一次 attempt 覆盖 | 409 no longer matches | 网关 `run.attempts != claim.attempt` |
+
+注意前三个是 `verify()` 拒的（令牌本身坏），第四个是网关拒的（令牌合法但世界变了）。这个区分很重要:**认证失败是 401，授权/状态失配是 409**——看错误码就知道问题在令牌还是在 Run。
+
+**常见错误**：
+
+1. 把 capability 当长期凭证存前端 localStorage——它是绑一次执行的短令牌，Run 结束就失效，存了也用不了，还可能误导自己。
+2. 在 CLI 里根据模型输出重新签发 capability——签发密钥只在服务端，CLI 根本签不了；这也是设计的一部分。
+3. 以为 `run_id` 一个字段就能隔离旧执行——重试和换代场景必须靠 `attempt` + `runtime_generation`，第 3 块两个例子就是为什么。
+4. 序列化 payload 时忘了 `sort_keys`——字段顺序一变签名就对不上，报 mismatch 却找不到原因。
+5. 用 `==` 比签名——功能上能跑，但留了时序侧信道；源码用 `compare_digest` 是有意的。
 
 ## 第 6 块：勾选 M5
 
@@ -128,4 +195,4 @@ M0–M5 完成。你的系统现在既能干活又可靠：可追溯、可重放
 
 ## 下一步
 
-第 42 课「模型网关与流式 SSE」（B6 交付，届时链接补上）开始第七编：模型客户端怎样接、工具分片怎样装配、网关的职责边界在哪。
+第 42 课 [模型网关与流式 SSE](42-模型网关与流式SSE.md) 开始第七编：模型客户端怎样接、工具分片怎样装配、网关的职责边界在哪。你已经理解了网关最硬的一层——capability 校验；接下来看它的另一层——模型调用与流式输出。
