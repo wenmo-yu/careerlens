@@ -2,6 +2,31 @@
 - [完整学习路线](tutorials/README.md)
 - [贯穿项目骨架](examples/tutorials/course/README.md)
 
+- **概念预备篇 C01–C18（零基础先看，只用浏览器）**
+  - [概念篇说明](tutorials/C00-概念篇导读.md)
+  - **Agent 与证据 C01–C05**
+    - [C01 Agent 到底是什么](tutorials/C01-Agent到底是什么.md)
+    - [C02 证据、断言与可追溯](tutorials/C02-证据与断言.md)
+    - [C03 提示词怎样用证据](tutorials/C03-提示词怎样用证据.md)
+    - [C04 RAG 与检索](tutorials/C04-RAG与检索.md)
+    - [C05 数据模型大白话](tutorials/C05-数据模型大白话.md)
+  - **工作流与工具 C06–C10**
+    - [C06 工作流与 LangGraph](tutorials/C06-工作流与LangGraph.md)
+    - [C07 模型、工具与 LangChain](tutorials/C07-模型工具与LangChain.md)
+    - [C08 混合检索与排名融合](tutorials/C08-混合检索与排名融合.md)
+    - [C09 MCP 与 ACP](tutorials/C09-MCP与ACP.md)
+    - [C10 真实模型与兼容 API](tutorials/C10-真实模型与兼容API.md)
+  - **知识组织与存储 C11–C13**
+    - [C11 Wiki 怎样组织知识](tutorials/C11-Wiki怎样组织知识.md)
+    - [C12 双存储：PostgreSQL 与 Qdrant](tutorials/C12-双存储PostgreSQL与Qdrant.md)
+    - [C13 分块、向量与相似度](tutorials/C13-分块与向量相似度.md)
+  - **可靠运行与产品 C14–C18**
+    - [C14 长任务为什么需要 Run](tutorials/C14-长任务为什么需要Run.md)
+    - [C15 幂等、重试与确认](tutorials/C15-幂等重试与确认.md)
+    - [C16 SSE 与流式输出](tutorials/C16-SSE与流式输出.md)
+    - [C17 自陈测评与画像](tutorials/C17-自陈测评与画像.md)
+    - [C18 桌面版与 daemon](tutorials/C18-桌面版与daemon.md)
+
 - **一 · 全景（01–03）**
   - [01 一张图看懂 CareerLens](tutorials/01-一张图看懂CareerLens.md)
   - [02 一条请求走完全链](tutorials/02-一条请求走完全链.md)
