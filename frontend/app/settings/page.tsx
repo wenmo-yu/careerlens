@@ -324,7 +324,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="settings-pane" hidden={settingsTab !== "appearance"}><Appearance /></div>
+        {settingsTab === "appearance" && <div className="settings-pane"><Appearance /></div>}
         <div className="settings-pane" hidden={settingsTab !== "runtime"}><RuntimePanel /></div>
       </section>
       <SiteFooter />

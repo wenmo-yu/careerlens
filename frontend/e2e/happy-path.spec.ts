@@ -270,6 +270,25 @@ test("unknown routes render the 404 page instead of a blank screen", async ({ pa
   await expect(page.getByRole("heading", { name: "没有这个页面" })).toBeVisible();
 });
 
+test("appearance preferences survive a reload without breaking settings", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "外观与导航", exact: true }).click();
+  await page.getByRole("button", { name: "减弱动效", exact: true }).click();
+  await page.getByRole("button", { name: "收起侧栏", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
+  await expect(page.getByRole("button", { name: "展开导航", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced");
+  await page.getByRole("button", { name: "外观与导航", exact: true }).click();
+  await expect(page.getByText("已减弱", { exact: true })).toBeVisible();
+  await expect(page.getByText("已收起", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "展开导航", exact: true }).click();
+  await expect(page.getByRole("complementary", { name: "站点导航" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("Agent blocks offline submission and resumes a Run after a partial event stream", async ({ page }) => {
   let schedulerReady = false;
   const cursors: string[] = [];
