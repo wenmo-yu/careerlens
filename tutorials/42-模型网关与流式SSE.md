@@ -3,9 +3,12 @@
 第七编开始把前面所有能力接进工作台。第一站是模型网关：CLI 需要模型能力时，不直接连供应商，而是走内部网关的 `/internal/agent/model/complete`。这一课看网关的职责——模型客户端不是 Agent SDK，工具分片怎样装配，为什么这样分层。 [上一课：41 capability 五元组](41-capability五元组与里程碑M5.md) · 下一课：43 持久角色
 
 **对应版本**：按当前 `backend/app/runtime/agent/model.py` 与 `api/routes/agent_internal.py` 核对。
-**对应源码**：`backend/app/runtime/agent/model.py`、`backend/app/api/routes/agent_internal.py`、`backend/app/llm/provider.py`。
+**对应源码**：`backend/app/runtime/agent/model.py::stream_provider`、`backend/app/api/routes/agent_internal.py::complete`、`backend/app/llm/provider.py`。
 **前置**：M5 + 第 32 课的模型配置。
 **本篇产出**：`state/gateway.json`——网关职责与调用链。
+**概念回链**：网关是 C17「MCP 与 ACP」和 C10「真实模型与兼容 API」两课概念的代码汇合点——协议在服务端收口，CLI 只说内部语言。
+
+> **零基础提示**：把网关想成"公司前台"。CLI（员工）不自己打电话给供应商（外部），而是把请求交前台；前台核对工牌（capability）、决定能转哪些分机（工具白名单）、记录来访（观测），再把外部回复逐字传回。
 
 ---
 
@@ -68,6 +71,44 @@ flowchart TB
 
 网关还会过滤工具：只保留在注册表里的（`allowed = {tool["name"] for tool in tools.definitions()}`），CLI 塞进来的未知工具名被丢弃。
 
+**代码走读：网关的 `complete()` 路由逐行拆**。它是整个第七编最关键的一段服务端代码，值得完整看：
+
+```python
+@router.post("/internal/agent/model/complete")
+async def complete(payload: ModelRequest, session: Session, capability: CapabilityHeader = None):
+    claim, run, role_allowed = await _capability(session, capability)   # ① 验工牌+取角色白名单
+    messages = [m.model_dump() for m in payload.messages]
+    allowed = {tool["name"] for tool in tools.definitions()}            # ② 注册表基线
+    if role_allowed is not None:
+        allowed &= role_allowed                                          # ③ 角色只收窄
+    offered = [t for t in payload.tools if t.get("name") in allowed]     # ④ 过滤未知工具
+    if role_allowed is None:
+        external = await mcp_execution.model_tools(...)                  # ⑤ 无角色时扩外部MCP工具
+        offered.extend(t.definition() for t in external)
+    provider = get_settings().agent_model_provider
+
+    async def generate():                                                # ⑥ SSE 流
+        try:
+            async for event in model.stream_provider(messages, offered, provider=provider):
+                yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+        except ModelUnavailable as exc:
+            yield f"data: {json.dumps({'type':'done','stop_reason':'model_unavailable',...})}\n\n"
+        except ValueError as exc:
+            yield f"data: {json.dumps({'type':'done','stop_reason':'invalid_request',...})}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(generate(), media_type="text/event-stream",
+        headers={"Cache-Control":"no-store", "X-Accel-Buffering":"no", "X-Agent-Run": claim.run_id})
+```
+
+这段里有五个设计点：
+
+1. **第③步 `allowed &= role_allowed` 是集合取交集**——角色白名单永远只能让工具集变小，不能变大。CLI 就算在 payload 里塞满工具，也过不了这一步。这正是第 43 课"只收窄不提权"的实现。
+2. **第⑤步只有无角色时才扩 MCP 外部工具**——因为 MCP 工具的准入要靠 `caller_scopes`（第 51 课讲），有角色的场景先把角色白名单这条路走干净。
+3. **第⑥步异常不中断流**：模型不可用或请求非法时，不抛 HTTP 错误让前端白屏，而是发一个 `stop_reason` 明确的 `done` 事件，最后照样发 `[DONE]`。前端永远能收到完整流。
+4. **响应头 `X-Agent-Run` 带 Run ID**——前端可把这次 SSE 流对到具体 Run，排查时不用猜。
+5. `X-Accel-Buffering: no` 是关掉 Nginx 缓冲，保证 token 真的一字一字流出来而不是攒一批。
+
 **先预测，再核对**：
 
 | 情形 | 预期 |
@@ -75,6 +116,25 @@ flowchart TB
 | CLI 传未知工具名 | 被网关过滤 |
 | CLI 传带 capability 的请求 | 校验通过才处理 |
 | 模型返回分片 tool_call | 客户端正确拼接（一致性测试覆盖） |
+
+**失败样例：网关的四类拒绝/降级**：
+
+| 输入 | 预期 | 依据 |
+| --- | --- | --- |
+| 不带 capability 调 model/complete | 401，无 SSE 流 | `_capability` 首行 `if not token` |
+| capability 合法但 Run 已 not running | 409 | 网关五元组核对（第 41 课） |
+| CLI 传 `tools` 里有一个 `drop_database` | 该工具从 `offered` 消失 | 不在 `tools.definitions()` 注册表 |
+| 模型服务返回 5xx | SSE 里 `stop_reason=model_unavailable` + `[DONE]`，非 HTTP 500 | `generate()` 的 except 兜底 |
+
+最后一行最容易被误解：**模型故障在 SSE 流内表达，不在 HTTP 状态码里**。因为流已经开始了（200 + StreamingResponse），中途改状态码是不可能的，所以只能在流里发一个带错误原因的 `done`。前端要认这个约定，不能只看 HTTP 200 就当成功。
+
+**常见错误**：
+
+1. 以为网关"转发模型请求"就够了——它还要验 capability、取角色白名单、过滤工具、记观测，任何一步都不能省。
+2. 在 CLI 侧做工具过滤——CLI 是不可信的，过滤必须在服务端（`allowed &= role_allowed` 在网关里）。
+3. 模型报错就抛 HTTP 500——流已开始，要在流内发 `stop_reason`，前端才有稳定处理。
+4. 把"模型客户端"当"Agent SDK"——本项目自研 Agent Core，模型客户端只管协议，不管循环和工具决策（第 32 课的 T27 门禁）。
+5. 忘了 `ensure_ascii=False`——中文 tool_call 参数会被转义成 `\uXXXX`，虽能解析但日志难读。
 
 ## 第 4 块：只改一个变量
 
