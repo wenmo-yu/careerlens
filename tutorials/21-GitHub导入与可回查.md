@@ -2,10 +2,12 @@
 
 第 20 课的自陈是用户直接说的。还有一类输入是外部账号里的数据——GitHub 仓库、公开链接。这一课看系统怎样把它们变成可追溯的证据，同时守住两条边界：**用户粘贴的链接不会被服务器偷偷抓取**，**真实令牌的端到端验收老实标注未验证**。 [上一课：20 自陈测评与约束](20-自陈测评与约束.md) · 下一课：22 岗位要求抽取
 
-**对应版本**：按当前 `backend/app/api/routes/connectors.py` 与 `services/connectors.py` 核对。
-**对应源码**：`backend/app/api/routes/connectors.py`、`backend/app/services/connectors.py`、`backend/app/connectors/`。
+**对应版本**：按当前 `backend/app/api/routes/connectors.py`、`services/connectors.py` 与 `connectors/public_link.py` 核对。
+**对应源码**：`backend/app/api/routes/connectors.py`、`backend/app/services/connectors.py`、`backend/app/connectors/public_link.py`。
 **前置**：第 20 课的 `state/assessment.json`。
 **本篇产出**：`state/import.json`——一次公开链接导入与回查。
+
+> **概念回链**：导入是"证据从哪里来"的一种，回查机制沿用第 05 课的 ID 体系和第 06/07 课的去重；外部信息"能进来但不越界"，和 [C17 自陈测评与画像](C17-自陈测评与画像.md) 的信息分级是同一思路。
 
 ---
 
@@ -38,12 +40,63 @@ async def import_public_links(...):
 
 这是重要的隐私与安全边界：服务器不会因为用户粘了个链接就自作主张去访问它。用户自己写进卡片的文字才是被导入的内容，链接只是记录。
 
+### 代码走读：一张卡片要过三道关才会被导入
+
+`connectors/public_link.py::build_public_link_items` Module docstring 就把设计意图写明了："stores exactly what the user typed, marks the claim as self-reported, and requires an explicit confirmation flag"。看真实代码：
+
+```python
+# backend/app/connectors/public_link.py（当前源码，节选）
+_ALLOWED_HOSTS = {
+    "github.com", "gitlab.com", "gitee.com",
+    "juejin.cn", "csdn.net", "zhihu.com", "xiaohongshu.com",
+}
+
+class PublicLinkCard(BaseModel):
+    url: str = Field(min_length=10, max_length=2048)
+    title: str = Field(min_length=1, max_length=255)
+    note: str = Field(default="", max_length=2000)
+    confirmed: bool = False                        # ① 默认不确认
+
+def _allowed_host(url: str) -> bool:
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").casefold()
+    return parsed.scheme == "https" and any(       # ② 必须 https + 白名单域名
+        host == domain or host.endswith(f".{domain}") for domain in _ALLOWED_HOSTS
+    )
+
+def build_public_link_items(cards):
+    for card in cards:
+        if not card.confirmed:                     # ③ 未确认跳过
+            skipped += 1; continue
+        if not _allowed_host(card.url):
+            skipped += 1; continue
+        canonical = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/")
+        if canonical in seen:                      # ④ 同 URL 去重
+            skipped += 1; continue
+        ...
+        metadata = {
+            "claim_strength": "self_reported_published",
+            "note": "用户粘贴并确认；系统未访问链接，不证明账号归属。",
+        }
+```
+
+四道关，每道都有意图：
+
+1. **`confirmed` 默认 `False`**：用户必须显式确认，系统才把卡片当证据。防止"我只是贴个链接看看"被当成主张。
+2. **https + 域名白名单**：只允许几个已知代码/内容平台。既避免本地文件等危险 scheme，也限制导入来源范围。
+3. **URL 规范化去重**：`canonical` 去掉末尾斜杠，同一链接不同写法不会重复导入。
+4. **标注 `claim_strength=self_reported_published`**：即便导入了，也标明"这是用户自己说公开发布过"，**不证明账号归属**——因为系统压根没访问链接。
+
+**这就是为什么第 3 块的实验必须写 `confirmed: true` 且用白名单域名**——否则卡片会被静默跳过（`skipped_count` 增加但 `created_count=0`）。
+
 **先预测，再核对**：
 
 | 说法 | 对不对 | 依据 |
 | --- | --- | --- |
 | 粘贴链接后服务器会抓网页内容 | 错 | 注释明确 "URL is never fetched" |
-| 公开链接卡片会变成证据 | 对，基于用户写的文字 | `build_public_link_items` |
+| 卡片不写 confirmed 也会导入 | 错 | `confirmed` 默认 False，未确认直接跳过 |
+| 任何 https 链接都能导入 | 错 | 必须命中 `_ALLOWED_HOSTS` 白名单 |
+| 公开链接卡片会变成证据 | 对，基于用户写的文字且确认后 | `build_public_link_items` |
 | 导入需要写权限 | 对 | `authorize_user(required_scope="write")` |
 | 重复导入会产生重复条目 | 错，`duplicate_count` 会统计 | `import_connector_items` 去重 |
 
@@ -82,21 +135,24 @@ flowchart TB
 
 ## 第 3 块：跑一次公开链接导入
 
-用合成卡片（不填真实 URL 也能演示）：
+用合成卡片演示。**注意两个必需条件**：`confirmed: true`（显式确认）+ 白名单域名（这里用 `github.com`，但服务器**不会真的访问它**）：
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/connectors/public-link/import \
   -H "Content-Type: application/json" \
-  -d '{"user_id":"course-21","cards":[{"title":"我的部署笔记","url":"https://example.com/note","note":"记录了一次云上部署"}]}'
+  -d '{"user_id":"course-21","cards":[{"title":"我的部署笔记","url":"https://github.com/demo/note","note":"记录了一次云上部署","confirmed":true}]}'
 ```
 
-预期返回 `created_count`、`duplicate_count` 等统计。核对：
+预期返回 `created_count`、`skipped_count`、`duplicate_count` 等统计。核对：
 
 | 断言 | 为什么 |
 | --- | --- |
-| `created_count >= 1` | 卡片被导入 |
-| 服务器没访问 example.com | 注释明确不抓取 |
-| 再导一次 `duplicate_count` 增加 | 去重生效 |
+| `created_count >= 1` | 卡片确认 + 白名单域名 + 未重复，三关都过 |
+| 服务器没访问 github.com | 注释明确不抓取，只是存你写的文字 |
+| 再导一次 `duplicate_count` 增加 | canonical URL 去重生效 |
+| 把 `confirmed` 去掉 | `skipped_count` 增加、`created_count=0` |
+
+**为什么用 `example.com` 会失败**：它不在 `_ALLOWED_HOSTS` 白名单里，`_allowed_host` 返回 False，卡片被跳过。旧版教程曾用 `example.com` 做示例，在当前源码下会导入 0 条——已按源码修正。
 
 ## 第 4 块：诚实标注——真实令牌没验
 
@@ -125,6 +181,19 @@ curl -X POST http://localhost:8000/api/v1/connectors/public-link/import \
 | 把 token 写进代码/日志 | 安全风险 | `SecretStr` 类型 + 不外泄 |
 | 把导入当能力证明 | 混淆来源与能力 | 导入只是证据的一种来源 |
 | 把"支持 GitHub 导入"说成"已验收" | 未验证项被当已做 | 老实标注 |
+| 用 `example.com` 做示例却导入 0 条 | 域名不在 `_ALLOWED_HOSTS` | 看 `_allowed_host` 的白名单 |
+
+## 第 6 块：五个卡片，看哪些被导入
+
+| # | 卡片 | 结果 | 哪道关 |
+| --- | --- | --- | --- |
+| 1 | `github.com/demo/note` + `confirmed=true` | 导入 | 三关全过 |
+| 2 | `github.com/demo/note` + `confirmed=false`（默认） | 跳过 | ① 未确认 |
+| 3 | `example.com/note` + `confirmed=true` | 跳过 | ② 域名不在白名单 |
+| 4 | `http://github.com/demo/note`（http） | 跳过 | ② 必须 https |
+| 5 | 同 1 再导一次 | `duplicate_count+1` | ④ canonical URL 去重 |
+
+**共同教训**：导入不是"来者不拒"——四道关分别守着**用户意图**（confirmed）、**来源安全**（https+白名单）、**幂等**（canonical 去重）、**诚实标注**（self_reported）。且无论哪条通过，系统都**没访问过那个 URL**——这是 "URL is never fetched" 的底线。
 
 ## 能证明什么 / 不能证明什么
 
