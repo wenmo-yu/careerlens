@@ -10,7 +10,7 @@
 
 | 维度 | 当前值 |
 | --- | --- |
-| 产品版本 | `v0.4.0` 是第三期运行时源码发布。`main` 包含其后的画像增强、Windows 源码版和持久 Agent，见 `CHANGELOG.md` |
+| 产品版本 | `v0.5.0` 固定职业工作台、Windows 源码版、持久 Agent 及教程主线。Windows 预览安装包使用独立的 `desktop-v*` 标签。见 `CHANGELOG.md` |
 | 仓库 | https://github.com/wenmo-yu/careerlens |
 | 公开教程站 | https://wenmo-yu.github.io/careerlens/ |
 | 最新公开提交 | 以远端 `main`、对应 GitHub Actions 和 Pages 部署记录为准 |
@@ -499,7 +499,7 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 | v0.3.0 | Wiki 编译/版本/短句柄/表格行守卫、查询期 `rag/wiki/hybrid`、模型角色绑定、两阶段 reranker；修复 Wiki 引用导致 fallback KeyError | 知识组织以 `wiki/` + `services/wiki_pages.py` 为准；模式切换是**建索引/页面时决定、查询时切换**，不是每次重建 |
 | v0.4.0 | 持久后台 Run、Worker/Coordinator、SSE、审批取消、租约恢复、fencing、索引 outbox、任务中心 | 长任务以 `runtime/` + `api/routes/runs.py` + `components/run-center.tsx` 为准；不要把长任务当成请求线程里的同步调用 |
 | 未发布整改 | 分离 API/MCP/实例运维身份，靠持久任务清理外部副本，聊天上下文改用关系表，向量集合检查指纹 | 升级先运行迁移，维护窗口内重建旧向量集合；生产配置和恢复命令以 `docs/api-and-configuration.md` 为准 |
-| V4 M0–M8（未发布） | 自研 Runner/JSONL、daemon、预热池、模型网关、写工具审批账本、任务树、计划与 Tauri 宿主 | Agent 面以 `backend/app/runtime/agent/` + `contracts/agent-*` + `desktop/` 为准；M7 职业体验沿用既有业务层，不另起一套 |
+| V4 M0–M8（v0.5.0 源码） | 自研 Runner/JSONL、daemon、预热池、模型网关、写工具审批账本、任务树、计划与 Tauri 宿主 | Agent 面以 `backend/app/runtime/agent/` + `contracts/agent-*` + `desktop/` 为准；M7 职业体验沿用既有业务层，不另起一套 |
 | V4 生产运行时复核 | 验收直接运行 Python CLI。模型适配、整轮工具审批、最新历史和会话排队进入回归，网关核对租约与授权 | 旧 TypeScript Runner 仍是 M0 原型。生产行为以 `cli.py`、`model.py`、`scheduler.py`、Agent store 和内网网关为准 |
 
 ### 10.2 教程与站点（2026-11-24 → 2026-11-25）
