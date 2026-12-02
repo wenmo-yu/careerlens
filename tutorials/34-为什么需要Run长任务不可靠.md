@@ -7,6 +7,8 @@
 **前置**：M4 Agent + 本机服务。
 **本篇产出**：`state/run_basics.json`——同步 vs 后台的对照。
 
+> **概念回链**：Run 把"一次执行"变成可追溯的业务事实，和 [C14 长任务为什么需要 Run](C14-长任务为什么需要Run.md) 是同一主题；"事实在业务库不在框架状态"延续第 30 课图无状态的设计。
+
 ---
 
 ## 先把上一课的产出接上
@@ -57,6 +59,32 @@ class AgentRun(Base):
 
 **为什么这样设计**：队列消息消费完就没了，出问题难追溯；业务表留痕，任何一次执行都能查、能重放、能审计。这和"事实在业务库"的总原则一致。
 
+### 代码走读：Run 表上的约束本身就是设计文档
+
+看 `models/run.py` 的真实约束（不只是字段）：
+
+```python
+# backend/app/models/run.py::AgentRun（当前源码节选）
+__table_args__ = (
+    UniqueConstraint("user_id", "request_key", name="uq_run_user_request_key"),   # ① 幂等
+    CheckConstraint(
+        "status <> 'running' OR (lease_owner IS NOT NULL AND lease_until IS NOT NULL)",
+        name="ck_running_has_lease",                                              # ② 运行必有租约
+    ),
+    CheckConstraint("executor_kind IN ('workflow','agent')", name="ck_run_executor_kind"),  # ③ 两种执行者
+    Index("ix_run_leases", "status", "lease_until"),                              # ④ 租约查询索引
+)
+```
+
+四条约束各守一件事：
+
+1. **① `(user_id, request_key)` 唯一**：这是幂等的数据库兜底——同一用户同键只能有一条 Run，并发提交也撞不出来第二条（第 36 课讲幂等）。
+2. **② running 必须有 lease**：数据库层禁止"状态是 running 却没有租约"的脏数据。这防止 Worker 崩了留下永远 running 的僵尸 Run——要么有租约（说明有人在处理），要么不是 running。
+3. **③ executor_kind 只能是 workflow/agent**：防止乱写执行者类型。
+4. **④ `(status, lease_until)` 索引**：Worker 领任务时要频繁查"哪些租约过期了"，索引让这个查询高效。
+
+**关键洞察**：这些不是"性能优化"，而是**把不变量写进数据库**。就算应用代码有 bug，数据库也不允许产生"无租约的 running"或"重复的 request_key"。这是比应用层校验更硬的防线——和第 37 课 fencing、第 39 课账本唯一约束是一脉相承的。
+
 ## 第 3 块：两条执行路径
 
 `executor_kind` 有两个值（`ck_run_executor_kind` 约束）：
@@ -106,6 +134,25 @@ flowchart TB
 
 - Run 让长任务**可追踪、可恢复**，但不等于"一定能成功"——失败、重试、超时都是正常状态；
 - 本课的对照是源码与设计分析，真实并发和故障恢复的实测在第 36-37 课。
+
+## 第 6 块：四个"为什么不用同步"的判断
+
+| # | 场景 | 同步请求 | 用 Run |
+| --- | --- | --- | --- |
+| 1 | 分析要 40 秒 | 页面卡 40 秒，用户以为死了 | 立刻返回 Run ID，SSE 推进度 |
+| 2 | 用户中途关页面 | 请求断，结果拿不到 | Run 在库里，重开按 ID 查 |
+| 3 | 网络抖动重发请求 | 可能执行两次 | `request_key` 唯一，重发返回同一 Run |
+| 4 | Worker 处理时崩溃 | 无从恢复 | 租约过期后被重新领取，接着做 |
+
+**共同教训**：Run 解决的不是"跑得更快"，而是"**工作可追溯、可恢复、不重复**"——它把一次执行变成有 ID、有状态、有约束的业务事实。数据库层的四条约束（唯一键、租约检查、执行者枚举、索引）让这些性质不依赖应用代码的自觉。
+
+## 常见错误，提前绕开
+
+1. **把 Run 当临时队列消息**：它是业务表，留痕可审计，不是消费完就丢。
+2. **以为有 Run 就一定成功**：失败/重试/超时都是正常状态，Run 只保证可追踪。
+3. **忽略数据库约束**：`uq_run_user_request_key`、`ck_running_has_lease` 是硬防线，别在应用层绕过。
+4. **以为同步路径没用**：短任务同步返回更简单，两条路按场景选。
+5. **把本机对照当真实并发验证**：真实故障恢复在第 36-37 课才实测。
 
 ## 能证明什么 / 不能证明什么
 

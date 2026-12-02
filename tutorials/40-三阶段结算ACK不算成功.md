@@ -3,9 +3,11 @@
 第 39 课讲完写工具的审批。这一课讲一个容易误解的边界：CLI 视角的 `run.settled` 事件**不等于**业务库已提交。契约里专门写了这句话："run.settled 事件是 CLI 视角的结算信号，不等于业务库已提交；业务事实以 FastAPI 事务为准。" 这一课把结算链讲清楚。 [上一课：39 写工具审批](39-写工具审批与幂等账本.md) · 下一课：41 capability 五元组
 
 **对应版本**：按当前 `contracts/runtime-jsonl-v1.methods.json` 核对。
-**对应源码**：`contracts/runtime-jsonl-v1.methods.json`、`backend/app/runtime/agent/cli.py`、`backend/app/runtime/worker.py`。
+**对应源码**：`contracts/runtime-jsonl-v1.methods.json`（lifecycle 段）、`backend/app/runtime/agent/cli.py`、`backend/app/runtime/worker.py`。
 **前置**：第 39 课的 `state/approval.json`。
 **本篇产出**：`state/settlement.json`——三阶段与事实归属。
+
+> **概念回链**：这课是全书"信号 ≠ 事实"主题的收官——第 14 课引用合法≠语义支持、第 32 课一致性≠真实质量、第 38 课 settled≠提交，到这里完整闭环。fencing_token 来自第 37 课，capability.attempt 下一课讲。
 
 ---
 
@@ -84,6 +86,26 @@ flowchart TB
 
 两者一起保证：结算时写库的是"当前合法执行者"，不是某个迟到的旧进程。
 
+### 契约 lifecycle 的三条相邻规则
+
+`runtime-jsonl-v1.methods.json` 的 `lifecycle` 段除了 settlement，还有两条同样在讲"信号不等于事实"：
+
+```json
+{
+  "ordering": "调度器可以并发发送请求，但 run.start 的响应不保证先于 run.cancel 的响应返回；调用方必须以 id 配对，不得依赖到达顺序。",
+  "settlement": "run.settled 事件是 CLI 视角的结算信号，不等于业务库已提交；业务事实以 FastAPI 事务为准。",
+  "reconnect": "断线后调度器必须先 runtime.bind 再 run.start；CLI 不持有跨会话状态。"
+}
+```
+
+逐条讲：
+
+1. **ordering（按 id 配对，不靠到达顺序）**：并发请求时，`run.start` 的响应可能比 `run.cancel` 晚到。如果客户端按"谁先到就对应谁"处理，就会张冠李戴。契约要求**用 id 配对**——这又是"不要依赖不可靠的信号顺序"的例证，和第 35 课"序号要可靠、要原子分配"呼应。
+2. **settlement（本课主题）**：settled 是 CLI 视角，业务事实以 FastAPI 事务为准。
+3. **reconnect（CLI 无状态）**：断线重连后必须先 `runtime.bind` 再 `run.start`，因为 CLI 不持有跨会话状态。这和第 30 课"图无状态、历史在关系库"是同一原则在进程边界上的体现——CLI 也是无状态的，状态都在调度器/业务库。
+
+还有一条 `runtime_closed` 错误码的 meaning 也值得记：**"stdin 关闭时仍有未返回的 CLI 请求，调度器按未确认处理，不得假定成功"**——连"连接断了"这种信号都不许当成"任务失败"或"任务成功"的断言，只能当"未确认"。这是全书最彻底的"不臆测"表述。
+
 ## 第 5 块：只改一个变量
 
 **只改的变量**：把"以 settled 事件判断成功"改成"以业务库 status 判断"。
@@ -100,6 +122,26 @@ flowchart TB
 - 三阶段语义是契约定义与源码事实；
 - 真实 CLI 崩溃/恢复的端到端表现，本课没做真机验收；
 - 这是架构级设计，不是"跑一次就能看到"的演示。
+
+## 第 7 块：五个"信号 vs 事实"的判断
+
+| # | 你看到的信号 | 正确判断 | 契约依据 |
+| --- | --- | --- | --- |
+| 1 | CLI 发了 ACK | 只说明收到任务，不是成功 | ACK 是 CLI 视角 |
+| 2 | CLI 发了 `run.settled` | 不能当业务已提交 | settlement：以 FastAPI 事务为准 |
+| 3 | 业务库 status=COMMITTED，但 CLI 进程没了 | 成功 | 事实在业务库 |
+| 4 | 并发响应乱序到达 | 按 id 配对，不按到达顺序 | ordering |
+| 5 | stdin 关闭时还有未返回请求 | 当"未确认"，不假定成功 | `runtime_closed` meaning |
+
+**共同教训**：这课把全书最核心的态度推到了极致——**任何信号都只是视角，不是事实**。ACK 是 CLI 视角、settled 是 CLI 视角、响应到达顺序不可靠、连接断开只说明"未确认"。唯一的事实是业务库里已提交的状态。判断成功永远回业务库查，不用信号猜。这也是为什么"进程边界按状态权威划分"——谁能提交事实，谁才是权威。
+
+## 常见错误，提前绕开
+
+1. **拿 settled 事件当成功**：它是 CLI 视角信号，必须查业务库 status。
+2. **按响应到达顺序配对请求**：并发下会乱序，必须用 id 配对。
+3. **断线就当任务失败**：契约说按"未确认"处理，不臆测结果。
+4. **重连直接 run.start**：必须先 `runtime.bind`，CLI 不持有跨会话状态。
+5. **以为 CLI 崩了数据就没了**：已提交的业务事实在库里，进程无关。
 
 ## 能证明什么 / 不能证明什么
 

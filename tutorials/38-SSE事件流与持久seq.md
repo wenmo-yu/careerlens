@@ -3,9 +3,11 @@
 第 35 课知道 event_seq 是持久游标。这一课看它接到前端后怎样工作：服务端用 `Last-Event-ID` 续看，客户端用 `AbortSignal` 中断订阅，并用轮询兜底。你会在自己的项目里接一次 SSE，验证"断线重连不重复不漏"。 [上一课：37 Worker 租约与 fencing](37-Worker租约与fencing.md) · 下一课：39 写工具审批账本
 
 **对应版本**：按当前 `backend/app/api/routes/runs.py` 与 `frontend/lib/api.ts` 核对。
-**对应源码**：`backend/app/api/routes/runs.py`、`frontend/lib/api.ts::streamRun`、`backend/app/runtime/store.py::append_event`。
+**对应源码**：`backend/app/api/routes/runs.py`、`frontend/lib/api.ts::streamRun`、`backend/app/runtime/store.py::event`、`contracts/runtime-jsonl-v1.methods.json`。
 **前置**：第 37 课的 `state/lease.json`。
 **本篇产出**：`state/sse.json`——SSE 订阅与续看的记录。
+
+> **概念回链**：持久 seq 是第 02 课讲 SSE 时就立下的规矩，第 35 课看它怎样用 `UPDATE...RETURNING` 原子分配。这课是它在前端的最后一环。契约里"run.settled 不等于业务库已提交"会在第 40 课展开。
 
 ---
 
@@ -66,6 +68,16 @@ export async function streamRun(
 
 SSE 推的是事件，轮询读的是业务库。它们看起来是两条数据通道，但都指向同一份事实——事件是业务库里的 `run_events`，轮询读的 Run 状态也在业务库。所以不会出现"SSE 说成功、轮询说失败"的分叉。
 
+### 一个必须知道的契约边界
+
+`contracts/runtime-jsonl-v1.methods.json` 里有一条 settlement 说明，直接引用：
+
+> `run.settled` 事件是 CLI 视角的结算信号，不等于业务库已提交；业务事实以 FastAPI 事务为准。
+
+意思是：客户端在 SSE 流里看到 `run.settled`，**不能当成"数据已经落库"的证明**——那只是 CLI 侧的结算信号。真正的业务事实以 FastAPI 的事务提交为准。第 40 课会完整讲三阶段结算（acknowledged/settled/committed）以及为什么 ACK 不算成功。
+
+这又把那条熟悉的原则摆出来了：**"看到事件"和"事实成立"是两回事**。和第 14 课"引用合法 ≠ 语义支持"、第 32 课"一致性测试 ≠ 真实模型质量"是同一个思维——教程反复教的就是这种"分清信号与事实"的严谨。
+
 这是第 01 课"单一事实源"原则在实时层的延伸：可以有多个读取路径，但不能有多份事实。
 
 <details>
@@ -105,6 +117,25 @@ flowchart TB
 - `streamRun` 代码是源码事实；
 - 真实断网重连体验、真实浏览器的 SSE 行为，本课没有真人/真机验证；
 - "轮询兜底"是代码里的设计，不等于实测过每一种网络故障。
+
+## 第 6 块：四个续看场景
+
+| # | 场景 | 系统行为 | 依据 |
+| --- | --- | --- | --- |
+| 1 | 看到 seq=5 断线，重连 | 带 Last-Event-ID=5，从 6 续 | 持久 seq + 游标 |
+| 2 | 切换 Run | 旧订阅被 AbortSignal 中断 | `AbortSignal.any` |
+| 3 | SSE 一直断 | `refresh()` 从业务库读回状态 | 单一事实源 |
+| 4 | 看到 `run.settled` 事件 | 不能当"已提交" | 契约：CLI 视角信号 |
+
+**共同教训**：SSE 这一课的核心是"**信号与事实分离**"——持久 seq 让信号（事件）能可靠续看，但信号本身不是事实；业务库才是事实源，轮询能兜底是因为它直读事实。`run.settled` 的契约边界是这条原则最直白的表述。
+
+## 常见错误，提前绕开
+
+1. **把 `run.settled` 当"数据已落库"**：契约明说是 CLI 视角信号，事实以 FastAPI 事务为准。
+2. **用 WebSocket 做单向推送**：SSE 够用且原生支持重连，别为了"看起来高级"上双向通道。
+3. **不带游标重连**：会从头重放或漏事件，必须带 Last-Event-ID。
+4. **不中断旧订阅**：切换 Run 时用 AbortSignal 释放，不留挂起连接。
+5. **以为 SSE 断了就没救**：轮询直读业务库兜底，两条路同一事实源。
 
 ## 能证明什么 / 不能证明什么
 

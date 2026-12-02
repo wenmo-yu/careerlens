@@ -3,9 +3,11 @@
 第 34 课知道 Run 是业务事实。这一课看一次执行怎样被拆成可追踪的单元：Run 是整体，Step 是阶段，Event 是过程事件。重点是 `event_seq`——它为什么必须是持久的，以及前端怎样用它断点续看。 [上一课：34 为什么需要 Run](34-为什么需要Run长任务不可靠.md) · 下一课：36 幂等
 
 **对应版本**：按当前 `backend/app/models/run.py` 核对。
-**对应源码**：`backend/app/models/run.py`、`backend/app/runtime/store.py`、`backend/app/api/routes/runs.py`。
+**对应源码**：`backend/app/models/run.py`、`backend/app/runtime/store.py::event`、`backend/app/api/routes/runs.py`。
 **前置**：第 34 课的 `state/run_basics.json`。
 **本篇产出**：`state/run_model.json`——三层关系与关键字段。
+
+> **概念回链**：`event_seq` 是第 02 课 SSE 持久序号、第 31 课"并发要等原子递增才安全"的落点；`fencing_token` 在第 37 课展开，"generation" 字段就是它写进事件里的痕迹。
 
 ---
 
@@ -41,6 +43,44 @@ Run 上的 `event_seq`（第 50 行）是事件计数器。每写一条事件就
 - 前端订阅时带 `Last-Event-ID`（上次看到的 seq），服务端从那之后推。
 
 **如果序号只在内存里**：进程重启就归零，前端重连时不知道从哪续，要么从头重放、要么漏事件。持久 seq 让"续看"可靠。
+
+### 代码走读：seq 不能靠 Python 自增，要让数据库分配
+
+这是第 31 课埋下的伏笔——"并发要等事件序号改成 SQL 原子递增才安全"。看 `store.py::event` 的真实实现和它的注释：
+
+```python
+# backend/app/runtime/store.py::event（当前源码）
+"""Append an event with a database-assigned, race-free sequence number.
+
+HY4-E: the old ``run.event_seq += 1`` happened in Python on an ORM object.
+With parallel specialists each progress callback opens its own transaction,
+so two callbacks could read the same seq and write duplicate RunEvent rows.
+``UPDATE ... RETURNING`` makes the database assign the next number inside a
+row lock, so concurrent writers always get distinct, consecutive values.
+"""
+seq = await session.scalar(
+    update(AgentRun)
+    .where(AgentRun.id == run.id)
+    .values(event_seq=AgentRun.event_seq + 1)   # 数据库端 +1
+    .returning(AgentRun.event_seq)              # 返回新值
+)
+if seq is None:
+    raise RunConflict("Run no longer exists")
+run.event_seq = seq
+session.add(RunEvent(
+    run_id=run.id, user_id=run.user_id, seq=seq,
+    generation=run.fencing_token,              # ← 写入当前 fencing 令牌
+    event_type=kind, data=data,
+))
+```
+
+**旧做法为什么错**：`run.event_seq += 1` 是 Python 里对 ORM 对象自增。当第 31 课的并行专才各自开事务写事件时，两个回调可能**读到同一个 seq**，写出两条相同序号的 `RunEvent`——前端去重时丢事件，序号出现空洞。
+
+**新做法为什么对**：`UPDATE ... SET event_seq = event_seq + 1 RETURNING event_seq` 把自增交给数据库。数据库在**行锁**内完成"读旧值→加一→写回→返回新值"，并发写者拿到的一定是不同且连续的值。这是"把并发 correctness 交给数据库"的经典手法。
+
+**`generation=run.fencing_token` 这个字段**：每条事件都记录当时的 fencing 令牌。重放/排查时能看到"这条事件是第几代执行产生的"——旧执行写出的事件（旧 generation）能被识别出来（第 37 课 fencing）。这又是"让错误可发现"的一处设计。
+
+**和第 31 课的关系**：那时说 `delegate_many` 并发"only safe after the event sequence was moved to an atomic SQL increment"——指的就是这段修复。两条课在这里闭环。
 
 **先预测，再核对**：
 
@@ -87,6 +127,25 @@ max_attempts: Mapped[int] = 3
 | 整体结论 | Run 的 status 与 result |
 | 卡在哪步 | Step 列表 |
 | 过程细节 | Event 列表（按 seq） |
+
+## 第 6 块：四个三层模型的判断
+
+| # | 场景 | 从哪层看 | 为什么 |
+| --- | --- | --- | --- |
+| 1 | "这次分析到底成功了没" | Run.status | 整体结论在 Run |
+| 2 | "卡在哪一步了" | Step 列表 | Step 记录各阶段状态 |
+| 3 | 前端断线重连从哪续 | Event.seq + Last-Event-ID | 持久序号支持续看 |
+| 4 | 两条事件序号撞了 | 不会发生 | `UPDATE...RETURNING` 行锁分配 |
+
+**共同教训**：三层模型回答三个不同问题——Run 管"整体结论"、Step 管"阶段进度"、Event 管"过程细节"。而 `event_seq` 从"Python 自增"改成"数据库原子分配"，是这套模型在并发下依然可靠的关键——**序号不是装饰，是断点续看和去重的基础**。
+
+## 常见错误，提前绕开
+
+1. **只看 Run 状态就以为能诊断**：要看卡在哪步得查 Step，要看过程得查 Event。
+2. **用 Python 自增写 event_seq**：并发下会撞号，必须用 `UPDATE...RETURNING`。
+3. **把 seq 放内存**：重启归零，前端无法续看。
+4. **忽略 generation 字段**：它记录事件属于哪代执行，排查旧执行写回时要用。
+5. **以为序号连续就没丢事件**：还要按 seq 去重、核对 Last-Event-ID。
 
 ## 能证明什么 / 不能证明什么
 
