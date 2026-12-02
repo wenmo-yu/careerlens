@@ -1,6 +1,6 @@
 # 12 · 混合检索：Dense、Sparse 与 RRF 到底怎么拼起来
 
-第 10 课你手算了 RRF，第 11 课建了索引。这一课把两件事接起来，看真实的混合检索怎么跑：Dense 一条榜、Sparse 一条榜，RRF 融合，然后你用 `--k` 和 `--drop-b` 两个实验亲眼看到排序怎么变。这一课还要纠正一个流传很广的错误说法——"RRF 的 k 是 60"。
+第 10 课你手算了 RRF，第 11 课建了索引。这一课把两件事接起来，看真实的混合检索怎么跑：Dense 一条榜、Sparse 一条榜，RRF 融合，然后你用 `--k` 和 `--drop-b` 两个实验亲眼看到排序怎么变。这一课还要按当前源码纠正一个流传很广的误传——"本地不走 RRF、项目没指定 k"其实是错的，本地就是 k=60 的标准 RRF。
 
 阅读约 20 分钟，动手约 25 分钟。学完你能分清 Qdrant 服务端 RRF 与本地回退两条路径，解释版本差异，并亲手验证"一个命中变化就能改变排名"。 [上一课：11 把证据索引进 Qdrant](11-把证据索引进Qdrant.md) · 下一课：13 本地回退与三种模式
 
@@ -8,6 +8,8 @@
 **对应源码**：`backend/app/retrieval/qdrant_store.py::rank_with_trace`、`hybrid.py::hybrid_search`、`examples/tutorials/lesson-05-rrf/main.py`。
 **前置**：第 11 课的 `state/index_report.json`。
 **本篇产出**：`state/hybrid_results.json`——默认、`--k 10`、`--drop-b` 三种跑法的排名对照。
+
+> **概念回链**：两路榜单怎么融合，就是 [C08 混合检索与排名融合](C08-混合检索与排名融合.md) 的内容；k 和名次的作用在 [C04 RAG 与检索](C04-RAG与检索.md) 里第一次出现。
 
 ---
 
@@ -40,20 +42,36 @@ exact = ...  # 精确匹配加分
 
 **注意**：这是本地回退路径的实现。真正的 Qdrant 路径在这两条榜之上还做了 RRF 融合，下面讲。
 
-## 第 2 块：RRF 在哪里做——纠正 k=60
+## 第 2 块：RRF 在哪里做——按当前源码核对
 
-这是本课最重要的技术事实，按源码和 Qdrant 版本逐条核对：
+这是本课最重要的技术事实。**这一节在代码精简后重新核对过**——网上和旧版教程里有几种流传很广的错误说法，都以当前源码为准纠正（和第 10 课口径一致）：
 
-1. **RRF 由 Qdrant 服务端完成**。项目 `retrieval/service.py::search_evidence` 调 `store.rank_with_trace(...)`，这个方法内部把候选交给 Qdrant 做融合。项目源码里**没有**自己写 RRF 公式。
-2. **项目没有指定 k=60**。Qdrant 1.15.4 的 RRF 实现（`reciprocal_rank_fusion.rs`）用零起始位置、默认 k=2。项目没有传自定义 k。
-3. **本地回退不走 RRF**。当 `retrieval_backend=local` 或 Qdrant 不可用时（`allow_fallback`），走 `hybrid.py` 自己的打分融合，和 RRF 是两套东西。
+1. **有两条检索路径，各自做融合**。`search_evidence` 在 Qdrant 可用时走 `qdrant_store.py::rank_with_trace`；Qdrant 不可用时（`allow_fallback`）降级走本地 `hybrid.py::hybrid_search`。
+2. **本地路径就是标准 RRF，k=60**。这是本项目自己写的公式，源码为证：
+
+```python
+# backend/app/retrieval/hybrid.py::hybrid_search（当前源码）
+fused: Counter[str] = Counter()
+for method in range(3):          # 三路：dense / sparse / exact 短语命中
+    ranked = sorted(
+        (rid for rid, row in scored.items() if row[method]),
+        key=lambda rid: (-scored[rid][method], rid),
+    )
+    for rank, record_id in enumerate(ranked, start=1):
+        fused[record_id] += 1 / (60 + rank)   # ← RRF，k=60，名次从 1 起
+top = sorted(fused, key=lambda rid: (-fused[rid], rid))[:limit]
+```
+
+`service.py` 里本地路径的 trace 也明确写着 `fusion: local_lexical_rrf_v1`、`retrieval_method: local_lexical_rrf_v1`——名字里就带 RRF。**所以"本地回退不走 RRF"是错的**。
+
+3. **Qdrant 那路的 k 不由本项目指定**。融合发生在数据库内部，k 由你部署的 Qdrant 版本决定。所以讲本项目代码可以说"本地 k=60、有源码为证"；讲 Qdrant 内部行为要按实际版本核对，不能背一个常数。
 
 <details>
-<summary>为什么要较真这个常数</summary>
+<summary>为什么反复较真这个常数</summary>
 
-RRF 公式是 `score(d) = Σ 1/(k + rank(d))`。k 是平滑常数，来自原始论文，**常见的默认值是 60**，但不是唯一正确值。Qdrant 用 2，是因为它用零起始的名次，量纲不同。
+RRF 公式是 `score(d) = Σ 1/(k + rank(d))`。k 是平滑常数，来自原始论文，60 是常见默认值但**不是唯一正确值**。本项目本地路径恰好用的就是 60，与论文默认一致；Qdrant 服务端那路则取决于版本。
 
-如果教程写死"k=60"，读者跑本项目代码会发现数字完全对不上，进而怀疑整个教程。所以教程的做法是：标注"教学用 k=2 手算"，正文讲清"真实系统里 RRF 在 Qdrant 做、项目未指定 k"，不背一个与实现不符的常数。
+要命的是旧版教程曾写"项目没指定 k、Qdrant 默认 k=2、本地不走 RRF"——这三句现在**全是错的**。读者打开 `hybrid.py` 看到 `1/(60+rank)` 就会发现教程不可信。所以教程以当前源码为准，把三件事讲清：本地 k=60 有源码为证、Qdrant 那路按版本核、两路都叫 RRF 但实现位置不同。
 
 </details>
 
@@ -61,9 +79,10 @@ RRF 公式是 `score(d) = Σ 1/(k + rank(d))`。k 是平滑常数，来自原始
 
 | 说法 | 对不对 | 依据 |
 | --- | --- | --- |
-| "项目自己实现了 RRF" | 错 | Qdrant 服务端完成 |
-| "RRF 的 k 固定是 60" | 错 | 项目未指定，Qdrant 1.15.4 默认 2 |
-| "本地回退也走 RRF" | 错 | `hybrid.py` 另一套打分 |
+| "项目自己实现了 RRF" | **对**（本地路径） | `hybrid.py` 的 `1/(60+rank)` |
+| "本地 RRF 的 k=60" | **对** | 源码 + trace `local_lexical_rrf_v1` |
+| "本地回退不走 RRF" | 错 | 本地就是 RRF，见上方源码 |
+| "Qdrant 那路的 k 一定是 60" | 错 | 由 Qdrant 版本决定，项目未指定 |
 | "稀疏检索是 BM25" | 错 | 词频哈希 + IDF 风格加权 |
 
 ## 第 3 块：跑实验——改一个变量看排名变
@@ -80,9 +99,11 @@ python3 examples/tutorials/lesson-05-rrf/main.py --drop-b
 
 | 跑法 | 改了什么 | 看什么 |
 | --- | --- | --- |
-| 默认 | 教学 k=2 | 基准排名（B 两榜命中排第一） |
+| 默认 | 教学脚本的 k（以脚本默认值为准，见脚本 `--help`） | 基准排名（B 两榜命中排第一） |
 | `--k 10` | 只改平滑常数 | k 越大，名次差异被压得越平 |
 | `--drop-b` | 从榜 A 移除 B | B 掉到只命中一榜，排名下降 |
+
+**注意**：教学脚本的 k 是个可调演示参数，**不一定等于本项目源码里的 60**——它故意让你改着玩，看 k 对排序的影响。要讲"本项目真实 k 是多少"，回到第 2 块的源码（`hybrid.py` 里是 60）；脚本只是让你理解 RRF 公式的行为，两者别混。
 
 自定义榜单：
 
@@ -96,20 +117,23 @@ python3 examples/tutorials/lesson-05-rrf/main.py --rankings "A,X,Y,B" "C,U,V,B"
 
 `search_evidence` 根据 `settings.retrieval_backend` 决定走哪条路：
 
-| 配置 | 路径 | 特点 |
-| --- | --- | --- |
-| `qdrant` | Qdrant 服务端 RRF | 真实稠密向量 + 服务端融合 |
-| 非 qdrant / fallback | `hybrid.py` 本地 | 词频余弦 + 加权稀疏，可离线演示 |
+| 配置 | 路径 | trace 里的 fusion | 特点 |
+| --- | --- | --- | --- |
+| `qdrant` | `qdrant_store.py::rank_with_trace` | `rrf` | 真实稠密向量候选 + reranker 重排，融合在 Qdrant 侧 |
+| 非 qdrant / fallback | `hybrid.py::hybrid_search` | `local_lexical_rrf_v1` | 词元余弦 + 词频加权 + 短语命中，标准 RRF（k=60）融合，可离线演示 |
 
 `allow_fallback=settings.retrieval_backend != "qdrant"` 这行说明：非严格 qdrant 模式允许降级。这是"诚实标注基线"的体现——默认环境用可复现的本地方案，不假装每一步都连着真实向量引擎。
+
+**两条路都叫 RRF，但别混成一个数**：本地 k=60 是写在 `hybrid.py` 里的；Qdrant 那路的融合参数在数据库内部。你在 trace 里看到 `fusion` 字段，就能确定这次到底走了哪条。
 
 ## 第 5 块：常见坑，提前绕开
 
 | 现象 | 原因 | 怎么判断 |
 | --- | --- | --- |
-| 手算数字和代码对不上 | 位置起点不同（0 vs 1）、k 不同 | 先看脚本用的约定 |
-| 以为改了 k 会提升准确率 | k 只是平滑常数，不学任何东西 | 跑 `--k 10` 看只是顺序变化 |
-| 把本地得分当 RRF 分 | 两套公式 | 看走的是哪条路径 |
+| 相信"本地不走 RRF / k=2"的旧说法 | 那是被代码精简推翻的错误 | 打开 `hybrid.py` 看 `1/(60+rank)` |
+| 手算数字和代码对不上 | 位置起点（0 vs 1）、k、榜单条数不同 | 先对齐脚本的 k 和名次约定 |
+| 以为改 k 会提升准确率 | k 只是平滑常数，不学任何东西 | 跑 `--k 10` 看只是顺序变化 |
+| 把本地 k=60 套到 Qdrant 路径 | 两路 k 来源不同 | 看 trace 的 `fusion` 字段 |
 | 把高排名当"支持结论" | 回到第 10 课三件事 | 排序 != 语义支持 |
 
 ## 能证明什么 / 不能证明什么
@@ -117,8 +141,8 @@ python3 examples/tutorials/lesson-05-rrf/main.py --rankings "A,X,Y,B" "C,U,V,B"
 | 档位 | 本课能给出的东西 | 依据 |
 | --- | --- | --- |
 | 本机验证 | 三个实验的排名变化、`--k`/`--drop-b` 生效 | `lesson-05-rrf/main.py` |
-| 源码事实 | RRF 在 Qdrant、源码未指定 k、本地另算、稀疏非 BM25 | `retrieval/` 源码 |
-| 未验证 | 真实 Qdrant RRF 数值、真实语义模型的检索质量 | 教学手算 + 本地路径，**未验证** |
+| 源码事实 | 本地 k=60 标准 RRF（源码为证）、两路 trace 标注不同、稀疏非 BM25 | `hybrid.py`、`service.py` 源码 |
+| 未验证 | Qdrant 服务端 RRF 的具体数值、真实语义模型的检索质量 | 教学手算 + 本地路径，**未验证** |
 
 ## 本篇产物 → 被谁用
 
@@ -132,9 +156,10 @@ write('hybrid_results', {
   'default_top': 'B',
   'drop_b_top': 'A_or_C',
   'k_effect': 'flattens rank differences',
-  'rrf_owner': 'Qdrant server',
-  'project_k': None,
-  'local_path': 'hybrid.py (not RRF)'
+  'two_paths': ['qdrant: rank_with_trace/trace.fusion=rrf',
+                'local: hybrid_search/trace.fusion=local_lexical_rrf_v1'],
+  'local_rrf_k': 60,
+  'qdrant_k': 'version-dependent (project does not set)'
 })
 print('已写入 state/hybrid_results.json')
 "
