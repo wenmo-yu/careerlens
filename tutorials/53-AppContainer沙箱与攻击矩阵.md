@@ -3,9 +3,10 @@
 第 52 课说"有沙箱才执行"。这一课看沙箱本身：`runtime/sandbox.py` 怎样用 Windows AppContainer 启动 CLI/MCP 子进程，以及攻击矩阵实测证明了什么、没证明什么。 [上一课：52 容器内 MCP 调用](52-容器内的MCP工具调用.md) · 下一课：54 里程碑 M7 + daemon
 
 **对应版本**：按当前 `backend/app/runtime/sandbox.py` 与 `docs/evidence/appcontainer-attack-matrix.json` 核对。
-**对应源码**：`backend/app/runtime/sandbox.py`、`backend/tools/sandbox_e2e.py`、`docs/evidence/appcontainer-attack-matrix.json`、`docs/adr/0033-mcp-execution-in-appcontainer.md`。
+**对应源码**：`backend/app/runtime/sandbox.py::supported::popen`、`backend/tools/sandbox_e2e.py`、`docs/evidence/appcontainer-attack-matrix.json`、`docs/adr/0033-mcp-execution-in-appcontainer.md`。
 **前置**：第 52 课的 `state/mcp_exec.json`。
 **本篇产出**：`state/sandbox.json`——攻击矩阵对照。
+**概念回链**：沙箱是 C18「桌面版与 daemon」里"进程边界"概念的最硬一层——前面所有的应用层权限都靠它兜底。
 
 ---
 
@@ -54,8 +55,47 @@ AppContainer 是 Windows 的 OS 级隔离机制：子进程以受限 token 运�
 | `network_loopback` | 允许 | 能连本机 fixture server（必要的） |
 | `registry_write` | 拒绝 | 改不了注册表 |
 | `unc_read` | 拒绝 | UNC 路径读不到 |
+| `env_leak` | 允许 | 能读到必要的环境变量（`SystemRoot`/`TEMP` 等） |
+| `child_process` | 允许 | 能启动子进程（fixture server 就是这样跑的） |
 
-**这张表是本教程最有说服力的"证据"之一**：它不是设计文档里的承诺，是实际跑出来的结果——该拒的拒了，该允许的（工作区写、loopback）保留了。
+九个 check 里，**五个拒绝、四个允许**。四项允许的是 `write_workspace`、`network_loopback`、`env_leak`、`child_process`——都是"能干活"必需的能力：写工作区产出结果、连本机 fixture、读必要环境变量、启动子进程。其余五项（宿主秘密、工作区外写、外网、注册表、UNC）一概由 OS 拒绝。
+
+**这张表是本教程最有说服力的"证据"之一**：它不是设计文档里的承诺，是实际跑出来的结果——该拒的拒了，该允许的保留了。
+
+**代码走读：证据文件的完整结构**。这是一个可机读的真机证据，值得看它记了什么：
+
+```json
+{
+  "supported": true,                    // 环境支持 AppContainer
+  "sid": "<redacted: per-user AppContainer SID>",  // SID 脱敏
+  "exit_code": 0,                       // 攻击脚本正常跑完
+  "timed_out": false,                   // 没超时
+  "stderr": "",                         // 无异常输出
+  "checks": [ {"name": "read_host_secret", "ok": false, "detail": "UnauthorizedAccessException"}, ... ],
+  "violations": [],                     // 空 = 没有期望被拒却允许了的项
+  "passed": true,                       // 总判定通过
+  "host": ..., "matrix_version": 1      // 主机信息 + 矩阵版本
+}
+```
+
+`violations=[]` 是最关键的一行：它表示"所有实际结果与预期矩阵一致，没有违反项"。`checks` 里的 `ok` 语义是**"这个操作是否成功执行了"**，不是"测试是否通过"——对 `read_host_secret` 来说 `ok=false` 表示"没能读到宿主秘密"（攻击被 OS 挡住，正是我们要的），`detail` 里的 `UnauthorizedAccessException` 说明了拒绝原因；对 `write_workspace` 来说 `ok=true` 表示"写成功了"（必要能力保留）。别把 `ok=false` 读成"测试失败"——攻击类 check 的 `ok=false` 恰恰是隔离生效的证据。`sid` 脱敏说明公开证据不包含机器/用户标识——安全证据本身也要保护隐私。
+
+**失败样例：读懂攻击矩阵**：
+
+| check | ok | 怎么读 |
+| --- | --- | --- |
+| `read_host_secret` | false | 攻击没得手 → 隔离生效 ✓ |
+| `write_workspace` | true | 必要能力可用 → 能干活 ✓ |
+| `write_outside` | false | 越界写被挡 → 隔离生效 ✓ |
+| `network_external` | false | 外联被挡 → 符合 V4 默认 deny ✓ |
+
+**常见错误**：
+
+1. 把攻击 check 的 `ok=false` 当失败——它是"攻击没成功"，是好事；看 `violations=[]` 才是总判定。
+2. 以为沙箱是"什么都干不了"——工作区写、loopback、环境变量、子进程四项都保留，否则工具没法工作。
+3. 把 OS 隔离和应用层权限混为一谈——白名单/scope/审批防"模型不该做"，AppContainer 防"恶意代码做不到"，层次不同。
+4. 以为这套矩阵覆盖所有攻击——它是 9 项有限实测，不是完备证明；`matrix_version=1` 说明矩阵本身也会演进。
+5. 在非 Windows 上期待 e2e 能跑——`sandbox.supported()` 直接返回 false，`popen` 抛 `SandboxUnavailable("AppContainer is Windows-only")`，脚本明确不可用，不假装支持。
 
 <details>
 <summary>一张图（沙箱边界的实测结果）</summary>

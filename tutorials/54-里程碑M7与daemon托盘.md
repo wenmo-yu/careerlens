@@ -3,9 +3,10 @@
 第八编最后一课先看进程边界：Tauri Host 管窗口、daemon 管进程监督、Agent CLI 每会话独立——关掉窗口为什么不中断 Run。然后验收 M7。 [上一课：53 AppContainer 沙箱](53-AppContainer沙箱与攻击矩阵.md) · 下一课：55 做一个别人能复跑的练习（第九编开始）
 
 **对应版本**：按当前 `backend/app/runtime/daemon/` 与 `contracts/daemon-control-v1.json` 核对。
-**对应源码**：`backend/app/runtime/daemon/`、`contracts/daemon-control-v1.json`、`desktop/src-tauri/`。
+**对应源码**：`backend/app/runtime/daemon/__main__::control_ipc::supervisor::contract`、`contracts/daemon-control-v1.json`、`desktop/src-tauri/`。
 **前置**：第 53 课的 `state/sandbox.json`。
 **本篇产出**：`state/daemon.json` + 勾选 M7。
+**概念回链**：进程边界是 C18「桌面版与 daemon」的核心概念——那课讲"为什么要分进程"，这课看 M7 怎样验收这个边界。
 
 ---
 
@@ -47,6 +48,25 @@ V4 的进程边界按状态权威划分：
 
 `daemon/` 下的模块分工：`__main__.py`（入口）、`control_ipc.py`（控制通道）、`lifecycle.py`（进程生命周期）、`supervisor.py`（监督）、`contract.py`（协议）。
 
+**代码走读：控制协议的安全设计**。契约不只列命令，还规定了传输与鉴权，这些细节最能说明"daemon 不是随便能控制的"：
+
+| 契约字段 | 值 | 意味着什么 |
+| --- | --- | --- |
+| `transport.kind` | `windows_named_pipe` | 用 Windows 命名管道，不走 TCP 端口 |
+| `transport.name_pattern` | `\\.\pipe\careerlens-daemon-<instance>` | 每个实例一个管道名 |
+| `transport.framing` | 每行一条 UTF-8 JSON 请求/响应 | 行协议，简单可预测 |
+| `transport.max_message_bytes` | `65536` | 单条消息上限，防超大消息 |
+| `transport.acl.sddl` | `D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;<current_user_sid>)` | **只给 SYSTEM、Administrators、当前用户** |
+| `transport.acl.rule` | 不得给 Everyone / ANONYMOUS | 明确禁止泛授权 |
+| `transport.acl.verification` | 客户端不带令牌，身份由管道 DACL + 进程所有者决定 | 鉴权在 OS 层，不靠应用层 token |
+
+**握手是强制的**：`handshake.rule` 写明"任何客户端必须先发 `hello`，再发其它命令；未握手的连接只能收到 `not_ready`"。`hello` 请求带 `protocol`（整数，必须是 1）、`client`（1–64 字符）、`client_version`；响应返回 `ok/protocol/daemon_version/pid/instance_id/started_at/roles`（roles 是 `api/worker/scheduler` 三种）。协议版本不匹配返回 `protocol_mismatch` + `supported: [1]`。
+
+这套设计的两个关键点：
+
+1. **鉴权靠 OS 管道 ACL，不靠应用 token**——和 capability（Agent 内部工牌）是不同层次的安全机制。daemon 控制通道是本机进程间通信，用 OS 的进程身份就够了。
+2. **M1/M2 的位置参数写法仅作兼容读取**——契约明确"新客户端禁止使用"，说明协议演进时保留了旧格式读取但引导迁移。这是协议版本化的实践。
+
 **为什么有独立 daemon**：Tauri Host（前端壳）会随窗口关闭而退出，但 Run 不能因此中断。daemon 是用户级常驻进程，窗口关了它还在，继续监督 CLI 与 worker。重开窗口，`status` 能查到进行中的 Run。
 
 ## 第 3 块：关窗不中断 Run 的完整链路
@@ -64,6 +84,34 @@ V4 的进程边界按状态权威划分：
 | 关窗时 Run 在跑 | 继续，daemon 监督 |
 | 重启 daemon | Run 状态从业务库恢复 |
 | daemon 停了 | 新 turn 被拒（心跳不健康） |
+
+**M7 逐项验收标准**（勾 M7 前逐条对照）：
+
+| 验收项 | 可判定标准 | 依据 |
+| --- | --- | --- |
+| 进程边界 | daemon 不生成回答、CLI 不直连库 | 源码职责划分 |
+| 控制协议 | 五条命令、先 hello 后其它 | `daemon-control-v1.json` |
+| 通道鉴权 | 管道 ACL 只给 SYSTEM/Admin/当前用户 | `transport.acl.sddl` |
+| 关窗不中断 | 窗口退出后 daemon 继续监督 Run | 进程结构 |
+| 优雅降级 | daemon 停时新 turn 被拒非挂起 | 心跳门禁（第 48 课） |
+| 诚实标注 | OS 睡眠唤醒、安装升级标为未验证 | 教程边界声明 |
+
+**失败样例：四个 daemon 边界**：
+
+| 输入 | 预期 | 依据 |
+| --- | --- | --- |
+| 未发 hello 直接发 status | `not_ready` | `handshake.rule` |
+| 客户端协议版本=2 | `protocol_mismatch`，supported=[1] | 握手校验 |
+| 非当前用户连管道 | 连接被拒 | 管道 DACL |
+| 消息超过 65536 字节 | 被拒/截断 | `max_message_bytes` |
+
+**常见错误**：
+
+1. 以为 daemon 会生成回答——它只监督进程；回答由 CLI 经网关调模型产生。
+2. 以为 CLI 直连业务库——它经 FastAPI 网关，事实由服务端事务写入（第 42 课）。
+3. 把 capability 和管道 ACL 混了——前者是 Agent 内部工牌，后者是本机进程间鉴权，层次不同。
+4. 跳过 hello 直接发命令——握手强制，未握手只收到 `not_ready`。
+5. 把"有 daemon 代码"说成"真机自启/托盘已验收"——项目按决定不做真实 OS 睡眠唤醒验收，安装升级也未发布。
 
 ## 第 4 块：开机自启与托盘
 
@@ -126,4 +174,4 @@ M0–M7 完成。你的系统功能完整、可靠、受控。第九编是最后
 
 ## 下一步
 
-第 55 课「做一个别人能复跑的练习」（B8 交付，届时链接补上）会讲怎样把你的项目整理成别人照着说明就能跑通的练习包——包括固定输入、预期输出、失败对照。
+第 55 课 [做一个别人能复跑的练习](55-做一个别人能复跑的练习.md) 会讲怎样把你的项目整理成别人照着说明就能跑通的练习包——包括固定输入、预期输出、失败对照。从这一课起进入最后一编「作品与结课」：前面造的东西，现在要能被别人复跑、被你讲清。

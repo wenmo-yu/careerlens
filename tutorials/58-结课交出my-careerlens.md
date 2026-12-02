@@ -3,9 +3,10 @@
 最后一课。你从空目录开始，经过九编 58 课，搭出了一个能追溯、能检索、能分析、能对话、可靠、受控的完整系统。这一课把所有产出汇总成一份可交付的作品，并给出诚实的能力边界。 [上一课：57 面试题库互链](57-面试题库互链.md)
 
 **对应版本**：按全书 state 产出核对。
-**对应源码**：全书涉及的源码锚点。
-**前置**：M0–M8 全部产出。
+**对应源码**：全书涉及的源码锚点、`examples/tutorials/course/state.py`。
+**前置**：M0–M7 全部产出（M8 在本课勾选）。
 **本篇产出**：把 `state/checks.json` 的 M8 标为 done + 一份结课清单。
+**概念回链**：结课是 C00「概念篇导读」承诺的兑现——那时你说"先打地基"，现在地基、主线、作品都在手里了。
 
 ---
 
@@ -18,7 +19,7 @@ from course.state import read
 c = read('checks')
 for k,v in c.items():
     print(('[x]' if v['done'] else '[ ]'), k, v['chapter'])
-assert all(v['done'] for v in c.values() if k != 'M8'), '先完成 M0–M7'
+assert all(v['done'] for key, v in c.items() if key != 'M8'), '先完成 M0–M7'
 "
 ```
 
@@ -33,6 +34,39 @@ assert all(v['done'] for v in c.values() if k != 'M8'), '先完成 M0–M7'
 | M6 产品 | 接进工作台的完整分析 |
 | M7 受控 | MCP 准入 + 沙箱证据 |
 | M8 作品 | 可复跑练习 + 讲解稿 + 题库互链（本课） |
+
+**代码走读：state 链的完整性自查**。九个里程碑不是九个孤立文件，而是一条链——`state.py` 的 `read()` 在缺上一课产出时会明确告诉你"先跑哪一课"。结课前用这段代码自查：
+
+```python
+import sys; sys.path.insert(0, 'examples/tutorials')
+from course.state import read, exists
+# 关键中间产物是否齐全
+chain = ['overview','request_map','claim_check','evidence','evidence_dedup',
+         'ranking','citation_check','wiki','profile','match','plan',
+         'graph','answer_gates','idempotency','approval','settlement',
+         'capability','workbench','connector','mcp_exec','sandbox','daemon',
+         'portable_exercise','pitch','qa_map']
+missing = [k for k in chain if not exists(k)]
+print('链路完整' if not missing else f'缺失: {missing}')
+```
+
+如果你能列出每一份产出"是哪一课写的、被哪一课读"，说明你真的走完了链，而不是跳着跑了几课。`course/README.md` 的状态契约表列了全部 key 的生产者/消费者，用它对照。
+
+**失败样例：三种"假结课"**：
+
+| 情形 | 为什么不算真完成 | 怎么补 |
+| --- | --- | --- |
+| checks 全 done 但 state 中间产物缺失 | 里程碑是勾的，链可能断了 | 跑上面的 chain 自查 |
+| 讲解稿背得很顺但答不出源码锚点 | 会讲不会核对 | 用第 57 课映射表回源码 |
+| 练习包自己跑通但没写负例 | 可能"假绿" | 按第 55 课补一个负例 |
+
+**常见错误**：
+
+1. 把"勾完 M8"当终点——它是新起点：找真人试学、记录卡点，才是教程体系方案里说的"真正能学"。
+2. 把机器验证说成真人验收——全链在本机合成数据跑通，不等于真人独立试学通过；台账里那项仍未关闭。
+3. 结课作品只留 state 不留讲解与练习——三件套（演示+讲解+教学）缺一就不完整。
+4. 断言 checks 时用了错误的循环变量（本课原代码就有个 `k` 残留 bug，已修）——自查脚本也要注意遍历变量。
+5. 以为"没有下一课"就结束了——回去把讲解讲给一个人听，他卡住的地方就是下一轮要改的。
 
 ## 第 2 块：做一次最终演示
 
