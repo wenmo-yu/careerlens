@@ -3,9 +3,10 @@
 第 51 课的准入通过后，这一课看真正的执行：工具怎样在 AppContainer 内用 stdio JSON-RPC 调用、结果怎样限制为 text-only、失败怎样变成可判定的错误码。 [上一课：51 MCP 连接器准入](51-MCP连接器准入.md) · 下一课：53 AppContainer 沙箱
 
 **对应版本**：按当前 `backend/app/runtime/agent/mcp_client.py` 与 `mcp_execution.py` 核对。
-**对应源码**：`backend/app/runtime/agent/mcp_client.py`、`mcp_execution.py`、`backend/tools/mcp_sandbox_e2e.py`、`docs/evidence/mcp-sandbox-e2e.json`。
+**对应源码**：`backend/app/runtime/agent/mcp_execution.py::execute`、`backend/app/runtime/agent/mcp_client.py`、`backend/tools/mcp_sandbox_e2e.py`、`docs/evidence/mcp-sandbox-e2e.json`。
 **前置**：第 51 课的 `state/connector.json`。
 **本篇产出**：`state/mcp_exec.json`——调用与错误码对照。
+**概念回链**：容器执行是 C09「MCP 与 ACP」+ C18「桌面版与 daemon」两课概念的交汇——协议在这里落地成一次真实的沙箱内调用。
 
 ---
 
@@ -42,22 +43,63 @@ print('接上第 51 课：admit 纯判定 =', c['admit_is_pure'])
 2. 查 connector（按调用方 user_id 隔离）；
 3. 调 `admit()` 判定——未准入返回具体拒绝码；
 4. 准入后，检查沙箱可用性；
-5. 有沙箱则经 `mcp_client` 执行；无沙箱则明确返回 `execution_unavailable`——**不伪造结果**。
+5. 有沙箱则经 `mcp_client` 执行；无沙箱则明确返回 `sandbox_unavailable`——**不伪造结果**（若 connector 没配 launch_command 则是 `execution_unavailable`，两个码含义不同，见第 3 块）。
 
 这套设计的关键：准入判定是真实的（第 51 课），执行边界是明确的（有沙箱才执行）。
 
 ## 第 3 块：可判定的错误码
 
-执行层把失败分成明确的码：
+执行层把失败分成明确的码。按当前 `mcp_execution.py::execute` 逐一核对：
 
-| 错误 | 含义 | 触发 |
+| 错误码 | 含义 | 触发（源码条件） |
 | --- | --- | --- |
-| `tool_timeout` | 调用超时 | server 不响应 |
-| `tool_protocol_error` | 协议错误 | JSON-RPC 格式不对 |
-| `tool_failed` | 工具执行失败 | `isError=true` 或异常 |
-| `execution_unavailable` | 无沙箱 | 环境不支持 |
+| `connector_not_found` | 没有这个 connector | 按 user_id + namespace 查不到 |
+| `config_digest_mismatch` 等 | 准入被拒 | `admit()` 返回的拒绝码（第 51 课五个） |
+| `tool_not_allowed` | 工具不在白名单 | `_tool_name` 不在 allowed_tools |
+| `execution_unavailable` | 没有可执行的启动配置 | `launch_command` 为空 |
+| `sandbox_unavailable` | 沙箱不可用 | `not sandbox.supported()` 或 SandboxUnavailable |
+| `tool_timeout` | 调用超时 | `McpTimeout`，超过 `agent_mcp_timeout_seconds` |
+| `tool_protocol_error` | 协议错误 | `McpProtocolError`（JSON-RPC 格式/版本问题） |
+| `tool_failed` | OS 级失败 | `OSError`（如子进程启动失败） |
+| `tool_error` | 工具自己报的错 | 结果里 `is_error=true` |
+| `ok` | 成功 | 正常返回 text 结果 |
 
-**为什么要细分**：模型客户端遇到不同错误要有不同处理——超时可能重试，协议错误说明版本不兼容，工具失败要读错误消息。笼统的"调用失败"让诊断无从下手。
+**为什么要细分**：每个码对应不同的处理——超时可能重试，协议错误说明版本不兼容，`tool_error` 要读工具给的错误消息，`sandbox_unavailable` 是环境问题而不是工具问题。笼统的"调用失败"让诊断无从下手。
+
+**注意两个容易记混的码**（这也是旧教程讲错的地方）：
+
+- `execution_unavailable` 不是"无沙箱"，而是"connector 没有审核过的 launch_command"——注册了但没配启动命令，准入能过但执行不了。
+- `sandbox_unavailable` 才是环境不支持（非 Windows 或 AppContainer 不可用）。工具主动返回错误是 `tool_error`，OS 级异常才是 `tool_failed`——两者来源不同。
+
+**代码走读：`execute()` 的判定链**。这个函数把准入与执行串起来，错误码就是它每一步的返回：
+
+```python
+async def execute(session, *, user_id, qualified_name, arguments, config_digest_supplied, caller_scopes):
+    namespace = qualified_name.split(".", 1)[0]
+    record = await session.scalar(select(AgentMcpConnector).where(
+        AgentMcpConnector.user_id == user_id,
+        AgentMcpConnector.namespace == namespace))
+    if record is None: return McpDecision(..., "connector_not_found", ...)
+    allowed, reason = admission.admit(record, qualified_name=qualified_name, ...)  # 纯判定
+    if not allowed: return McpDecision(..., reason, ...)                            # 透传拒绝码
+    tool = _tool_name(qualified_name)
+    if tool not in record.allowed_tools: return McpDecision(..., "tool_not_allowed", ...)
+    if not record.launch_command: return McpDecision(..., "execution_unavailable", ...)
+    if not sandbox.supported(): return McpDecision(..., "sandbox_unavailable", ...)
+    try:
+        result = await _call(command=list(record.launch_command), cwd=record.launch_cwd,
+                             tool=tool, arguments=arguments or {}, timeout=timeout)
+    except sandbox.SandboxUnavailable as exc: return McpDecision(..., "sandbox_unavailable", ...)
+    except mcp_client.McpTimeout: return McpDecision(..., "tool_timeout", ...)
+    except mcp_client.McpProtocolError as exc: return McpDecision(..., "tool_protocol_error", ...)
+    except OSError as exc: return McpDecision(..., "tool_failed", ...)
+    if result.get("is_error"): return McpDecision(..., "tool_error", ..., result)
+    return McpDecision(..., "ok", "", result)
+```
+
+注意 `caller_scopes` 的注释：**"Callers scopes come from the trusted invocation context, never the model"**——scope 来自可信上下文，不是模型给的。这和第 28 课"身份不来自模型"一脉相承。
+
+`McpDecision` 的第一个布尔字段是 `truncated`（结果是否被截断），第二个是 `ok`，然后是 code/message/payload——五个字段把"成没成、为什么不、结果是什么、有没有截断"一次说清。
 
 一致性服务器（第 32 课）测过客户端对 429/5xx/慢响应的处理，这套错误码是那套处理在 MCP 场景的延伸。
 
@@ -67,8 +109,9 @@ print('接上第 51 课：admit 纯判定 =', c['admit_is_pure'])
 | --- | --- |
 | 外部 server 卡住不回 | tool_timeout |
 | 返回格式错误的 JSON-RPC | tool_protocol_error |
-| 工具主动返回错误 | tool_failed |
-| 不在 Windows/无 AppContainer | execution_unavailable |
+| 工具主动返回错误（isError） | tool_error |
+| 不在 Windows/无 AppContainer | sandbox_unavailable |
+| connector 没配 launch_command | execution_unavailable |
 
 <details>
 <summary>一张图（MCP 工具调用链）</summary>
@@ -81,13 +124,13 @@ flowchart TB
     T["namespace.tool"] --> AD["admit 判定"]
     AD -->|deny| DENY["拒绝码"]
     AD -->|allow| SB{"沙箱可用？"}
-    SB -->|否| EU["execution_unavailable"]
+    SB -->|否| EU["sandbox_unavailable"]
     SB -->|是| EX["AppContainer 内 stdio JSON-RPC"]
     EX --> TX["text-only 结果"]
     EX --> ERR["分类错误码"]
 ```
 
-**文字版**：准入→沙箱检查→（有沙箱）stdio 调用→text-only 结果或分类错误；无沙箱明确不可用，不伪造。
+**文字版**：准入→沙箱检查→（有沙箱）stdio 调用→text-only 结果或分类错误；无沙箱明确返回 `sandbox_unavailable`，不伪造。
 
 </details>
 
@@ -109,8 +152,26 @@ flowchart TB
 
 | 工具 | 结果 |
 | --- | --- |
-| fixture.echo | 返回 text 结果 |
-| fixture.boom | tool_failed，带错误消息 |
+| fixture.echo | `ok`，返回 text 结果 |
+| fixture.boom | `tool_error`，工具主动报错 |
+
+**失败样例：e2e 证据里的三种结果**（`docs/evidence/mcp-sandbox-e2e.json` 实测）：
+
+| 调用 | 证据里的 code | 为什么 |
+| --- | --- | --- |
+| `fixture.echo` | `ok` | text 结果正常返回，`is_error=false`、`truncated=false` |
+| `fixture.boom` | `tool_error` | 工具自己报 `is_error=true` |
+| 用旧 fingerprint 调 | `config_digest_mismatch` | 准入层就拒了，根本没进沙箱 |
+
+这三个例子覆盖了"成功 / 执行层失败 / 准入层拒绝"三类路径。注意第三个——它在 `admit()` 就被拦下（第 51 课），没走到沙箱，所以错误码是准入码而不是执行码。
+
+**常见错误**：
+
+1. 把 `execution_unavailable` 当成"没沙箱"——它是"没配 launch_command"；没沙箱是 `sandbox_unavailable`。
+2. 把 `tool_error` 和 `tool_failed` 混了——前者是工具主动报 `is_error`，后者是 OS 级 OSError，触发源不同。
+3. 以为准入拒绝也会启动子进程——`admit()` 纯判定、零 I/O，拒绝时直接返回拒绝码，不碰沙箱。
+4. 把 caller_scopes 从模型参数里取——源码注释明确"never the model"，scope 来自可信调用上下文。
+5. 以为 text-only 意味着"内容绝对安全"——它只保证不把图片/二进制塞进上下文，文本里的提示注入仍要警惕。
 
 ## 第 6 块：诚实边界
 
@@ -135,7 +196,7 @@ from course.state import write
 write('mcp_exec', {
   'protocol': 'stdio JSON-RPC',
   'boundary': 'text-only',
-  'error_codes': ['tool_timeout','tool_protocol_error','tool_failed','execution_unavailable'],
+  'error_codes': ['tool_timeout','tool_protocol_error','tool_error','tool_failed','sandbox_unavailable','execution_unavailable'],
   'e2e_evidence': 'docs/evidence/mcp-sandbox-e2e.json'
 })
 print('已写入 state/mcp_exec.json')
