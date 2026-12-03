@@ -1,4 +1,5 @@
 import { readRunEvents } from "./run-events";
+import { demoCaseActive, demoResponse, demoStreamEvents } from "./demo-case";
 import {
   desktopAvailable, desktopServer, desktopSessionToken, LOCAL_DESKTOP_API, normalizeDesktopServer,
   selectDesktopServer,
@@ -459,6 +460,7 @@ export async function streamRun(
   userId: string, id: string, after: number,
   signal: AbortSignal, onEvent: (event: RunEvent) => void,
 ) {
+  if (typeof window !== "undefined" && demoStreamEvents(runPath(userId, id, "/stream"), onEvent)) return;
   const response = await scopedFetch(runPath(userId, id, "/stream"), {
     headers: {
       Accept: "text/event-stream", "Last-Event-ID": String(after),
@@ -491,6 +493,18 @@ export function clearAccessToken() {
 }
 
 async function scopedFetch(path: string, init: RequestInit = {}) {
+  if (typeof window !== "undefined" && demoCaseActive()) {
+    const mocked = demoResponse(path, init);
+    if (mocked === undefined) {
+      throw new ApiError(409, "此操作在林澈案例中暂不可用。请返回自己的工作区后再试。", true);
+    }
+    return typeof mocked === "string"
+      ? new Response(mocked, {
+        headers: { "Content-Type": path.endsWith("/download?format=doc")
+          ? "application/msword;charset=utf-8" : "text/plain;charset=utf-8" },
+      })
+      : Response.json(mocked);
+  }
   const scope = requestScope.signal;
   const server = desktopServer();
   const base = server ?? API_URL;
@@ -527,6 +541,10 @@ async function responseError(response: Response) {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (typeof window !== "undefined") {
+    const mocked = demoResponse(path, init);
+    if (mocked !== undefined) return mocked as T;
+  }
   const response = await scopedFetch(path, {
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
@@ -536,6 +554,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function upload<T>(path: string, form: FormData, headers?: Record<string, string>): Promise<T> {
+  if (typeof window !== "undefined") {
+    const mocked = demoResponse(path, { method: "POST", body: form });
+    if (mocked !== undefined) return mocked as T;
+  }
   const response = await scopedFetch(path, {
     method: "POST",
     headers,
@@ -546,6 +568,10 @@ async function upload<T>(path: string, form: FormData, headers?: Record<string, 
 }
 
 async function requestText(path: string): Promise<string> {
+  if (typeof window !== "undefined") {
+    const mocked = demoResponse(path);
+    if (mocked !== undefined) return typeof mocked === "string" ? mocked : JSON.stringify(mocked);
+  }
   const response = await scopedFetch(path);
   if (!response.ok) throw await responseError(response);
   return response.text();
@@ -1224,7 +1250,7 @@ export function saveCareerDocument(
     }),
   });
 }
-export async function downloadCareerDocument(userId: string, id: string, format: "docx" | "md") {
+export async function downloadCareerDocument(userId: string, id: string, format: "docx" | "doc" | "md") {
   const response = await scopedFetch(`${careerPath(userId)}/documents/${encodeURIComponent(id)}/download?format=${format}`);
   if (!response.ok) throw await responseError(response);
   return response.blob();
