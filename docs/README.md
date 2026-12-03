@@ -1,6 +1,6 @@
 # CareerLens 技术文档
 
-Web 工作台与 Windows 客户端共享业务 API。可以先用合成资料验证一条完整链路，从导入、画像、岗位判断走到报告与可编辑简历。 [启动 Web](api-and-configuration.md#本地启动) · [Windows 安装与源码](../desktop/README.md) · [界面展示](showcase.md)
+Web 工作台与 Windows 客户端共享业务 API。想先熟悉界面，可以用「案例实操」查看林澈的画像、调整学习排期和导出报告。想验证实际导入、后台任务和 DOCX 生成，可以在普通工作区上传自己的测试材料。 [启动 Web](api-and-configuration.md#本地启动) · [Windows 安装与源码](../desktop/README.md) · [界面展示](showcase.md)
 
 ## 按任务查文档
 

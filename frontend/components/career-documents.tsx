@@ -10,6 +10,7 @@ import {
   type InterviewStory, type InterviewStoryDraft,
 } from "@/lib/api";
 import { EvidenceReference } from "@/components/score-breakdown";
+import { useDemoMode } from "@/lib/local-workspace";
 
 const SECTIONS: Record<DossierEntry["section"], string> = {
   education: "教育", project: "项目", work: "工作", internship: "实习", award: "获奖",
@@ -57,6 +58,7 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
   analysisId?: string;
   onDossierSaved: () => void;
 }) {
+  const wordFormat = useDemoMode() ? "doc" : "docx";
   const [dossier, setDossier] = useState<CareerDossier | null>(null);
   const [dirty, setDirty] = useState(false);
   const [versions, setVersions] = useState<CareerDocumentVersion[]>([]);
@@ -361,7 +363,7 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
             .filter((row) => row.document_id === version.document_id).map((row) => row.version));
           setEditing({ ...version, version: latestVersion });
         })}>编辑为新版本</button>
-        {(["md", ...(version.kind === "resume" ? ["docx"] : [])] as ("md" | "docx")[]).map((format) =>
+        {(["md", ...(version.kind === "resume" ? [wordFormat] : [])] as ("md" | "doc" | "docx")[]).map((format) =>
           <button className="secondary" key={format} disabled={busy} onClick={() => void act(async () => {
             const blob = await downloadCareerDocument(userId, version.id, format);
             const url = URL.createObjectURL(blob);
@@ -370,7 +372,7 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
             anchor.download = `CareerLens-${version.kind}-v${version.version}.${format}`;
             anchor.click();
             window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-          })}>下载 {format.toUpperCase()}</button>)}
+          })}>下载 {format === "doc" ? "Word（.doc）" : format.toUpperCase()}</button>)}
         <button className="secondary" disabled={busy} onClick={() => void act(async () => {
           await navigator.clipboard.writeText([version.content.title, ...version.content.sections
             .filter((item) => item.visible).flatMap((item) => [item.heading, ...item.lines])].filter(Boolean).join("\n"));

@@ -3,6 +3,7 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { ImportResult } from "@/components/import-result-card";
 import { BrowserCaptureDraft, parseBrowserCaptureDraft } from "@/lib/browser-capture";
+import { demoStory } from "@/lib/demo-story";
 import {
   ApiError,
   BackgroundRun,
@@ -79,16 +80,17 @@ type Notice = { kind: "ok" | "error"; text: string } | null;
  */
 export function useWorkspace(
   userId: string, canOperate: boolean, onDeleted: (message: string) => void,
+  demoCase = false,
 ) {
-  const [evidenceText, setEvidenceText] = useState("");
+  const [evidenceText, setEvidenceText] = useState(demoCase ? demoStory.statement : "");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [overview, setOverview] = useState<Awaited<ReturnType<typeof getProfileOverview>> | null>(null);
   const [evidenceList, setEvidenceList] = useState<EvidenceItem[]>([]);
-  const [jobTitle, setJobTitle] = useState("");
-  const [jdText, setJdText] = useState("");
-  const [weeklyHours, setWeeklyHours] = useState(8);
-  const [education, setEducation] = useState<JobSelfAssessment["education"]>("");
-  const [confirmedGaps, setConfirmedGaps] = useState("");
+  const [jobTitle, setJobTitle] = useState(demoCase ? demoStory.role : "");
+  const [jdText, setJdText] = useState(demoCase ? demoStory.jd : "");
+  const [weeklyHours, setWeeklyHours] = useState(demoCase ? 10 : 8);
+  const [education, setEducation] = useState<JobSelfAssessment["education"]>(demoCase ? "bachelor" : "");
+  const [confirmedGaps, setConfirmedGaps] = useState(demoCase ? "Kubernetes" : "");
   const [analysis, setAnalysis] = useState<JobAnalysis | null>(null);
   const [roleSuggestions, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -98,9 +100,9 @@ export function useWorkspace(
     items: JobHistoryEntry[]; q: string; offset: number; has_more: boolean;
   } | null>(null);
   const [jobComparison, setJobComparison] = useState<SavedJobComparison[]>([]);
-  const [savedJobTitle, setSavedJobTitle] = useState("");
+  const [savedJobTitle, setSavedJobTitle] = useState(demoCase ? demoStory.role : "");
   const [report, setReport] = useState<CareerReport | null>(null);
-  const [chatInput, setChatInput] = useState("");
+  const [chatInput, setChatInput] = useState(demoCase ? "为什么认为我适合 Agent 开发？" : "");
   const [chat, setChat] = useState<ChatResult | null>(null);
   const [knowledgeMode, setKnowledgeMode] = useState<KnowledgeMode>("rag");
   const [wikiSources, setWikiSources] = useState<{
@@ -109,10 +111,10 @@ export function useWorkspace(
     offset: number;
   } | null>(null);
   const [wikiSelection, setWikiSelection] = useState<string[]>([]);
-  const [wikiTitle, setWikiTitle] = useState("");
+  const [wikiTitle, setWikiTitle] = useState(demoCase ? "RAG 检索证据专题" : "");
   const [confirmWiki, setConfirmWiki] = useState(false);
   const [openedWiki, setOpenedWiki] = useState<{ userId: string; page: WikiPage } | null>(null);
-  const [memoryInput, setMemoryInput] = useState("");
+  const [memoryInput, setMemoryInput] = useState(demoCase ? "我确认可以用 Docker 完成服务部署，但尚未掌握 Kubernetes。" : "");
   const [proposal, setProposal] = useState<ProfileProposal | null>(null);
   const [evaluation, setEvaluation] = useState<EvaluationRun | null>(null);
   const [telemetry, setTelemetry] = useState<ObservabilitySummary | null>(null);
@@ -169,6 +171,37 @@ export function useWorkspace(
     const timer = window.setTimeout(() => setNotice(null), 4500);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  // 案例模式：预先载入一份自洽的分析、报告与对话，让每个页面一进去就有内容。
+  useEffect(() => {
+    if (!demoCase) return;
+    let active = true;
+    void Promise.all([
+      getJobAnalysis("demo-analysis-01"),
+      getCareerReport("demo-report-latest"),
+    ]).then(([savedAnalysis, savedReport]) => {
+      if (!active) return;
+      setJobTitle(savedAnalysis.title);
+      setJdText(savedAnalysis.jd_text);
+      setWeeklyHours(savedAnalysis.report.weekly_hours ?? 10);
+      setEducation(savedAnalysis.report.self_assessment?.education ?? "");
+      setConfirmedGaps(savedAnalysis.report.self_assessment?.confirmed_gaps.join("、") ?? "");
+      setAnalysis(savedAnalysis);
+      setReport(savedReport);
+    }, () => undefined);
+    void sendChat(userId, "为什么认为我适合 Agent 开发？", undefined, "demo-analysis-01", "rag")
+      .then((result) => { if (active) setChat(result); }, () => undefined);
+    void listJobAnalyses(userId).then((history) => {
+      if (active) setJobHistory({ ...history, q: "", offset: 0 });
+    }, () => undefined);
+    void recommendRoles(userId, 5).then((rows) => {
+      if (active) setRoleSuggestions(rows);
+    }, () => undefined);
+    void getLearningPlan("demo-analysis-01", userId).then((plan) => {
+      if (active) setLearningProgress({ planId: "demo-analysis-01", userId, items: plan.items });
+    }, () => undefined);
+    return () => { active = false; };
+  }, [demoCase, userId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -367,6 +400,16 @@ export function useWorkspace(
         title: jobTitle.trim(), jd_text: jdText.trim(), weekly_hours: weeklyHours,
         self_assessment: selfAssessment,
       };
+      if (demoCase) {
+        const task = await createRun(userId, { operation: "job_analysis", input }, crypto.randomUUID());
+        const id = task.result?.job_analysis_id;
+        if (!id) throw new Error("案例排期未生成，请检查每周可投入的时间。");
+        restoreAnalysis(await getJobAnalysis(id));
+        setLatestRun(task);
+        setTasksVersion((version) => version + 1);
+        setNotice({ kind: "ok", text: "已按新的每周时间更新学习排期，岗位证据和匹配分保持原样。" });
+        return;
+      }
       await submitTask(JSON.stringify([userId, "job", input]), (key) =>
         createRun(userId, { operation: "job_analysis", input }, key));
     });
@@ -621,10 +664,8 @@ export function useWorkspace(
     handleUpload(event, false);
   }
 
-  function handleUpload(event: ChangeEvent<HTMLInputElement>, media: boolean) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    void run(media ? "media" : "document", async () => {
+  function submitFile(file: File, media: boolean) {
+    return run(media ? "media" : "document", async () => {
       if (file.size > 200 * 1024 * 1024) throw new Error("文件超过上传上限。");
       const signal = workspaceRequestSignal();
       const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
@@ -633,6 +674,12 @@ export function useWorkspace(
       const identity = JSON.stringify([userId, media, file.name, file.type, digest.join("")]);
       await submitTask(identity, (key) => createUploadRun(userId, file, media, key));
     });
+  }
+
+  function handleUpload(event: ChangeEvent<HTMLInputElement>, media: boolean) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    void submitFile(file, media);
     event.target.value = "";
   }
 
@@ -703,6 +750,6 @@ export function useWorkspace(
 
 
   return {
-    userId, evidenceText, setEvidenceText, profile, setProfile, overview, setOverview, evidenceList, setEvidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, setAnalysis, roleSuggestions, setRoleSuggestions, courses, setCourses, savedJobs, setSavedJobs, savedJobTitle, setSavedJobTitle, report, setReport, chatInput, setChatInput, chat, setChat, knowledgeMode, setKnowledgeMode, wikiSources, setWikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, setOpenedWiki, memoryInput, setMemoryInput, proposal, setProposal, evaluation, setEvaluation, telemetry, setTelemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, setAuditEvents, busy, setBusy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, setLatestRun, importResult, setImportResult, tasksVersion, setTasksVersion, run, submitTask, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, savedFilter, setSavedFilter, handleEditSavedJob, handleDeleteSavedJob, jobHistory, loadJobHistory, handleRecommendRoles, planProgress, handleProgress, handleChat, loadWikiSources, handleWikiCompile, openWiki, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleUpload, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
+    userId, evidenceText, setEvidenceText, profile, setProfile, overview, setOverview, evidenceList, setEvidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, setAnalysis, roleSuggestions, setRoleSuggestions, courses, setCourses, savedJobs, setSavedJobs, savedJobTitle, setSavedJobTitle, report, setReport, chatInput, setChatInput, chat, setChat, knowledgeMode, setKnowledgeMode, wikiSources, setWikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, setOpenedWiki, memoryInput, setMemoryInput, proposal, setProposal, evaluation, setEvaluation, telemetry, setTelemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, setAuditEvents, busy, setBusy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, setLatestRun, importResult, setImportResult, tasksVersion, setTasksVersion, run, submitTask, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, savedFilter, setSavedFilter, handleEditSavedJob, handleDeleteSavedJob, jobHistory, loadJobHistory, handleRecommendRoles, planProgress, handleProgress, handleChat, loadWikiSources, handleWikiCompile, openWiki, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleUpload, submitFile, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
   };
 }

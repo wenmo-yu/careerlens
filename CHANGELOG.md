@@ -4,6 +4,12 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 职业工作台与界面
+
+- 网页与 Windows 源码版共用可收起侧栏。画像、岗位、档案、报告、问答、测评和后台任务各有分区，可从任务结果回到对应页面。
+- 林澈案例可修改每周学习时间、生成新报告版本、下载含中文排版的 Word 兼容文档（`.doc`）。退出时清理本窗口的练习数据并恢复原工作区。
+- 报告预览展开八章，自我探索经确认后会当页显示写入的兴趣维度和来源。工作台支持系统及应用内的减弱动效设置。
+
 ## 0.5.0 - 2026-12-02
 
 CareerLens 正式源码发行。Web 和 Windows 客户端源码都包含在本版本中。请在发行页选择 **Source code (zip)** 或 **Source code (tar.gz)**，也可以用 Git 切换到标签 `v0.5.0`。Windows x64 预览安装包采用独立的标签和下载入口。 [Windows 预览](https://github.com/wenmo-yu/careerlens/releases/tag/desktop-v0.4.1-rc.1)

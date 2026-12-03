@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 
 export default function ErrorBoundary({
   error,
@@ -19,7 +18,8 @@ export default function ErrorBoundary({
         </p>
         <div className="state-actions">
           <button type="button" onClick={reset}>重试</button>
-          <Link className="site-button site-button-outline" href="/">回到首页</Link>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Static desktop navigation has no RSC server. */}
+          <a className="site-button site-button-outline" href="/">回到首页</a>
         </div>
         {error.digest && <code className="state-code">错误编号 {error.digest}</code>}
       </div>

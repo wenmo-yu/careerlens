@@ -11,19 +11,22 @@ import { AssessmentInstrumentRunner } from "@/components/assessment-instrument-r
 import { AssessmentProfileTools } from "@/components/assessment-profile-tools";
 import { AssessmentQuickForm } from "@/components/assessment-quick-form";
 import { AssessmentResultView } from "@/components/assessment-result-view";
+import { AssessmentToProfile } from "@/components/assessment-to-profile";
 
-const INTRO = "先问真实选择，3 分钟可跳过；完整量表另存，不写入事实画像。";
+const INTRO = "先问真实选择，3 分钟可跳过；完整量表单独保存，不影响技能覆盖与岗位匹配分。";
 
 type AssessmentProps = {
   userId: string;
   onNotice: (text: string) => void;
+  caseMode?: boolean;
+  onProfileApplied?: () => void;
 };
 
 export function AssessmentCard(props: AssessmentProps) {
   return <AssessmentContent key={props.userId} {...props} />;
 }
 
-function AssessmentContent({ userId, onNotice }: AssessmentProps) {
+function AssessmentContent({ userId, onNotice, caseMode, onProfileApplied }: AssessmentProps) {
   const [instruments, setInstruments] = useState<AssessmentInstrumentSummary[]>([]);
   const [instrumentId, setInstrumentId] = useState("");
   const [instrument, setInstrument] = useState<AssessmentInstrument | null>(null);
@@ -81,7 +84,7 @@ function AssessmentContent({ userId, onNotice }: AssessmentProps) {
         <p>{INTRO}所有结果可跳过、重做、导出与删除；不改变技能覆盖与岗位匹配分。</p>
       </div>
 
-      <AssessmentQuickForm userId={userId} onNotice={onNotice} onSaved={refreshResults} />
+      {!caseMode && <AssessmentQuickForm userId={userId} onNotice={onNotice} onSaved={refreshResults} />}
 
       <div className="instrument-picker">
         <div className="instrument-tabs" role="group" aria-label="完整量表">
@@ -151,6 +154,7 @@ function AssessmentContent({ userId, onNotice }: AssessmentProps) {
       )}
 
       <AssessmentProfileTools userId={userId} onNotice={onNotice} />
+      <AssessmentToProfile userId={userId} results={results} onApplied={onProfileApplied} onNotice={onNotice} />
     </section>
   );
 }

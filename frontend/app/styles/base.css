@@ -91,7 +91,7 @@ button {
     box-shadow var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 
-button:hover:not(:disabled) { background: var(--brand-hover); border-color: var(--brand-hover); }
+button:hover:not(:disabled):not(.workspace-tab):not(.sidebar-toggle) { background: var(--brand-hover); border-color: var(--brand-hover); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { cursor: not-allowed; opacity: .45; }
 

@@ -60,18 +60,18 @@
   /* layout */
   --shell: 1200px;
   --gutter: 32px;
-  --rail: 248px;
+  --rail: 264px;
 
   /* type scale */
-  --t-2xs: 10px;
-  --t-xs: 11px;
-  --t-sm: 12px;
-  --t-base: 14px;
-  --t-md: 15px;
-  --t-lg: 17px;
-  --t-xl: 20px;
-  --t-2xl: 24px;
-  --t-3xl: 30px;
+  --t-2xs: 11px;
+  --t-xs: 12px;
+  --t-sm: 13px;
+  --t-base: 15px;
+  --t-md: 16px;
+  --t-lg: 18px;
+  --t-xl: 21px;
+  --t-2xl: 25px;
+  --t-3xl: 31px;
   --t-4xl: 38px;
   --t-5xl: 52px;
 

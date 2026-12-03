@@ -200,9 +200,9 @@
 }
 .landing-shot-image {
   width: 100%;
-  aspect-ratio: 1425 / 891;
+  aspect-ratio: 1128 / 419;
   background-image: url('/images/workspace-preview.jpg');
-  background-size: cover;
+  background-size: contain;
   background-position: top center;
   background-repeat: no-repeat;
 }

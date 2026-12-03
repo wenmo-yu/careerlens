@@ -19,7 +19,7 @@ try {
   const url = new URL(page.url());
   if (url.hostname !== "tauri.localhost") throw new Error("Expected the bundled frontend origin");
   await page.goto(new URL("/settings/", url).href);
-  await expect(page.getByRole("heading", { name: "桌面设置" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "设置", exact: true })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("combobox", { name: "模型来源" })).toHaveValue("demo", { timeout: 15_000 });
   await page.goto(new URL("/agent/", url).href);
   await expect(page.getByRole("button", { name: "新建会话" })).toBeEnabled({ timeout: 15_000 });
