@@ -169,7 +169,7 @@ function ApplicationPanel({ userId, busy, onNotice }: {
       <form className="input-panel tracking-form" onSubmit={add}>
         <label>公司<input value={company} maxLength={255} required disabled={busy}
           onChange={(e) => setCompany(e.target.value)} /></label>
-        <label>岗位名称<input value={roleTitle} maxLength={255} required disabled={busy}
+        <label>投递岗位<input value={roleTitle} maxLength={255} required disabled={busy}
           onChange={(e) => setRoleTitle(e.target.value)} /></label>
         <label>当前阶段<select value={stage} disabled={busy} onChange={(e) => setStage(e.target.value as ApplicationStage)}>
           {STAGES.map((s) => <option key={s}>{s}</option>)}

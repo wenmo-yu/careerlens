@@ -60,7 +60,8 @@ async def test_goal_crud_and_validation(client):
         f"/api/v1/career-goals/{goal_id}", params={"user_id": user_id},
     )
     assert deleted.status_code == 200
-    assert (await client.get("/api/v1/career-goals", params={"user_id": user_id})).json()["items"] == []
+    listed = await client.get("/api/v1/career-goals", params={"user_id": user_id})
+    assert listed.json()["items"] == []
 
 
 async def test_goal_links_only_own_saved_jobs(client):
@@ -152,8 +153,11 @@ async def test_tracking_records_exported_and_deleted(session_factory):
     async with session_factory() as session:
         session.add_all([
             CareerGoal(id="cg1", user_id=user_id, title="目标", status="active"),
-            JobApplication(id="ja1", user_id=user_id, company="清理测试", role_title="Agent",
-                           stage="待评估", history=[{"stage": "待评估", "at": "2026-12-07", "note": ""}]),
+            JobApplication(
+                id="ja1", user_id=user_id, company="清理测试", role_title="Agent",
+                stage="待评估",
+                history=[{"stage": "待评估", "at": "2026-12-07", "note": ""}],
+            ),
         ])
         await session.commit()
         principal = Principal(
@@ -174,6 +178,7 @@ async def test_tracking_records_exported_and_deleted(session_factory):
 async def test_atomic_update_rejects_stale_revision_across_sessions():
     """Two independent sessions cannot both win the same revision (CAS)."""
     import asyncio
+
     from fastapi import HTTPException
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
     from sqlalchemy.pool import StaticPool

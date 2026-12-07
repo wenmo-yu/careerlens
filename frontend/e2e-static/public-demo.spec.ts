@@ -83,6 +83,21 @@ test("changing weekly hours updates the case learning plan", async ({ page }) =>
   expect(bad).toEqual([]);
 });
 
+test("sample report can be downloaded from the case", async ({ page }) => {
+  const bad = watchBackend(page);
+  await page.goto(`${BASE}/workspace?demo=1#report`);
+  await expect(page.locator("#report")).toBeVisible();
+  const downloadBtn = page.getByRole("button", { name: "下载 Markdown" });
+  // The case ships a prebuilt report, so the button is enabled without a run.
+  await expect(downloadBtn).toBeEnabled();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    downloadBtn.click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.md$/);
+  expect(bad).toEqual([]);
+});
+
 test("reset returns to the case home and clears session data", async ({ page }) => {
   const bad = watchBackend(page);
   await openWorkspace(page);

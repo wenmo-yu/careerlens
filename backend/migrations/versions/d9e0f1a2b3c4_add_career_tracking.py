@@ -26,8 +26,12 @@ def upgrade() -> None:
         sa.Column("saved_job_ids", sa.JSON(), nullable=False),
         sa.Column("note", sa.Text(), nullable=False, server_default=""),
         sa.Column("revision", sa.Integer(), nullable=False, server_default="1"),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
         sa.UniqueConstraint("user_id", "title", name="uq_career_goal_user_title"),
     )
     op.create_index("ix_career_goals_user_id", "career_goals", ["user_id"])
@@ -49,9 +53,15 @@ def upgrade() -> None:
         sa.Column("note", sa.Text(), nullable=False, server_default=""),
         sa.Column("history", sa.JSON(), nullable=False),
         sa.Column("revision", sa.Integer(), nullable=False, server_default="1"),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.UniqueConstraint("user_id", "company", "role_title", name="uq_application_user_company_role"),
+        sa.Column(
+            "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.Column(
+            "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
+        ),
+        sa.UniqueConstraint(
+            "user_id", "company", "role_title", name="uq_application_user_company_role"
+        ),
     )
     op.create_index("ix_job_applications_user_id", "job_applications", ["user_id"])
     op.create_index("ix_application_user_stage", "job_applications", ["user_id", "stage"])
