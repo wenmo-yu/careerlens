@@ -1,0 +1,439 @@
+"""Long-term career goals and job application tracking.
+
+Both are user-owned process records. They never create capability facts: a goal
+only points at the user's own saved jobs, and an application only links existing
+owned records while keeping a lightweight stage history.
+"""
+
+import re
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_session
+from app.models.career_documents import CareerDocumentVersion
+from app.models.career_tracking import CareerGoal, JobApplication
+from app.models.job_analysis import JobAnalysis
+from app.models.learning import SavedJob
+from app.runtime.store import check_write_scope
+from app.security import authorize_user
+
+router = APIRouter()
+Session = Annotated[AsyncSession, Depends(get_session)]
+
+GOAL_STATUS = {"active", "archived"}
+STAGES = ("待评估", "准备投递", "已投递", "笔试/面试", "Offer", "已结束")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_MONTH = re.compile(r"^\d{4}-\d{2}$")
+
+
+def _valid_date(value: str) -> bool:
+    if not value:
+        return True
+    if not _DATE.fullmatch(value):
+        return False
+    try:
+        date.fromisoformat(value)
+        return True
+    except ValueError:
+        return False
+
+
+class GoalFields(BaseModel):
+    title: str = Field(min_length=1, max_length=255)
+    target_role: str = Field(default="", max_length=255)
+    target_date: str = Field(default="", max_length=7)
+    weekly_hours: int = Field(default=0, ge=0, le=80)
+    status: str = Field(default="active", max_length=20)
+    saved_job_ids: list[str] = Field(default_factory=list)
+    note: str = Field(default="", max_length=4000)
+
+    def normalized(self) -> dict:
+        if self.status not in GOAL_STATUS:
+            raise ValueError(f"status must be one of {sorted(GOAL_STATUS)}")
+        if self.target_date and not _MONTH.fullmatch(self.target_date):
+            raise ValueError("target_date must be YYYY-MM")
+        if self.target_date:
+            year, month = (int(part) for part in self.target_date.split("-"))
+            if not 1 <= month <= 12 or not 2000 <= year <= 2100:
+                raise ValueError("target_date must be a valid YYYY-MM")
+        if len(self.saved_job_ids) > 20:
+            raise ValueError("at most 20 saved jobs may be linked")
+        return {
+            "title": self.title, "target_role": self.target_role,
+            "target_date": self.target_date, "weekly_hours": self.weekly_hours,
+            "status": self.status, "saved_job_ids": list(self.saved_job_ids),
+            "note": self.note,
+        }
+
+
+class GoalCreate(GoalFields):
+    user_id: str = Field(min_length=1, max_length=128)
+
+
+class GoalUpdate(BaseModel):
+    user_id: str = Field(min_length=1, max_length=128)
+    fields: GoalFields
+    expected_revision: int = Field(ge=0)
+
+
+def _goal_out(row: CareerGoal) -> dict:
+    return {
+        "id": row.id, "title": row.title, "target_role": row.target_role,
+        "target_date": row.target_date, "weekly_hours": row.weekly_hours,
+        "status": row.status, "saved_job_ids": row.saved_job_ids, "note": row.note,
+        "revision": row.revision, "created_at": row.created_at.isoformat(),
+        "updated_at": row.updated_at.isoformat(),
+    }
+
+
+async def _check_saved_job_refs(session, user_id: str, ids: list[str]) -> None:
+    if not ids:
+        return
+    if len(ids) != len(set(ids)):
+        raise HTTPException(422, "Duplicate saved job reference")
+    found = set(await session.scalars(select(SavedJob.id).where(
+        SavedJob.user_id == user_id, SavedJob.id.in_(ids),
+    )))
+    if not set(ids) <= found:
+        raise HTTPException(422, "Goal may only link your own saved jobs")
+
+
+@router.post("/career-goals", response_model=dict)
+async def create_goal(
+    payload: GoalCreate, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    await authorize_user(
+        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
+    )
+    await check_write_scope(session, payload.user_id)
+    try:
+        fields = payload.normalized()
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    await _check_saved_job_refs(session, payload.user_id, fields["saved_job_ids"])
+    duplicate = await session.scalar(select(CareerGoal.id).where(
+        CareerGoal.user_id == payload.user_id, CareerGoal.title == payload.title,
+    ))
+    if duplicate:
+        raise HTTPException(409, "A goal with this title already exists")
+    row = CareerGoal(user_id=payload.user_id, **fields)
+    session.add(row)
+    await session.commit()
+    await session.refresh(row)
+    return _goal_out(row)
+
+
+@router.get("/career-goals", response_model=dict)
+async def list_goals(
+    user_id: str, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="read",
+    )
+    rows = await session.scalars(select(CareerGoal).where(
+        CareerGoal.user_id == user_id,
+    ).order_by(CareerGoal.created_at.desc(), CareerGoal.id.desc()))
+    return {"items": [_goal_out(row) for row in rows]}
+
+
+@router.put("/career-goals/{goal_id}", response_model=dict)
+async def update_goal(
+    goal_id: str, payload: GoalUpdate, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    await authorize_user(
+        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
+    )
+    await check_write_scope(session, payload.user_id)
+    row = await session.scalar(select(CareerGoal).where(
+        CareerGoal.id == goal_id, CareerGoal.user_id == payload.user_id,
+    ))
+    if row is None:
+        raise HTTPException(404, "Career goal not found")
+    if row.revision != payload.expected_revision:
+        raise HTTPException(409, "Career goal changed. Reload it before editing.")
+    try:
+        fields = payload.fields.normalized()
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    await _check_saved_job_refs(session, payload.user_id, fields["saved_job_ids"])
+    duplicate = await session.scalar(select(CareerGoal.id).where(
+        CareerGoal.user_id == payload.user_id, CareerGoal.title == fields["title"],
+        CareerGoal.id != goal_id,
+    ))
+    if duplicate:
+        raise HTTPException(409, "A goal with this title already exists")
+    for key, value in fields.items():
+        setattr(row, key, value)
+    row.revision += 1
+    await session.commit()
+    await session.refresh(row)
+    return _goal_out(row)
+
+
+@router.delete("/career-goals/{goal_id}", response_model=dict)
+async def delete_goal(
+    goal_id: str, user_id: str, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="write",
+    )
+    await check_write_scope(session, user_id)
+    row = await session.scalar(select(CareerGoal).where(
+        CareerGoal.id == goal_id, CareerGoal.user_id == user_id,
+    ))
+    if row is None:
+        raise HTTPException(404, "Career goal not found")
+    await session.delete(row)
+    await session.commit()
+    return {"deleted": True, "id": goal_id}
+
+
+class ApplicationFields(BaseModel):
+    company: str = Field(min_length=1, max_length=255)
+    role_title: str = Field(min_length=1, max_length=255)
+    stage: str = Field(default="待评估", max_length=30)
+    saved_job_id: str | None = Field(default=None, max_length=36)
+    analysis_id: str | None = Field(default=None, max_length=36)
+    resume_document_id: str | None = Field(default=None, max_length=36)
+    applied_at: str = Field(default="", max_length=10)
+    next_follow_up_at: str = Field(default="", max_length=10)
+    note: str = Field(default="", max_length=4000)
+
+    def normalized(self) -> dict:
+        if self.stage not in STAGES:
+            raise ValueError(f"stage must be one of {list(STAGES)}")
+        if not _valid_date(self.applied_at) or not _valid_date(self.next_follow_up_at):
+            raise ValueError("dates must be YYYY-MM-DD or empty")
+        return {
+            "company": self.company, "role_title": self.role_title, "stage": self.stage,
+            "saved_job_id": self.saved_job_id, "analysis_id": self.analysis_id,
+            "resume_document_id": self.resume_document_id, "applied_at": self.applied_at,
+            "next_follow_up_at": self.next_follow_up_at, "note": self.note,
+        }
+
+
+class ApplicationCreate(ApplicationFields):
+    user_id: str = Field(min_length=1, max_length=128)
+
+
+class ApplicationUpdate(BaseModel):
+    user_id: str = Field(min_length=1, max_length=128)
+    fields: ApplicationFields
+    expected_revision: int = Field(ge=0)
+
+
+class StageChange(BaseModel):
+    user_id: str = Field(min_length=1, max_length=128)
+    stage: str = Field(max_length=30)
+    note: str = Field(default="", max_length=1000)
+    expected_revision: int = Field(ge=0)
+
+
+def _application_out(row: JobApplication, *, deleted_links: set[str] | None = None) -> dict:
+    links = {
+        "saved_job": row.saved_job_id, "analysis": row.analysis_id,
+        "resume_document": row.resume_document_id,
+    }
+    out = {
+        "id": row.id, "company": row.company, "role_title": row.role_title,
+        "stage": row.stage, "applied_at": row.applied_at,
+        "next_follow_up_at": row.next_follow_up_at, "note": row.note,
+        "history": row.history, "revision": row.revision,
+        "links": links, "created_at": row.created_at.isoformat(),
+        "updated_at": row.updated_at.isoformat(),
+    }
+    for key in deleted_links or set():
+        out["links"][key] = "来源已删除"
+    return out
+
+
+async def _check_app_refs(session, user_id: str, fields: dict) -> set[str]:
+    """Validate owned references; return keys whose source is missing."""
+    checks = (
+        ("saved_job", SavedJob, fields.get("saved_job_id")),
+        ("analysis", JobAnalysis, fields.get("analysis_id")),
+        ("resume_document", CareerDocumentVersion, fields.get("resume_document_id")),
+    )
+    deleted = set()
+    for key, model, value in checks:
+        if not value:
+            continue
+        found = await session.scalar(select(model.id).where(
+            model.user_id == user_id, model.id == value,
+        ))
+        if found is None:
+            raise HTTPException(422, f"Application may only link your own {key}")
+    return deleted
+
+
+@router.post("/job-applications", response_model=dict)
+async def create_application(
+    payload: ApplicationCreate, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    await authorize_user(
+        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
+    )
+    await check_write_scope(session, payload.user_id)
+    try:
+        fields = payload.normalized()
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    await _check_app_refs(session, payload.user_id, fields)
+    duplicate = await session.scalar(select(JobApplication.id).where(
+        JobApplication.user_id == payload.user_id, JobApplication.company == payload.company,
+        JobApplication.role_title == payload.role_title,
+    ))
+    if duplicate:
+        raise HTTPException(409, "This application already exists")
+    history = [{"stage": fields["stage"], "at": date.today().isoformat(), "note": ""}]
+    row = JobApplication(user_id=payload.user_id, history=history, **fields)
+    session.add(row)
+    await session.commit()
+    await session.refresh(row)
+    return _application_out(row)
+
+
+@router.get("/job-applications", response_model=dict)
+async def list_applications(
+    user_id: str, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+    q: Annotated[str, Query(max_length=160)] = "",
+) -> dict:
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="read",
+    )
+    query = select(JobApplication).where(JobApplication.user_id == user_id)
+    if q.strip():
+        term = q.strip().lower()
+        query = query.where(
+            JobApplication.company.ilike(f"%{term}%")
+            | JobApplication.role_title.ilike(f"%{term}%")
+        )
+    rows = list(await session.scalars(query.order_by(
+        JobApplication.created_at.desc(), JobApplication.id.desc(),
+    )))
+    # Resolve deleted links in one pass so the UI can show "来源已删除".
+    ids = {
+        "saved_job": [row.saved_job_id for row in rows if row.saved_job_id],
+        "analysis": [row.analysis_id for row in rows if row.analysis_id],
+        "resume_document": [row.resume_document_id for row in rows if row.resume_document_id],
+    }
+    live = {}
+    for key, model in (
+        ("saved_job", SavedJob), ("analysis", JobAnalysis),
+        ("resume_document", CareerDocumentVersion),
+    ):
+        live[key] = set(await session.scalars(select(model.id).where(
+            model.user_id == user_id, model.id.in_(ids[key]),
+        ))) if ids[key] else set()
+    items = []
+    for row in rows:
+        missing = {
+            key for key, value in (
+                ("saved_job", row.saved_job_id), ("analysis", row.analysis_id),
+                ("resume_document", row.resume_document_id),
+            ) if value and value not in live[key]
+        }
+        items.append(_application_out(row, deleted_links=missing))
+    return {"items": items, "stages": list(STAGES)}
+
+
+@router.put("/job-applications/{app_id}", response_model=dict)
+async def update_application(
+    app_id: str, payload: ApplicationUpdate, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    await authorize_user(
+        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
+    )
+    await check_write_scope(session, payload.user_id)
+    row = await session.scalar(select(JobApplication).where(
+        JobApplication.id == app_id, JobApplication.user_id == payload.user_id,
+    ))
+    if row is None:
+        raise HTTPException(404, "Application not found")
+    if row.revision != payload.expected_revision:
+        raise HTTPException(409, "Application changed. Reload it before editing.")
+    try:
+        fields = payload.fields.normalized()
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    await _check_app_refs(session, payload.user_id, fields)
+    duplicate = await session.scalar(select(JobApplication.id).where(
+        JobApplication.user_id == payload.user_id, JobApplication.company == fields["company"],
+        JobApplication.role_title == fields["role_title"], JobApplication.id != app_id,
+    ))
+    if duplicate:
+        raise HTTPException(409, "This application already exists")
+    history = list(row.history)
+    if fields["stage"] != row.stage:
+        history.append({
+            "stage": fields["stage"], "at": date.today().isoformat(), "note": "直接编辑",
+        })
+    for key, value in fields.items():
+        setattr(row, key, value)
+    row.history = history
+    row.revision += 1
+    await session.commit()
+    await session.refresh(row)
+    return _application_out(row)
+
+
+@router.post("/job-applications/{app_id}/stage", response_model=dict)
+async def change_stage(
+    app_id: str, payload: StageChange, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    """Record a stage transition. Idempotent by revision; never auto-advances."""
+    await authorize_user(
+        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
+    )
+    await check_write_scope(session, payload.user_id)
+    row = await session.scalar(select(JobApplication).where(
+        JobApplication.id == app_id, JobApplication.user_id == payload.user_id,
+    ))
+    if row is None:
+        raise HTTPException(404, "Application not found")
+    if row.revision != payload.expected_revision:
+        raise HTTPException(409, "Application changed. Reload it before editing.")
+    if payload.stage not in STAGES:
+        raise HTTPException(422, f"stage must be one of {list(STAGES)}")
+    history = list(row.history)
+    history.append({
+        "stage": payload.stage, "at": date.today().isoformat(), "note": payload.note,
+    })
+    row.stage = payload.stage
+    row.history = history
+    row.revision += 1
+    await session.commit()
+    await session.refresh(row)
+    return _application_out(row)
+
+
+@router.delete("/job-applications/{app_id}", response_model=dict)
+async def delete_application(
+    app_id: str, user_id: str, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="write",
+    )
+    await check_write_scope(session, user_id)
+    row = await session.scalar(select(JobApplication).where(
+        JobApplication.id == app_id, JobApplication.user_id == user_id,
+    ))
+    if row is None:
+        raise HTTPException(404, "Application not found")
+    await session.delete(row)
+    await session.commit()
+    return {"deleted": True, "id": app_id}

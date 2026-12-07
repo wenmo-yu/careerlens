@@ -49,7 +49,15 @@ export type ScoreBreakdown = {
   strong: number;
   partial: number;
   gap: number;
+  unknown: number;
   total: number;
+  scorable: number;
+  // Shares are computed over scorable groups only (unresolved groups excluded).
+  strongShare: number;
+  partialShare: number;
+  evidencedShare: number;
+  unknownShare: number;
+  gapShare: number;
   note: string;
 };
 
@@ -119,22 +127,40 @@ export function buildEvidenceTimeline(evidence: EvidenceItem[]): TimelinePoint[]
 
 export function buildScoreBreakdown(analysis: JobAnalysis | null): ScoreBreakdown {
   if (!analysis) {
-    return { required: 0, preferred: 0, strong: 0, partial: 0, gap: 0, total: 0,
+    return { required: 0, preferred: 0, strong: 0, partial: 0, gap: 0, unknown: 0,
+      total: 0, scorable: 0, strongShare: 0, partialShare: 0, evidencedShare: 0,
+      unknownShare: 0, gapShare: 0,
       note: "完成岗位分析后显示分数构成；规则分不是录用概率。" };
   }
-  const matches = analysis.report?.group_results ?? analysis.matches ?? [];
+  // group_results is authoritative: it is the scorable-group view the backend
+  // actually scores. Fall back to raw matches only for legacy analyses.
+  const groups = analysis.report?.group_results;
+  const matches = groups ?? analysis.matches ?? [];
   const count = (key: "required" | "preferred") =>
     matches.filter((item) => item.priority === key).length;
-  const statusCount = (key: "strong" | "partial" | "gap") =>
+  const statusCount = (key: "strong" | "partial" | "gap" | "unknown") =>
     matches.filter((item) => item.status === key).length;
+  const scorable = groups
+    ? groups.filter((item) => item.scorable).length
+    : matches.length;
+  const share = (n: number) => scorable ? Math.round((n / scorable) * 100) : 0;
+  const strong = statusCount("strong");
+  const partial = statusCount("partial");
   return {
     required: count("required"),
     preferred: count("preferred"),
-    strong: statusCount("strong"),
-    partial: statusCount("partial"),
+    strong,
+    partial,
     gap: statusCount("gap"),
+    unknown: statusCount("unknown"),
     total: matches.length,
-    note: "必需项权重 1.0、加分项 0.5；strong=1.0、partial=0.65、gap=0。规则分不是录用概率。",
+    scorable,
+    strongShare: share(strong),
+    partialShare: share(partial),
+    evidencedShare: share(strong + partial),
+    unknownShare: share(statusCount("unknown")),
+    gapShare: share(statusCount("gap")),
+    note: "占比按可计分组数计算（不含未解析组）；匹配分是加权证据支持度，不是录用概率。",
   };
 }
 

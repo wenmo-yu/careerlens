@@ -856,12 +856,15 @@ export type LearningProgressEntry = {
   stage: number;
   status: string;
   evidence_ids: string[];
+  estimated_hours_override: number | null;
+  effective_hours: number | null;
   actual_hours: number;
   note: string;
   revision: number;
 };
 
-export type ProgressChanges = Partial<Pick<LearningProgressEntry, "status" | "evidence_ids" | "actual_hours" | "note">>;
+export type ProgressChanges = Partial<Pick<LearningProgressEntry,
+  "status" | "evidence_ids" | "estimated_hours_override" | "actual_hours" | "note">>;
 
 export function getLearningPlan(planId: string, userId: string) {
   const query = new URLSearchParams({ user_id: userId });
@@ -1595,5 +1598,86 @@ export function retryAgentTask(userId: string, taskId: string) {
   return request<{ team_id: string; parent_task_id: string }>(
     `/agent/tasks/${encodeURIComponent(taskId)}/retry`,
     { method: "POST", body: JSON.stringify({ user_id: userId }) },
+  );
+}
+
+// ---- 长期职业目标与求职投递跟踪 ----
+
+export type CareerGoal = {
+  id: string; title: string; target_role: string; target_date: string;
+  weekly_hours: number; status: "active" | "archived";
+  saved_job_ids: string[]; note: string; revision: number;
+  created_at: string; updated_at: string;
+};
+
+export type GoalFields = {
+  title: string; target_role: string; target_date: string;
+  weekly_hours: number; status: "active" | "archived";
+  saved_job_ids: string[]; note: string;
+};
+
+export type ApplicationStage =
+  | "待评估" | "准备投递" | "已投递" | "笔试/面试" | "Offer" | "已结束";
+
+export type JobApplication = {
+  id: string; company: string; role_title: string; stage: ApplicationStage;
+  applied_at: string; next_follow_up_at: string; note: string;
+  history: Array<{ stage: string; at: string; note: string }>;
+  links: { saved_job?: string | null; analysis?: string | null; resume_document?: string | null };
+  revision: number; created_at: string; updated_at: string;
+};
+
+export type ApplicationFields = {
+  company: string; role_title: string; stage: ApplicationStage;
+  saved_job_id?: string | null; analysis_id?: string | null; resume_document_id?: string | null;
+  applied_at: string; next_follow_up_at: string; note: string;
+};
+
+export function listCareerGoals(userId: string) {
+  return request<{ items: CareerGoal[] }>(`/career-goals?${new URLSearchParams({ user_id: userId })}`);
+}
+export function createCareerGoal(userId: string, fields: GoalFields) {
+  return request<CareerGoal>("/career-goals", {
+    method: "POST", body: JSON.stringify({ user_id: userId, ...fields }),
+  });
+}
+export function updateCareerGoal(userId: string, id: string, fields: GoalFields, revision: number) {
+  return request<CareerGoal>(`/career-goals/${encodeURIComponent(id)}`, {
+    method: "PUT", body: JSON.stringify({ user_id: userId, fields, expected_revision: revision }),
+  });
+}
+export function deleteCareerGoal(userId: string, id: string) {
+  return request<{ deleted: boolean }>(
+    `/career-goals/${encodeURIComponent(id)}?${new URLSearchParams({ user_id: userId })}`,
+    { method: "DELETE" },
+  );
+}
+
+export function listJobApplications(userId: string, q = "") {
+  const params = new URLSearchParams({ user_id: userId });
+  if (q.trim()) params.set("q", q);
+  return request<{ items: JobApplication[]; stages: ApplicationStage[] }>(
+    `/job-applications?${params}`,
+  );
+}
+export function createJobApplication(userId: string, fields: ApplicationFields) {
+  return request<JobApplication>("/job-applications", {
+    method: "POST", body: JSON.stringify({ user_id: userId, ...fields }),
+  });
+}
+export function updateJobApplication(userId: string, id: string, fields: ApplicationFields, revision: number) {
+  return request<JobApplication>(`/job-applications/${encodeURIComponent(id)}`, {
+    method: "PUT", body: JSON.stringify({ user_id: userId, fields, expected_revision: revision }),
+  });
+}
+export function changeApplicationStage(userId: string, id: string, stage: ApplicationStage, note: string, revision: number) {
+  return request<JobApplication>(`/job-applications/${encodeURIComponent(id)}/stage`, {
+    method: "POST", body: JSON.stringify({ user_id: userId, stage, note, expected_revision: revision }),
+  });
+}
+export function deleteJobApplication(userId: string, id: string) {
+  return request<{ deleted: boolean }>(
+    `/job-applications/${encodeURIComponent(id)}?${new URLSearchParams({ user_id: userId })}`,
+    { method: "DELETE" },
   );
 }

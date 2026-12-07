@@ -14,6 +14,7 @@ import { PaneOverview, type Metric } from "@/components/pane-overview";
 import { ProjectPracticeRecommendations } from "@/components/project-practice-recommendations";
 import { EvidenceReference, matchStatus, ReportOverview, ScoreBreakdown } from "@/components/score-breakdown";
 import { RunCenter } from "@/components/run-center";
+import { CareerTracking } from "@/components/career-tracking";
 import { SiteFooter } from "@/components/site-chrome";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import {
@@ -28,13 +29,13 @@ import { DEMO_INTRO_KEY, enterDemoCase, exitDemoCase, useDemoMode, useLocalWorks
 
 const PANE_IDS = [
   "profile", "matching", "dossier", "report", "copilot",
-  "assessment", "runs", "quality", "privacy",
+  "assessment", "tracking", "runs", "quality", "privacy",
 ];
 
 const PANE_LABELS: Record<string, string> = {
   profile: "导入与画像", matching: "岗位匹配", dossier: "档案与产出",
   report: "职业报告", copilot: "Copilot", assessment: "自我探索",
-  runs: "后台任务", quality: "质量评测", privacy: "数据控制",
+  tracking: "成长与投递", runs: "后台任务", quality: "质量评测", privacy: "数据控制",
 };
 
 export default function Home() {
@@ -754,6 +755,23 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
         </div>
       </section>
       </Pane>
+
+      {canOperate && <Pane id="tracking" active={activePane === "tracking"} canOperate={canOperate} onSelect={goPane}>
+        <section className="workspace tracking-section-wrap" id="tracking">
+          <div className="section-heading light">
+            <div><span>10</span><h2>成长与投递</h2></div>
+            <p>长期目标与求职过程都在这里手工维护。所有记录只属于当前用户，不自动生成能力事实。</p>
+          </div>
+          <PaneOverview kicker="GROWTH / 成长概览" title="把目标与行动放在一处"
+            summary="目标用于持续跟进方向；投递记录保留阶段变更时间。两者都可随时修改或删除。"
+            metrics={[
+              { label: "使用说明", value: "手工", hint: "维护", tone: "muted" },
+              { label: "能力事实", value: 0, hint: "自动生成", tone: "good" },
+            ] satisfies Metric[]} />
+          <CareerTracking userId={userId} busy={busy !== null}
+            onNotice={(text) => setNotice({ kind: "ok", text })} />
+        </section>
+      </Pane>}
 
     </>
   );

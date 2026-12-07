@@ -6,7 +6,7 @@
 
 规划自己的职业，学习完整的 Agent 工程，打造一个真正属于自己的项目。
 
-[体验案例](#快速开始) · [从零学习](#教程目录) · [打造我的项目](#打造属于你的项目) · [Windows 桌面](desktop/README.md) · [技术文档](docs/README.md)
+[**免安装体验案例**](https://wenmo-yu.github.io/careerlens/demo-case/) · [从零学习](#教程目录) · [打造我的项目](#打造属于你的项目) · [Windows 桌面](desktop/README.md) · [技术文档](docs/README.md)
 
 [![Quality Gate](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml)
 [![GitHub Releases](https://img.shields.io/github/v/release/wenmo-yu/careerlens)](https://github.com/wenmo-yu/careerlens/releases)
@@ -33,7 +33,9 @@ CareerLens 有三层价值，彼此相连：
 
 准备投递时，一段项目经历可以用在不同地方。先核对它支持哪些岗位要求，再为缺口安排练习，也可以把其中一段职责写进简历或面试回答。CareerLens 在同一个工作台保留原始资料、分析过程和已保存的材料版本，方便回到当时的依据。
 
-Web 和 Windows 共用工作台，可用内置虚构案例在 Demo 模式下试跑，进阶可接兼容 API 或本机 Ollama。启动后点击工作台右上角的「案例实操」：林澈的画像和样例岗位已经准备好，可以修改每周学习时间、查看新版八章报告，再到「档案与产出」下载示例简历；退出后回到自己的工作区。 [新版工作台导览](docs/showcase.md) · [在线教程](https://wenmo-yu.github.io/careerlens/)
+**不想安装就先看案例**：打开[公开静态 Demo](https://wenmo-yu.github.io/careerlens/demo-case/)，在浏览器里用虚构的林澈资料走一遍「证据 → 画像 → 岗位分析 → 报告」。它是纯前端静态页，不需要 Git、Docker、账号或 API Key，不上传任何数据，也不调用收费模型。该页由 `Docsify Pages` 工作流随 `main` 发布到 `/careerlens/demo-case/`——若链接尚未生效，说明改动还在功能分支，合并后即自动上线。
+
+本地完整体验：Web 和 Windows 共用工作台，可用内置虚构案例在 Demo 模式下试跑，进阶可接兼容 API 或本机 Ollama。启动后点击工作台右上角的「案例实操」：林澈的画像和样例岗位已经准备好，可以修改每周学习时间、查看新版八章报告，再到「档案与产出」下载示例简历；退出后回到自己的工作区。 [新版工作台导览](docs/showcase.md) · [在线教程](https://wenmo-yu.github.io/careerlens/)
 
 ![CareerLens 三重价值与闭环：职业规划、从零学习、打造个人作品](docs/assets/project-overview.svg)
 

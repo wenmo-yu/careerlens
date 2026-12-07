@@ -132,7 +132,11 @@ python -m app.runtime.agent.scheduler
 - `POST /api/v1/recommendations/roles`、`POST /api/v1/recommendations/learning-plan`：确定性方向与课程推荐。
 - `POST/GET /api/v1/saved-jobs` 保存或查询收藏，列表支持 `q`、`offset`、`limit`。`PUT /api/v1/saved-jobs/{id}` 按 `revision` 更新，`DELETE` 移除收藏。更新收藏保留独立的岗位分析。
 - `GET /api/v1/saved-jobs/compare?user_id=...&ids=ID1&ids=ID2` 对比所选两到三份收藏。有对应当前分析时返回资格与匹配摘要。
-- `GET /api/v1/learning/plans/{plan_id}` 读取计划与进度，`POST /api/v1/learning/plans/{plan_id}/progress` 更新一项状态、实际工时、成果证据或备注。计划 ID 使用对应岗位分析 ID。
+- `GET /api/v1/learning/plans/{plan_id}` 读取计划与进度，`POST /api/v1/learning/plans/{plan_id}/progress` 更新一项状态、实际工时、成果证据或备注。计划 ID 使用对应岗位分析 ID。可提交 `estimated_hours_override`（1–1000，或 `null` 回退系统估算）调整单项预计工时；响应与列表返回 `effective_hours`（生效值）。工时只是计划输入，不改变能力状态。
+
+**长期目标与求职跟踪**（均为用户自有过程记录，不生成能力事实）
+- `POST/GET /api/v1/career-goals` 新建或列出长期目标；`PUT /api/v1/career-goals/{id}` 按 `expected_revision` 更新，`DELETE` 移除。目标时间用 `YYYY-MM`，状态为 `active` / `archived`，只能关联自己的收藏 JD。
+- `POST/GET /api/v1/job-applications` 新建或列出投递记录（列表支持 `q`）；`PUT /api/v1/job-applications/{id}` 编辑，`DELETE` 移除；`POST /api/v1/job-applications/{id}/stage` 记录一次阶段流转。阶段互斥：`待评估 / 准备投递 / 已投递 / 笔试·面试 / Offer / 已结束`；「待跟进」是提醒标签而非阶段。每次阶段变更追加到 `history`，乐观锁用 `expected_revision`；关联来源删除后返回值标注「来源已删除」。不自动投递、不外发邮件。
 
 **报告与对话**
 - `POST /api/v1/reports`、`GET /api/v1/reports?user_id=...`、`GET /api/v1/reports/{id}/markdown`：生成、列出、下载版本化报告。

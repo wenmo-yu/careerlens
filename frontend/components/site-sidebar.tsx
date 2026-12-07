@@ -13,6 +13,7 @@ const workspaceNav: NavItem[] = [
   { href: "/workspace#report", label: "职业报告", tag: "04" },
   { href: "/workspace#copilot", label: "Copilot 问答", tag: "05" },
   { href: "/workspace#assessment", label: "自我探索", tag: "06" },
+  { href: "/workspace#tracking", label: "成长与投递", tag: "10" },
   { href: "/workspace#runs", label: "后台任务", tag: "07" },
   { href: "/workspace#quality", label: "质量评测", tag: "08" },
   { href: "/workspace#privacy", label: "数据控制", tag: "09" },
