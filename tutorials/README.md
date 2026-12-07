@@ -66,6 +66,7 @@ python3 examples/tutorials/course/smoke.py     # 环境自检
 ## 配套
 
 - [从这里开始](从这里开始.md) · [术语表](附/术语表.md) · [常见问题](附/常见问题.md) · [更新记录](附/更新记录.md)
+- [面试问答参考](附/面试问答参考.md)：54 道题的回答框架、源码依据与诚实边界，供把项目写进简历后准备面试追问；按 A/B/C 档映射到现行课程，不要求全背
 - [示例脚本索引](../examples/tutorials/README.md) · [在线教程站](https://wenmo-yu.github.io/careerlens/) · [技术文档](../docs/README.md)
 
 ## 关于旧版分章教程

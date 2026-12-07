@@ -1400,3 +1400,36 @@ button.linklike {
 }
 button.linklike:hover strong { color: var(--brand); }
 button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* 目标岗位 → 课程 / 改造任务的教学推荐（只读展示，不参与评分） */
+.practice-recommendations {
+  margin: 22px 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.practice-recommendations .section-heading { margin-bottom: 16px; }
+.practice-recommendations h3 { margin: 6px 0; color: var(--ink); font-size: 1.05rem; }
+.practice-recommendations p { margin: 4px 0; color: var(--muted); font-size: var(--t-sm); }
+.practice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.practice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.practice-skill { color: var(--brand); font-size: var(--t-2xs); letter-spacing: .08em; }
+.practice-card strong { color: var(--ink); }
+.practice-course { color: var(--success); }
+.practice-links { display: flex; gap: 14px; margin-top: auto; padding-top: 6px; }
+.practice-links a, .practice-note a { color: var(--brand); text-decoration: underline; }
+.practice-note { margin-top: 14px !important; }
+@media (prefers-reduced-motion: reduce) { .practice-card { transition: none; } }

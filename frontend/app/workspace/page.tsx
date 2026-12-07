@@ -11,6 +11,7 @@ import { ProfileVisuals } from "@/components/profile-visual";
 import { EvidenceInsights } from "@/components/evidence-insights";
 import { DocumentShowcase } from "@/components/document-showcase";
 import { PaneOverview, type Metric } from "@/components/pane-overview";
+import { ProjectPracticeRecommendations } from "@/components/project-practice-recommendations";
 import { EvidenceReference, matchStatus, ReportOverview, ScoreBreakdown } from "@/components/score-breakdown";
 import { RunCenter } from "@/components/run-center";
 import { SiteFooter } from "@/components/site-chrome";
@@ -346,6 +347,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
             { label: "缺口 / 待核实", value: currentAnalysis.matches.filter((m) => m.status === "gap" || m.status === "unknown").length, hint: "逐项看原因", tone: "warn" },
           ] satisfies Metric[])} />}
         {currentAnalysis && <ScoreBreakdown analysis={currentAnalysis} />}
+        {currentAnalysis && <ProjectPracticeRecommendations matches={currentAnalysis.matches} />}
         {currentAnalysis && <div className="match-grid">
           <div className="match-table">
             <div className="table-row head"><span>岗位要求</span><span>状态</span><span>证据</span></div>
