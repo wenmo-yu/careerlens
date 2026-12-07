@@ -538,7 +538,18 @@ export function activeDemoUserId(): string {
   }
 }
 
+// Build-time flag for the public static site. When set, the case is ALWAYS
+// active regardless of URL/sessionStorage, so a cleared session, a direct
+// /workspace visit or "exit case" can never fall through to a real backend
+// request (scopedFetch throws 409 instead of fetching localhost:8000).
+const PUBLIC_DEMO = process.env.NEXT_PUBLIC_PUBLIC_DEMO === "1";
+
+export function publicDemoForced(): boolean {
+  return PUBLIC_DEMO;
+}
+
 export function demoCaseActive(): boolean {
+  if (PUBLIC_DEMO) return true;
   if (typeof window === "undefined") return false;
   if (new URLSearchParams(window.location.search).get("demo") === "1") return true;
   try {

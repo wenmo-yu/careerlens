@@ -53,7 +53,7 @@ export function ScoreBreakdown({ analysis }: { analysis: JobAnalysis | null }) {
           <i className="bar"><i style={{ width: `${data.unknownShare}%` }} /></i><b>{data.unknown} 组 · {data.unknownShare}%</b></div>
         <div className="score-status-row"><span>确认缺口</span>
           <i className="bar"><i style={{ width: `${data.gapShare}%` }} /></i><b>{data.gap} 组 · {data.gapShare}%</b></div>
-        <p className="score-evidenced-note">至少部分有证据：{data.evidencedShare}%（{data.strong + data.partial} / {data.scorable} 组）</p>
+        <p className="score-evidenced-note">至少部分有证据：{data.evidencedShare}%（{data.strong + data.partial} / {data.scorable} 组）{data.unscorable > 0 && ` · 另有 ${data.unscorable} 项不可计分要求未纳入占比`}</p>
       </div>
       {!!coverage?.qualification_checks.length && <div className="insight-note">
         <p>招聘资格</p>

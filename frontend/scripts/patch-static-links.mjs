@@ -50,6 +50,9 @@ console.log(`patched ${patched} html file(s) with basePath ${BASE_PATH}`);
 // browser-side case interceptor matches them by their original path.
 const PAGE_ROUTES = ["workspace", "agent", "demo", "settings", "start", "architecture"];
 const routePattern = new RegExp(`"/(${PAGE_ROUTES.join("|")})(?=[?"#])`, "g");
+// Next's built-in error boundary "Back" button uses window.location.href="/";
+// on a Pages project site that would leave the /careerlens/demo-case/ subtree.
+const rootHrefPattern = /window\.location\.href="\/"/g;
 let jsPatched = 0;
 async function walkJs(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -58,7 +61,9 @@ async function walkJs(dir) {
     if (entry.isDirectory()) await walkJs(full);
     else if (entry.name.endsWith(".js")) {
       const js = await readFile(full, "utf8");
-      const nextJs = js.replace(routePattern, `"/careerlens/demo-case/$1`);
+      const nextJs = js
+        .replace(routePattern, `"${BASE_PATH}/$1`)
+        .replace(rootHrefPattern, `window.location.href="${BASE_PATH}/"`);
       if (nextJs !== js) {
         await writeFile(full, nextJs, "utf8");
         jsPatched += 1;

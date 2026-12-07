@@ -81,7 +81,8 @@ function ProgressEditor({ value, stepEstimate, busy, onSave }: {
       </select></label>
       <label>预计工时（留空用计划值）<input type="number" min="1" max="1000" value={estimate}
         placeholder={String(stepEstimate ?? "")} disabled={busy}
-        onChange={(event) => setEstimate(event.target.value === "" ? "" : Number(event.target.value))} /></label>
+        onChange={(event) => setEstimate(event.target.value === "" ? "" : Number(event.target.value))} />
+        <small>调整工时只改估算，不重新排期；上面的周数与开始周仍来自原始计划。</small></label>
       <label>实际学习小时<input type="number" min="0" max="10000" value={hours}
         disabled={busy} onChange={(event) => setHours(Number(event.target.value))} /></label>
       <label>成果证据 ID<input value={evidence} disabled={busy} onChange={(event) => setEvidence(event.target.value)} /></label>
@@ -107,7 +108,7 @@ export function LearningBoard({ steps, items, busy, onProgress }: {
             <div className="learning-week">
               <b>W{step.start_week ?? step.stage}</b>
               <span>{step.weeks ?? 1} 周 · {value?.effective_hours ?? step.estimated_hours ?? 0} 小时
-                {value?.estimated_hours_override != null && <small>（已调整）</small>}</span>
+                {value?.estimated_hours_override != null && <small>（工时已调整，周数仍为原始计划）</small>}</span>
             </div>
             <div className="learning-body">
               <h4>{step.skill} <small>Level {step.current_level ?? 1} → {step.target_level ?? 2}</small></h4>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { resetDemoStore } from "./demo-case";
+import { publicDemoForced, resetDemoStore } from "./demo-case";
 
 const storageKey = "careerlens-local-workspace";
 const demoKey = "careerlens-demo-mode";
@@ -69,6 +69,19 @@ export function enterDemoCase() {
 }
 
 export function exitDemoCase(pane = "profile") {
+  // Public static site: "exit" means reset the fictional case and return to
+  // its landing page, never a real work area. demoCaseActive() stays forced
+  // true by NEXT_PUBLIC_PUBLIC_DEMO, so no real backend is reachable either way.
+  if (publicDemoForced()) {
+    resetDemoStore();
+    window.sessionStorage.removeItem(DEMO_INTRO_KEY);
+    window.sessionStorage.removeItem("careerlens-demo-user");
+    const here = window.location;
+    const base = new URL(here.href);
+    const prefix = process.env.NEXT_PUBLIC_DEMO_BASE_PATH || "";
+    window.location.assign(`${base.origin}${prefix}/demo`);
+    return;
+  }
   const current = window.location;
   const path = current.pathname.endsWith("/") && current.pathname !== "/" ? "/workspace/" : "/workspace";
   const target = new URL(path, current.href);

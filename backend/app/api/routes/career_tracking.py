@@ -11,7 +11,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
@@ -24,6 +25,39 @@ from app.security import authorize_user
 
 router = APIRouter()
 Session = Annotated[AsyncSession, Depends(get_session)]
+
+
+async def atomic_update(
+    session: AsyncSession, model: type, *, row_id: str, user_id: str,
+    expected_revision: int, values: dict, not_found: str, conflict: str,
+):
+    """Compare-and-swap on revision. Returns the refreshed row or raises HTTP.
+
+    The WHERE clause includes the revision, so two concurrent writers that both
+    read revision N cannot both succeed: the second UPDATE matches 0 rows. This
+    is a database-level atomic update, not a read-then-write check.
+    """
+    stmt = (
+        update(model)
+        .where(
+            model.id == row_id,
+            model.user_id == user_id,
+            model.revision == expected_revision,
+        )
+        .values(**values, revision=model.revision + 1)
+        .execution_options(synchronize_session="fetch")
+    )
+    result = await session.execute(stmt)
+    if result.rowcount != 1:
+        # Distinguish "not owned / gone" from "changed concurrently".
+        exists = await session.scalar(select(model.id).where(
+            model.id == row_id, model.user_id == user_id,
+        ))
+        raise HTTPException(409 if exists is not None else 404,
+                            conflict if exists is not None else not_found)
+    await session.flush()
+    return await session.get(model, row_id)
+
 
 GOAL_STATUS = {"active", "archived"}
 STAGES = ("待评估", "准备投递", "已投递", "笔试/面试", "Offer", "已结束")
@@ -124,7 +158,13 @@ async def create_goal(
         raise HTTPException(409, "A goal with this title already exists")
     row = CareerGoal(user_id=payload.user_id, **fields)
     session.add(row)
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        # Two concurrent creates can both pass the pre-check; the unique
+        # constraint is the final authority. Surface it as a normal 409.
+        await session.rollback()
+        raise HTTPException(409, "A goal with this title already exists") from exc
     await session.refresh(row)
     return _goal_out(row)
 
@@ -152,13 +192,11 @@ async def update_goal(
         session, user_id=payload.user_id, authorization=authorization, required_scope="write",
     )
     await check_write_scope(session, payload.user_id)
-    row = await session.scalar(select(CareerGoal).where(
+    existing = await session.scalar(select(CareerGoal.id).where(
         CareerGoal.id == goal_id, CareerGoal.user_id == payload.user_id,
     ))
-    if row is None:
+    if existing is None:
         raise HTTPException(404, "Career goal not found")
-    if row.revision != payload.expected_revision:
-        raise HTTPException(409, "Career goal changed. Reload it before editing.")
     try:
         fields = payload.fields.normalized()
     except ValueError as exc:
@@ -170,10 +208,17 @@ async def update_goal(
     ))
     if duplicate:
         raise HTTPException(409, "A goal with this title already exists")
-    for key, value in fields.items():
-        setattr(row, key, value)
-    row.revision += 1
-    await session.commit()
+    try:
+        row = await atomic_update(
+            session, CareerGoal, row_id=goal_id, user_id=payload.user_id,
+            expected_revision=payload.expected_revision, values=fields,
+            not_found="Career goal not found",
+            conflict="Career goal changed. Reload it before editing.",
+        )
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(409, "A goal with this title already exists") from exc
     await session.refresh(row)
     return _goal_out(row)
 
@@ -298,7 +343,11 @@ async def create_application(
     history = [{"stage": fields["stage"], "at": date.today().isoformat(), "note": ""}]
     row = JobApplication(user_id=payload.user_id, history=history, **fields)
     session.add(row)
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(409, "This application already exists") from exc
     await session.refresh(row)
     return _application_out(row)
 
@@ -362,8 +411,6 @@ async def update_application(
     ))
     if row is None:
         raise HTTPException(404, "Application not found")
-    if row.revision != payload.expected_revision:
-        raise HTTPException(409, "Application changed. Reload it before editing.")
     try:
         fields = payload.fields.normalized()
     except ValueError as exc:
@@ -380,13 +427,20 @@ async def update_application(
         history.append({
             "stage": fields["stage"], "at": date.today().isoformat(), "note": "直接编辑",
         })
-    for key, value in fields.items():
-        setattr(row, key, value)
-    row.history = history
-    row.revision += 1
-    await session.commit()
-    await session.refresh(row)
-    return _application_out(row)
+    values = {**fields, "history": history}
+    try:
+        updated = await atomic_update(
+            session, JobApplication, row_id=app_id, user_id=payload.user_id,
+            expected_revision=payload.expected_revision, values=values,
+            not_found="Application not found",
+            conflict="Application changed. Reload it before editing.",
+        )
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(409, "This application already exists") from exc
+    await session.refresh(updated)
+    return _application_out(updated)
 
 
 @router.post("/job-applications/{app_id}/stage", response_model=dict)
@@ -404,20 +458,22 @@ async def change_stage(
     ))
     if row is None:
         raise HTTPException(404, "Application not found")
-    if row.revision != payload.expected_revision:
-        raise HTTPException(409, "Application changed. Reload it before editing.")
     if payload.stage not in STAGES:
         raise HTTPException(422, f"stage must be one of {list(STAGES)}")
     history = list(row.history)
     history.append({
         "stage": payload.stage, "at": date.today().isoformat(), "note": payload.note,
     })
-    row.stage = payload.stage
-    row.history = history
-    row.revision += 1
+    updated = await atomic_update(
+        session, JobApplication, row_id=app_id, user_id=payload.user_id,
+        expected_revision=payload.expected_revision,
+        values={"stage": payload.stage, "history": history},
+        not_found="Application not found",
+        conflict="Application changed. Reload it before editing.",
+    )
     await session.commit()
-    await session.refresh(row)
-    return _application_out(row)
+    await session.refresh(updated)
+    return _application_out(updated)
 
 
 @router.delete("/job-applications/{app_id}", response_model=dict)

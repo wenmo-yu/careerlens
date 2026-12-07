@@ -26,6 +26,7 @@ import {
 } from "@/lib/api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { DEMO_INTRO_KEY, enterDemoCase, exitDemoCase, useDemoMode, useLocalWorkspaceUser } from "@/lib/local-workspace";
+import { publicDemoForced } from "@/lib/demo-case";
 
 const PANE_IDS = [
   "profile", "matching", "dossier", "report", "copilot",
@@ -137,6 +138,9 @@ export default function Home() {
             <button type="submit" disabled={connecting}>创建并连接</button>
           </form>
         </details>}
+      {publicDemoForced() && <p className="public-demo-notice" role="status">
+        公开案例模式 · 所有数据均为虚构且只保存在本窗口；不连接任何后端或模型服务。
+      </p>}
       {!session && !connectionError && <p role="status">正在确认工作台身份…</p>}
       {connectionError && <p role="alert">{connectionError} <button type="button" className="secondary"
         onClick={() => { setConnectionError(""); setRevision((version) => version + 1); }}>重试</button></p>}
@@ -781,13 +785,15 @@ function CaseLauncher({ demo, activePane, onEnter, onExit }: {
   demo: boolean; activePane: string; onEnter: () => void; onExit: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const publicDemo = publicDemoForced();
+  const exitLabel = publicDemo ? "重置案例" : "退出案例";
   return <>
     <button type="button" className="case-launcher"
       onClick={() => demo ? onExit() : dialog.current?.showModal()}
-      aria-label={demo ? "退出案例实操" : "体验虚拟案例"}
-      title={demo ? "退出案例实操并清理临时数据" : "一键体验完整虚拟案例"}>
+      aria-label={demo ? (publicDemo ? "重置虚拟案例" : "退出案例实操") : "体验虚拟案例"}
+      title={demo ? (publicDemo ? "清空练习数据并回到案例首页" : "退出案例实操并清理临时数据") : "一键体验完整虚拟案例"}>
       <span aria-hidden="true">{demo ? "↩" : "◇"}</span>
-      {demo ? "退出案例" : "案例实操"}
+      {demo ? exitLabel : "案例实操"}
     </button>
     <dialog ref={dialog} className="case-modal" aria-labelledby="case-modal-title">
         <div className="case-modal-head">

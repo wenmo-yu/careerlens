@@ -50,9 +50,10 @@ export type ScoreBreakdown = {
   partial: number;
   gap: number;
   unknown: number;
-  total: number;
-  scorable: number;
-  // Shares are computed over scorable groups only (unresolved groups excluded).
+  total: number;          // all requirement groups, including unscorable
+  scorable: number;       // groups that participate in scoring
+  unscorable: number;     // unresolved / qualification-only groups
+  // Every share uses the SAME scorable-group denominator as its numerator.
   strongShare: number;
   partialShare: number;
   evidencedShare: number;
@@ -126,41 +127,57 @@ export function buildEvidenceTimeline(evidence: EvidenceItem[]): TimelinePoint[]
 }
 
 export function buildScoreBreakdown(analysis: JobAnalysis | null): ScoreBreakdown {
-  if (!analysis) {
-    return { required: 0, preferred: 0, strong: 0, partial: 0, gap: 0, unknown: 0,
-      total: 0, scorable: 0, strongShare: 0, partialShare: 0, evidencedShare: 0,
-      unknownShare: 0, gapShare: 0,
-      note: "完成岗位分析后显示分数构成；规则分不是录用概率。" };
-  }
-  // group_results is authoritative: it is the scorable-group view the backend
-  // actually scores. Fall back to raw matches only for legacy analyses.
+  const empty: ScoreBreakdown = {
+    required: 0, preferred: 0, strong: 0, partial: 0, gap: 0, unknown: 0,
+    total: 0, scorable: 0, unscorable: 0, strongShare: 0, partialShare: 0,
+    evidencedShare: 0, unknownShare: 0, gapShare: 0,
+    note: "完成岗位分析后显示分数构成；规则分不是录用概率。",
+  };
+  if (!analysis) return empty;
+
+  // group_results is authoritative and carries a `scorable` flag per group.
+  // Legacy analyses only have `matches`, where an unresolved item is marked
+  // `unresolved_group`. Normalize both shapes into one list of scorable groups
+  // so the numerator and denominator of every share come from the SAME set.
   const groups = analysis.report?.group_results;
-  const matches = groups ?? analysis.matches ?? [];
+  // Both shapes share priority/status; scorable/unresolved_group are optional
+  // flags on the two variants. An explicit structural type keeps TS happy.
+  type ScorableLike = {
+    priority: string; status: string;
+    scorable?: boolean; unresolved_group?: boolean;
+  };
+  const all = (groups ?? analysis.matches ?? []) as ScorableLike[];
+  const scorableGroups = groups
+    ? all.filter((item) => item.scorable)
+    : all.filter((item) => !item.unresolved_group);
+  const unscorable = all.length - scorableGroups.length;
+
   const count = (key: "required" | "preferred") =>
-    matches.filter((item) => item.priority === key).length;
+    scorableGroups.filter((item) => item.priority === key).length;
   const statusCount = (key: "strong" | "partial" | "gap" | "unknown") =>
-    matches.filter((item) => item.status === key).length;
-  const scorable = groups
-    ? groups.filter((item) => item.scorable).length
-    : matches.length;
+    scorableGroups.filter((item) => item.status === key).length;
+  const scorable = scorableGroups.length;
   const share = (n: number) => scorable ? Math.round((n / scorable) * 100) : 0;
   const strong = statusCount("strong");
   const partial = statusCount("partial");
+  const unknown = statusCount("unknown");
+  const gap = statusCount("gap");
+  const note = unscorable
+    ? `占比按 ${scorable} 个可计分组计算，另有 ${unscorable} 项不可计分要求未纳入；匹配分不是录用概率。`
+    : `占比按 ${scorable} 个可计分组计算；匹配分是加权证据支持度，不是录用概率。`;
   return {
     required: count("required"),
     preferred: count("preferred"),
-    strong,
-    partial,
-    gap: statusCount("gap"),
-    unknown: statusCount("unknown"),
-    total: matches.length,
+    strong, partial, gap, unknown,
+    total: all.length,
     scorable,
+    unscorable,
     strongShare: share(strong),
     partialShare: share(partial),
     evidencedShare: share(strong + partial),
-    unknownShare: share(statusCount("unknown")),
-    gapShare: share(statusCount("gap")),
-    note: "占比按可计分组数计算（不含未解析组）；匹配分是加权证据支持度，不是录用概率。",
+    unknownShare: share(unknown),
+    gapShare: share(gap),
+    note,
   };
 }
 

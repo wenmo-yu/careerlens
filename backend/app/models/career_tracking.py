@@ -68,6 +68,9 @@ class JobApplication(Base):
     )
 
     __table_args__ = (
-        UniqueConstraint("user_id", "company", "role_title", name="uq_application_user_company_role"),
+        UniqueConstraint(
+            "user_id", "company", "role_title",
+            name="uq_application_user_company_role",
+        ),
         Index("ix_application_user_stage", "user_id", "stage"),
     )

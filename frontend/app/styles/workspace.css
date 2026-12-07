@@ -1463,3 +1463,6 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
 .application-head span { color: var(--muted); font-size: var(--t-sm); }
 .application-card label { display: grid; gap: 4px; color: var(--muted); font-size: var(--t-2xs); }
 .application-card small { color: var(--faint); }
+
+/* 公开静态案例：明确隔离提示，避免用户误以为连着真实后端 */
+.public-demo-notice { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--muted); font-size: var(--t-2xs); }

@@ -169,3 +169,54 @@ async def test_tracking_records_exported_and_deleted(session_factory):
         assert deleted["deleted_counts"]["job_applications"] == 1
         assert await session.get(CareerGoal, "cg1") is None
         assert await session.get(JobApplication, "ja1") is None
+
+
+async def test_atomic_update_rejects_stale_revision_across_sessions():
+    """Two independent sessions cannot both win the same revision (CAS)."""
+    import asyncio
+    from fastapi import HTTPException
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import StaticPool
+
+    from app.api.routes.career_tracking import atomic_update
+
+    # One shared in-memory DB; two distinct sessions/transactions.
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        connect_args={"check_same_thread": False}, poolclass=StaticPool,
+    )
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    from app.core.database import Base
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    uid = "cas-user"
+    async with factory() as s:
+        s.add(JobApplication(
+            id="cas-app", user_id=uid, company="X", role_title="Y",
+            stage="待评估", history=[], revision=3,
+        ))
+        await s.commit()
+
+    async def attempt(stage: str):
+        async with factory() as s:
+            try:
+                row = await atomic_update(
+                    s, JobApplication, row_id="cas-app", user_id=uid,
+                    expected_revision=3, values={"stage": stage, "history": []},
+                    not_found="not found", conflict="changed",
+                )
+                await s.commit()
+                return row.revision
+            except HTTPException as exc:
+                return exc.status_code
+
+    # Both read revision 3; only one conditional UPDATE can match.
+    results = await asyncio.gather(attempt("已投递"), attempt("Offer"))
+    assert sorted(results) == [4, 409], results  # one success -> revision 4, one 409
+
+    async with factory() as s:
+        final = await s.get(JobApplication, "cas-app")
+        assert final.revision == 4
+        assert final.stage in {"已投递", "Offer"}
+    await engine.dispose()
