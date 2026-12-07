@@ -14,6 +14,17 @@
 | 持久 Agent | [桌面与持久 Agent](docs/desktop-and-agent.md) | 会话恢复、SSE 续订、审批预览、证据回查、专家子任务、角色、计划与通知 |
 | 外部 MCP | [Agent 配置](docs/api-and-configuration.md#agent-调用外部-mcp) | 普通会话使用已启用的同工作区只读工具，样例验证容器内协议，调用共用超时预算 |
 | 从零入门 | [在线教程](https://wenmo-yu.github.io/careerlens/) · [课程目录](tutorials/README.md) | 从证据题、运行工作台到阅读和跟做代码 |
+| 结课后个人作品 | [打造属于你的项目](tutorials/个人作品/README.md) · [改造任务库](tutorials/个人作品/改造任务库.md) | 两条改造路线、固定基线与验收、作品交付和个人贡献表达；不承诺贡献真实性以外的结果 |
+
+## 设计与验证计划（未实现 / 未验证）
+
+| 工作 | 当前状态 | 依据 |
+| --- | --- | --- |
+| 长期职业目标与投递跟踪 | 已核查源码缺口与最小状态流转，**未实现建表/API/UI** | [业务设计](docs/business-growth-design.md) |
+| 评分口径与学习估算 | 已明确「已证实技能匹配度」等四个量与初始估算边界，算法未改 | [岗位评分与学习路线](docs/job-matching-and-planning.md#如何算分) |
+| 真实评测与独立试学 | 计划已写，需标注集与自愿试学者，**未执行** | [评测与运维](docs/evaluation-and-operations.md#真实评测与独立试学计划尚未执行) |
+| 版本与体验路径 | 已梳理标签/提交对应与三种入口；公开静态 Demo 未上线 | [版本对应与体验路径](docs/version-and-access.md) |
+| 社区作品展示 | 展示规则与自愿提交入口已建，**暂无外部投稿** | [社区作品展示](docs/community-projects.md) |
 
 ## 按当前目标继续验证
 
