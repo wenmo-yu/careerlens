@@ -225,3 +225,165 @@ async def test_atomic_update_rejects_stale_revision_across_sessions():
         assert final.revision == 4
         assert final.stage in {"已投递", "Offer"}
     await engine.dispose()
+
+
+async def test_goal_error_branches(client):
+    """Exercise validation, conflict, and not-found paths of goal routes."""
+    uid = "goal-edges"
+
+    # Invalid status.
+    bad = await client.post("/api/v1/career-goals", json={
+        **await _goal_payload(uid, "坏状态"), "status": "paused",
+    })
+    assert bad.status_code == 422
+
+    # Invalid month range and out-of-range year.
+    for month in ("2027-00", "2027-13", "1999-01", "2200-01", "2027/06"):
+        bad = await client.post("/api/v1/career-goals", json={
+            **await _goal_payload(uid, f"坏日期-{month}"), "target_date": month,
+        })
+        assert bad.status_code == 422, month
+
+    # Too many saved-job links (no need for real records; rejected before lookup).
+    bad = await client.post("/api/v1/career-goals", json={
+        **await _goal_payload(uid, "太多关联"),
+        "saved_job_ids": [f"j{i}" for i in range(21)],
+    })
+    assert bad.status_code == 422
+
+    # Duplicate references and foreign/missing references.
+    bad = await client.post("/api/v1/career-goals", json={
+        **await _goal_payload(uid, "重复关联"), "saved_job_ids": ["same", "same"],
+    })
+    assert bad.status_code == 422
+    bad = await client.post("/api/v1/career-goals", json={
+        **await _goal_payload(uid, "缺失关联"), "saved_job_ids": ["no-such-job"],
+    })
+    assert bad.status_code == 422
+
+    created = await client.post("/api/v1/career-goals", json=await _goal_payload(uid))
+    assert created.status_code == 200
+    goal_id = created.json()["id"]
+    await client.post("/api/v1/career-goals", json=await _goal_payload(uid, "另一目标"))
+
+    # Update: not found, invalid fields, and duplicate title.
+    missing = await client.put("/api/v1/career-goals/no-such", json={
+        "user_id": uid, "expected_revision": 0, "fields": {
+            "title": "x", "status": "active", "saved_job_ids": [],
+        },
+    })
+    assert missing.status_code == 404
+    bad = await client.put(f"/api/v1/career-goals/{goal_id}", json={
+        "user_id": uid, "expected_revision": 1, "fields": {
+            "title": "x", "status": "bad", "saved_job_ids": [],
+        },
+    })
+    assert bad.status_code == 422
+    conflict = await client.put(f"/api/v1/career-goals/{goal_id}", json={
+        "user_id": uid, "expected_revision": 1, "fields": {
+            "title": "另一目标", "status": "active", "saved_job_ids": [],
+        },
+    })
+    assert conflict.status_code == 409
+
+    # Archive then delete; second delete is 404.
+    archived = await client.put(f"/api/v1/career-goals/{goal_id}", json={
+        "user_id": uid, "expected_revision": 1, "fields": {
+            "title": "AI Agent 工程师", "status": "archived", "saved_job_ids": [],
+        },
+    })
+    assert archived.status_code == 200 and archived.json()["status"] == "archived"
+    assert (await client.delete(
+        f"/api/v1/career-goals/{goal_id}", params={"user_id": uid},
+    )).status_code == 200
+    assert (await client.delete(
+        f"/api/v1/career-goals/{goal_id}", params={"user_id": uid},
+    )).status_code == 404
+
+
+async def test_application_error_branches(client):
+    """Exercise validation, conflict, filtering, and not-found paths."""
+    uid = "apply-edges"
+
+    # Invalid stage and malformed dates on create.
+    for payload in (
+        {"company": "A", "role_title": "B", "stage": "待跟进"},
+        {"company": "A", "role_title": "B", "applied_at": "2026/12/07"},
+        {"company": "A", "role_title": "B", "next_follow_up_at": "2026-13-01"},
+    ):
+        bad = await client.post("/api/v1/job-applications", json={"user_id": uid, **payload})
+        assert bad.status_code == 422, payload
+
+    # Owned references only.
+    for key in ("saved_job_id", "analysis_id", "resume_document_id"):
+        bad = await client.post("/api/v1/job-applications", json={
+            "user_id": uid, "company": "A", "role_title": "B", key: "ghost",
+        })
+        assert bad.status_code == 422, key
+
+    created = await client.post("/api/v1/job-applications", json={
+        "user_id": uid, "company": "星海科技", "role_title": "Agent 工程师",
+        "applied_at": "2026-12-01", "next_follow_up_at": "2026-12-20", "note": "n",
+    })
+    assert created.status_code == 200
+    app_id = created.json()["id"]
+    assert created.json()["next_follow_up_at"] == "2026-12-20"
+
+    # Duplicate create.
+    dup = await client.post("/api/v1/job-applications", json={
+        "user_id": uid, "company": "星海科技", "role_title": "Agent 工程师",
+    })
+    assert dup.status_code == 409
+
+    # Search by company / role, including a no-match query.
+    for term, expected in (("星海", 1), ("AGENT", 1), ("不存在", 0)):
+        found = await client.get("/api/v1/job-applications",
+                                 params={"user_id": uid, "q": term})
+        assert found.status_code == 200
+        assert len(found.json()["items"]) == expected, term
+
+    await client.post("/api/v1/job-applications", json={
+        "user_id": uid, "company": "另一公司", "role_title": "另一个岗位",
+    })
+
+    # Update: not found, duplicate target, invalid fields, then a real edit
+    # that changes stage and appends history.
+    missing = await client.put("/api/v1/job-applications/no-such", json={
+        "user_id": uid, "expected_revision": 0,
+        "fields": {"company": "x", "role_title": "y", "stage": "待评估"},
+    })
+    assert missing.status_code == 404
+    bad = await client.put(f"/api/v1/job-applications/{app_id}", json={
+        "user_id": uid, "expected_revision": 1,
+        "fields": {"company": "x", "role_title": "y", "stage": "待跟进"},
+    })
+    assert bad.status_code == 422
+    conflict = await client.put(f"/api/v1/job-applications/{app_id}", json={
+        "user_id": uid, "expected_revision": 1,
+        "fields": {"company": "另一公司", "role_title": "另一个岗位", "stage": "待评估"},
+    })
+    assert conflict.status_code == 409
+    edited = await client.put(f"/api/v1/job-applications/{app_id}", json={
+        "user_id": uid, "expected_revision": 1, "fields": {
+            "company": "星海科技", "role_title": "资深 Agent 工程师",
+            "stage": "笔试/面试", "note": "更新",
+        },
+    })
+    assert edited.status_code == 200, edited.text
+    assert [h["stage"] for h in edited.json()["history"]] == ["待评估", "笔试/面试"]
+
+    # Stage change: not found and invalid stage.
+    assert (await client.post("/api/v1/job-applications/no-such/stage", json={
+        "user_id": uid, "stage": "Offer", "expected_revision": 0,
+    })).status_code == 404
+    assert (await client.post(f"/api/v1/job-applications/{app_id}/stage", json={
+        "user_id": uid, "stage": "待跟进", "expected_revision": 2,
+    })).status_code == 422
+
+    # Delete then second delete is 404.
+    assert (await client.delete(
+        f"/api/v1/job-applications/{app_id}", params={"user_id": uid},
+    )).status_code == 200
+    assert (await client.delete(
+        f"/api/v1/job-applications/{app_id}", params={"user_id": uid},
+    )).status_code == 404

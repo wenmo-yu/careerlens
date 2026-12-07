@@ -1,0 +1,13 @@
+{"version":10,"type":"context-options","origin":"library","browserName":"","playwrightVersion":"1.65.1","options":{},"platform":"win32","wallTime":1796635121157,"monotonicTime":9324.249,"sdkLanguage":"javascript","title":"public-demo.spec.ts:122 › static export index is served at the subpath"}
+{"type":"before","callId":"psnl@795","startTime":9325.94,"class":"APIRequestContext","method":"fetch","params":{"url":"/careerlens/demo-case/index.html","method":"GET"}}
+{"type":"log","callId":"psnl@795","time":9331.594,"message":"→ GET http://127.0.0.1:4178/careerlens/demo-case/index.html"}
+{"type":"log","callId":"psnl@795","time":9331.622,"message":"  user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36"}
+{"type":"log","callId":"psnl@795","time":9331.627,"message":"  accept: */*"}
+{"type":"log","callId":"psnl@795","time":9331.63,"message":"  accept-encoding: gzip,deflate,br"}
+{"type":"log","callId":"psnl@795","time":9336.933,"message":"← 200 OK"}
+{"type":"log","callId":"psnl@795","time":9336.973,"message":"  server: SimpleHTTP/0.6 Python/3.13.14"}
+{"type":"log","callId":"psnl@795","time":9336.979,"message":"  date: Mon, 07 Dec 2026 09:18:41 GMT"}
+{"type":"log","callId":"psnl@795","time":9336.984,"message":"  content-type: text/html"}
+{"type":"log","callId":"psnl@795","time":9336.989,"message":"  content-length: 31321"}
+{"type":"log","callId":"psnl@795","time":9336.994,"message":"  last-modified: Mon, 07 Dec 2026 08:56:06 GMT"}
+{"type":"after","callId":"psnl@795","endTime":9339.328,"result":{"response":{"url":"http://127.0.0.1:4178/careerlens/demo-case/index.html","status":200,"statusText":"OK","headers":[{"name":"Server","value":"SimpleHTTP/0.6 Python/3.13.14"},{"name":"Date","value":"Mon, 07 Dec 2026 09:18:41 GMT"},{"name":"Content-type","value":"text/html"},{"name":"Content-Length","value":"31321"},{"name":"Last-Modified","value":"Mon, 07 Dec 2026 08:56:06 GMT"}],"serverAddr":{"ipAddress":"127.0.0.1","port":4178},"timing":{"startTime":1796635121161,"domainLookupStart":-1,"domainLookupEnd":-1,"connectStart":0,"secureConnectionStart":-1,"connectEnd":5.970000000001164,"requestStart":5.970000000001164,"responseStart":7.880000000001019},"responseEndTiming":10.314000000000306,"fetchUid":"d330c5993e4cce07086c9f9d9949fc9a"}}}
