@@ -84,7 +84,7 @@ test("weekly schedule preview can be cancelled, saved and reloaded", async ({ pa
   await expect(saved).toContainText("每周 4 小时");
   await hours.fill("12");
   await page.getByRole("button", { name: "预览新排期" }).click();
-  await page.getByRole("button", { name: "保存案例排期" }).click();
+  await page.getByRole("button", { name: "保存新排期" }).click();
   await expect(saved).toContainText("每周 12 小时");
   await page.reload();
   await expect(saved).toContainText("每周 12 小时");
@@ -131,7 +131,8 @@ test("reset clears practiced changes and returns to the introduction", async ({ 
   await page.getByRole("button", { name: "重置案例", exact: true }).click();
   await expect(page).toHaveURL(/\/demo\/?$/);
   await page.getByRole("link", { name: "自由探索", exact: true }).click();
-  await expect(page.getByRole("main").getByText("准备 AI 应用开发实习", { exact: true })).toBeVisible();
+  await page.getByLabel("当前关注目标").selectOption({ label: "准备 AI 应用开发实习" });
+  await expect(page.locator(".dashboard-card").getByText("准备 AI 应用开发实习", { exact: true })).toBeVisible();
   await expect(page.getByText("临时目标", { exact: true })).toHaveCount(0);
   expect(problems).toEqual([]);
 });
@@ -152,20 +153,105 @@ test("public mode survives lost storage and guards management and Agent attachme
   expect(problems).toEqual([]);
 });
 
-test("all six guided steps lead from the case to the learning center", async ({ page }) => {
+test("guide receipts require operations, and direct completion starts empty", async ({ page }) => {
   const problems = watchCase(page);
+  await page.goto(`${BASE}/demo/guide?complete=1`);
+  await expect(page.getByRole("status")).toContainText("已体验 0 / 6 · 已跳过 0 · 未体验 6");
   await page.goto(`${BASE}/demo/guide`);
   await page.getByRole("link", { name: "开始案例引导" }).focus();
   await page.keyboard.press("Enter");
   const guide = page.getByRole("region", { name: "案例进度" });
-  for (let i = 1; i <= 6; i++) {
-    await expect(guide).toContainText(`案例引导 ${i} / 6`);
-    if (i < 6) await guide.getByRole("button", { name: /^下一步/ }).click();
-  }
-  await guide.getByRole("link", { name: "完成案例", exact: true }).click();
+  const evidence = page.getByRole("region", { name: "核对案例经历" });
+  await evidence.getByText("个人自述 · 林澈", { exact: true }).click();
+  await expect(evidence.getByText(/使用 Python、FastAPI 和 LangGraph/)).toBeVisible();
+  await expect(guide.getByRole("status")).toHaveText("已体验");
+  await evidence.getByRole("button", { name: "添加示例成果" }).click();
+  await expect(evidence.getByText("示例成果 · PostgreSQL 执行计划", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("个人经历与自述")).toHaveCount(0);
+  await page.reload();
+  await expect(guide.getByRole("status")).toHaveText("已体验");
+  await expect(evidence.getByText("示例成果 · PostgreSQL 执行计划", { exact: true })).toBeVisible();
+  await guide.getByRole("button", { name: /^下一步/ }).click();
+  await page.getByText("查看 MCP 的判断依据", { exact: true }).click();
+  await expect(guide.getByRole("status")).toHaveText("已体验");
+  await guide.getByRole("button", { name: /^下一步/ }).click();
+  await page.getByLabel("每周学习小时").fill("12");
+  await page.getByRole("button", { name: "预览新排期" }).click();
+  await page.getByRole("button", { name: "保存新排期" }).click();
+  await expect(guide.getByRole("status")).toHaveText("已体验");
+  await guide.getByRole("button", { name: /^下一步/ }).click();
+  const report = page.waitForEvent("download");
+  await page.getByRole("button", { name: "下载 Markdown", exact: true }).click();
+  expect(await readFile((await (await report).path())!, "utf8")).toContain("78.8%");
+  await expect(guide.getByRole("status")).toHaveText("已体验");
+  await guide.getByRole("button", { name: /^下一步/ }).click();
+  await page.getByRole("region", { name: "已生成的产出" }).getByRole("button", { name: /个人简历/ }).click();
+  await expect(guide.getByRole("status")).toHaveText("已体验");
+  await guide.getByRole("button", { name: /^下一步/ }).click();
+  await page.getByRole("button", { name: "新建投递记录" }).click();
+  await page.getByLabel("公司", { exact: true }).fill("案例实验室");
+  await page.getByLabel("投递岗位", { exact: true }).fill("后端实习");
+  await page.getByRole("button", { name: "保存投递" }).click();
+  await expect(guide.getByRole("status")).toHaveText("已体验");
+  await guide.getByRole("link", { name: "查看案例小结" }).click();
+  await expect(page.getByRole("status")).toContainText("已体验 6 / 6 · 已跳过 0 · 未体验 0");
   await page.getByRole("link", { name: "进入开发学习中心", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("自己的作品");
   await expect(page.getByRole("link", { name: "查看 A1–A8 任务" })).toHaveAttribute("href", /个人作品\/改造任务库$/);
+  expect(problems).toEqual([]);
+});
+
+test("skips do not count as completed receipts, and reset discards both", async ({ page }) => {
+  await page.goto(`${BASE}/workspace/profile?demo=1&guide=1`);
+  const progress = page.getByRole("region", { name: "案例进度" });
+  for (let step = 1; step <= 5; step++) {
+    await expect(progress).toContainText(`案例引导 ${step} / 6`);
+    await progress.getByRole("button", { name: /^跳过并继续/ }).click();
+  }
+  await progress.getByRole("link", { name: "查看案例小结" }).click();
+  await expect(page.getByRole("status")).toHaveText("已体验 0 / 6 · 已跳过 6 · 未体验 0");
+  await page.getByRole("link", { name: "继续探索案例" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "重置案例" }).click();
+  await expect(page).toHaveURL(/\/demo\/?$/);
+  await page.goto(`${BASE}/demo/guide?complete=1`);
+  await expect(page.getByRole("status")).toHaveText("已体验 0 / 6 · 已跳过 0 · 未体验 6");
+});
+
+test("two case analyses, report and browser history keep their own records", async ({ page }) => {
+  const problems = watchCase(page);
+  await page.goto(`${BASE}/workspace/jobs?analysis=demo-analysis-01`);
+  await expect(page.locator(".score-card strong")).toHaveText("78.8%");
+  await page.getByText("岗位分析历史", { exact: true }).click();
+  await page.getByRole("button", { name: "LLM 应用开发实习", exact: true }).click();
+  await expect(page.getByLabel("岗位名称")).toHaveValue("LLM 应用开发实习");
+  await expect(page.locator(".score-card strong")).not.toHaveText("78.8%");
+  await page.goBack();
+  await expect(page.locator(".score-card strong")).toHaveText("78.8%");
+  await page.goForward();
+  await expect(page.getByLabel("岗位名称")).toHaveValue("LLM 应用开发实习");
+  await page.goto(`${BASE}/workspace?analysis=demo-analysis-02&report=demo-report-01`);
+  await expect(page.locator(".report-preview")).toContainText("78.8%");
+  await page.goto(`${BASE}/workspace/jobs?analysis=missing`);
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("无法读取所选结果");
+  await expect(page.locator(".match-table")).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("legacy case storage resets and only case presets are offered", async ({ page }) => {
+  const problems = watchCase(page);
+  await page.goto(`${BASE}/demo/`);
+  await page.evaluate(() => {
+    sessionStorage.setItem("careerlens-case-v2:public-case", JSON.stringify({ userId: "public-case", analysis: { score: 1 } }));
+    sessionStorage.setItem("unrelated-preference", "kept");
+  });
+  await page.goto(`${BASE}/workspace/assistant`);
+  await expect(page.getByPlaceholder("询问你的职业画像…")).toHaveCount(0);
+  await page.getByRole("button", { name: "MCP 待核实和 Kubernetes 缺口有什么区别？", exact: true }).click();
+  await expect(page.getByText(/Kubernetes 是林澈本人确认的缺口/)).toBeVisible();
+  await page.getByRole("button", { name: "为什么认为我适合 Agent 开发？", exact: true }).click();
+  await expect(page.getByText(/现有证据支持你适合 Agent 应用开发/)).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("careerlens-case-v2:public-case"))).toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem("unrelated-preference"))).toBe("kept");
   expect(problems).toEqual([]);
 });
 

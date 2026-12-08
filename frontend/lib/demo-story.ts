@@ -33,3 +33,10 @@ export const demoStory = {
   statement: "我希望寻找 AI Agent 或 LLM 应用开发岗位。使用 Python、FastAPI 和 LangGraph 构建过多轮 Agent；使用 Qdrant 实现 RAG 检索，并通过 Docker 完成服务部署。熟悉 PostgreSQL、React 和 TypeScript。",
   jd: "要求熟悉 Python、FastAPI、LangGraph、RAG、PostgreSQL，了解 Docker，能搭建多轮 Agent。加分项：Kubernetes 部署经验；MCP 工具开发经验。",
 } as const;
+
+export const caseEvidenceExample = "补充材料：我为课程项目保存了 PostgreSQL 查询执行计划，并记录了加索引前后的对比。这是虚构练习材料，尚待核对。";
+
+export const caseQuestions = [
+  { id: "agent-evidence", question: "为什么认为我适合 Agent 开发？" },
+  { id: "skill-gap", question: "MCP 待核实和 Kubernetes 缺口有什么区别？" },
+] as const;

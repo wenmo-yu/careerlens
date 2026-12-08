@@ -52,7 +52,7 @@ pnpm --dir frontend install --frozen-lockfile
 pnpm --dir frontend dev
 ```
 
-用 `GET /health/live` 核对 API 是否启动。轻量模式的 `GET /health/ready` 只查数据库，SQLite 正常时返回 200。
+用 `GET /health/live` 核对 API 是否启动。轻量模式的 `GET /health/ready` 只查数据库，SQLite 正常时返回 200。文件型 SQLite 启用 WAL，便于 API 与后台进程并行读取。备份使用下文的一致性备份命令。
 
 ### 路径 B：容器只提供依赖，本机跑 API / Worker / Web
 
@@ -132,7 +132,10 @@ python -m app.runtime.agent.scheduler
 - `POST /api/v1/recommendations/roles`、`POST /api/v1/recommendations/learning-plan`：确定性方向与课程推荐。
 - `POST/GET /api/v1/saved-jobs` 保存或查询收藏，列表支持 `q`、`offset`、`limit`。`PUT /api/v1/saved-jobs/{id}` 按 `revision` 更新，`DELETE` 移除收藏。更新收藏保留独立的岗位分析。
 - `GET /api/v1/saved-jobs/compare?user_id=...&ids=ID1&ids=ID2` 对比所选两到三份收藏。有对应当前分析时返回资格与匹配摘要。
-- `GET /api/v1/learning/plans/{plan_id}` 读取计划与进度，`POST /api/v1/learning/plans/{plan_id}/progress` 更新一项状态、实际工时、成果证据或备注。计划 ID 使用对应岗位分析 ID。可提交 `estimated_hours_override`（1–1000，或 `null` 回退系统估算）调整单项预计工时；响应与列表返回 `effective_hours`（生效值）。工时只是计划输入，不改变能力状态。
+- `GET /api/v1/learning/plans/{plan_id}` 读取计划与进度，`POST /api/v1/learning/plans/{plan_id}/progress` 更新一项状态、实际工时、成果证据或备注。计划 ID 使用对应岗位分析 ID。可提交 `estimated_hours_override`（1–1000，或 `null` 回退系统估算）调整单项预计工时。进度记录里的 `effective_hours` 是当前预计工时输入，已确认的排期以 `effective_schedule` 为准。
+- `GET /api/v1/learning/plans/{plan_id}` 同时返回 `original_schedule` 和 `effective_schedule`。未重排的分析使用原始安排（版本 0）。
+- 排期写入先 `POST /api/v1/learning/plans/{plan_id}/schedule/preview`，填 `weekly_hours`（1–80）。保存时 `POST .../schedule/commit` 提交同一预算、预览的 `fingerprint`、`expected_revision`（预览的 `base_revision`）和 UUID `request_key`。输入发生变化时返回 409，请重新预览。相同请求键与输入可安全重试。
+- `GET .../schedule/versions` 支持 `offset` 与 `limit`。生成报告时可传 `schedule_version_id`，服务端校验它属于对应分析并保存当时的安排。旧客户端省略此字段时使用原始安排。
 
 **长期目标与求职跟踪**（均为用户自有过程记录，不生成能力事实）
 - `POST/GET /api/v1/career-goals` 新建或列出长期目标；`PUT /api/v1/career-goals/{id}` 按 `expected_revision` 更新，`DELETE` 移除。目标时间用 `YYYY-MM`，状态为 `active` / `archived`，只能关联自己的收藏 JD。

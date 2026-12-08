@@ -74,6 +74,7 @@ def test_alembic_upgrade_creates_current_schema(tmp_path):
         # HY4-C/D
         "saved_jobs",
         "learning_progress",
+        "learning_schedule_versions",
         "assessment_results",
         "user_constraints",
         "dimension_definitions",

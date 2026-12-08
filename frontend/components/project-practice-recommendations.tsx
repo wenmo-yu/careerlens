@@ -26,11 +26,13 @@ export function ProjectPracticeRecommendations({ matches, groups }: {
             <span className="practice-skill">{item.skill}</span>
             <strong>{item.task}</strong>
             <p className="practice-reason">{item.reason}</p>
-            <p className="practice-course">推荐课程：{item.course}</p>
-            <div className="practice-links">
-              <a href={item.courseUrl} target="_blank" rel="noreferrer">查看课程</a>
-              <a href={item.taskUrl} target="_blank" rel="noreferrer">查看改造任务</a>
-            </div>
+            {item.kind !== "review" && <>
+              <p className="practice-course">{item.kind === "learn" ? "推荐课程" : "参考说明"}：{item.course}</p>
+              <div className="practice-links">
+                <a href={item.courseUrl} target="_blank" rel="noreferrer">{item.kind === "learn" ? "查看课程" : "查看证据示例"}</a>
+                <a href={item.taskUrl} target="_blank" rel="noreferrer">{item.kind === "learn" ? "查看改造任务" : "查看成果回流指南"}</a>
+              </div>
+            </>}
           </article>
         ))}
       </div>

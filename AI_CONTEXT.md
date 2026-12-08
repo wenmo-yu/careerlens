@@ -168,7 +168,9 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `backend/app/models/wake.py` | `AgentWakeReport`：M8 唤醒对账诊断证据（窗口/错过/触发/跳过），不是业务事实 |
 | `backend/app/models/wiki.py` | `WikiPage` / `WikiRevision`：页面、版本、引用、链接关系 |
 | `backend/app/models/access_token.py` / `audit.py` / `evaluation.py` / `account_deletion.py` | 令牌、不含原文的审计、评测记录、账号删除回执 |
-| `backend/app/models/learning.py` | 画像推荐 `SavedJob` / `LearningProgress`：用户保存的 JD 与学习计划进度 |
+| `backend/app/models/learning.py` | 用户保存的 JD、学习进度与排期版本 |
+| `backend/app/services/learning_schedule.py` | 原任务顺序下的预览、版本保存和历史读取；复用用户级写入锁 |
+| `backend/migrations/versions/e8f9a0b1c2d3_learning_schedule_versions.py` | 新增排期版本表，历史分析读取原始排期 |
 | `backend/app/models/assessment.py` | 画像推荐 `AssessmentResult` / `UserConstraint`：自陈测评与约束，独立于事实画像 |
 | `backend/app/models/profile_extension.py` | 画像推荐 `DimensionDefinition` / `ProfileExtension`：用户可选画像维度 |
 | `backend/app/schemas/*.py` | Pydantic 请求/响应契约：auth、chat、evidence、job、profile、report、run、wiki、evaluation、privacy；画像推荐新增 catalog、profile_overview、assessment（快测/量表/约束/维度/画像模式/故事） |
@@ -323,7 +325,9 @@ HTTP/MCP 请求
 | `frontend/app/styles/base.css` / `shell.css` / `landing.css` / `workspace.css` | 基础排版与控件、站点外壳、营销页、工作台；新增样式按归属放进对应层 |
 | `frontend/components/career-workspace.tsx` | 工作台分区、案例入口、报告预览及任务结果导航。业务状态由 `use-workspace.ts` 管理 |
 | `frontend/lib/workspace-routes.ts` | 工作区路由与导航注册、旧分区锚点、静态站前缀和六步案例 |
-| `frontend/components/workspace-home.tsx` / `career-tracking.tsx` | 职业首页、排期预览、目标与投递的 CAS 编辑表单 |
+| `frontend/components/workspace-home.tsx` / `career-tracking.tsx` | 职业首页、版本排期、目标与投递的并发合并表单 |
+| `frontend/components/career-copilot.tsx` | 职业助手问答、引用与高级 Wiki 操作 |
+| `frontend/lib/demo-guide.ts` | 案例引导回执、跳过及重置 |
 | `frontend/e2e/happy-path.spec.ts` | Playwright 端到端：导入证据 → 画像 → 岗位匹配（真实确认 + worker）→ 报告；另有首页跳转与 404。`PW_CHANNEL=msedge` 可复用本机浏览器 |
 | `frontend/lib/use-workspace.ts` | 工作台全部状态与副作用（约 520 行）：32 个 state、26 个 handler、挂载时恢复已保存画像；改交互先看这里 |
 | `frontend/app/error.tsx` / `loading.tsx` / `not-found.tsx` | 路由级错误、加载与 404 状态页；样式在 `styles/shell.css` 的 `state-*` 段 |

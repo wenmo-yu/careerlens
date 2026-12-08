@@ -104,7 +104,7 @@ test.describe("workbench happy path", () => {
     await page.getByRole("button", { name: "保存收藏修改", exact: true }).click();
     await expect(page.getByText("收藏用的岗位名称", { exact: true })).toBeVisible();
     await page.getByText("岗位分析历史", { exact: true }).click();
-    await expect(page.locator("#matching").getByRole("link", { name: "AI Agent 开发实习生" })).toBeVisible();
+    await expect(page.locator("#matching").getByRole("button", { name: "AI Agent 开发实习生", exact: true })).toBeVisible();
     await page.getByLabel("每周学习小时").fill("5");
     await expect(page.locator(".score-card")).toContainText("岗位输入已变化");
     await openPane(page, "职业报告");
@@ -121,6 +121,21 @@ test.describe("workbench happy path", () => {
     await expect(page.locator(".report-meta")).toContainText("VERSION");
     await expect(page.locator(".report-preview article")).toHaveCount(8);
     await expect(page.locator(".report-preview")).toContainText("个人职业画像");
+    const oldReport = page.url();
+    await openPane(page, "岗位匹配");
+    await page.getByRole("button", { name: "查看学习与成长" }).click();
+    const plan = page.getByRole("region", { name: "已保存的学习计划" });
+    const before = new URL(page.url()).searchParams.get("analysis");
+    expect(before).toBeTruthy();
+    await page.getByLabel("每周学习小时").fill("12");
+    await page.getByRole("button", { name: "预览新排期" }).click();
+    await page.getByRole("button", { name: "保存新排期" }).click();
+    await expect(plan).toContainText("每周 12 小时 · 排期 v1");
+    expect(new URL(page.url()).searchParams.get("analysis")).toBe(before);
+    await page.reload();
+    await expect(plan).toContainText("每周 12 小时 · 排期 v1");
+    await page.goto(oldReport);
+    await expect(page.locator(".report-preview article")).toHaveCount(8);
   });
 
   test("opens the result of a completed document upload", async ({ page }) => {
@@ -212,6 +227,9 @@ test.describe("workbench happy path", () => {
     await expect(page.getByText("整理一份项目作品", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "编辑目标", exact: true }).click();
     await page.getByLabel("目标名称").fill("并发中的本地草稿");
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await page.getByRole("navigation", { name: "职业工作区" }).getByRole("link", { name: "个人档案" }).click();
+    await expect(page.getByLabel("目标名称")).toHaveValue("并发中的本地草稿");
     const owner = await page.evaluate(() => sessionStorage.getItem("careerlens-local-workspace"));
     const other = await page.context().newPage();
     try {
@@ -219,6 +237,7 @@ test.describe("workbench happy path", () => {
       await other.goto("/workspace/growth");
       await other.getByRole("button", { name: "编辑目标", exact: true }).click();
       await other.getByLabel("目标名称").fill("另一窗口已保存");
+      await other.getByLabel("下一步或备注").fill("另一窗口的备注");
       await other.getByRole("button", { name: "保存目标", exact: true }).click();
       await expect(other.getByText("另一窗口已保存", { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "保存目标", exact: true }).click();
@@ -226,9 +245,12 @@ test.describe("workbench happy path", () => {
       await expect(page.getByLabel("目标名称")).toHaveValue("并发中的本地草稿");
       await page.getByRole("button", { name: "读取最新目标", exact: true }).click();
       await expect(page.getByText("另一窗口已保存", { exact: true })).toBeVisible();
-      await page.getByRole("button", { name: "保留草稿，用最新版本继续编辑", exact: true }).click();
-      await page.getByRole("button", { name: "保存目标", exact: true }).click();
+      const merge = page.getByRole("region", { name: "合并编辑冲突" });
+      await expect(merge.getByRole("button", { name: "保存合并结果" })).toBeDisabled();
+      await merge.getByLabel("目标名称").selectOption("mine");
+      await merge.getByRole("button", { name: "保存合并结果" }).click();
       await expect(page.getByText("并发中的本地草稿", { exact: true })).toBeVisible();
+      await expect(page.getByText("另一窗口的备注", { exact: true })).toBeVisible();
     } finally { await other.close(); }
     await page.goto("/workspace/jobs?tab=applications");
     await page.getByRole("button", { name: "新建投递记录", exact: true }).click();
@@ -262,7 +284,7 @@ test.describe("workbench happy path", () => {
     const original = await identity.innerText();
     await page.getByRole("button", { name: "体验虚拟案例" }).click();
     await page.getByRole("button", { name: "进入林澈案例" }).click();
-    await expect(identity).toHaveText(/^demo-[0-9a-f]{8}$/);
+    await expect(identity).toHaveText("林澈 · 虚构案例");
     await openPane(page, "档案与产出");
     const downloadWord = page.getByRole("button", { name: "下载 Word（.doc）", exact: true });
     await expect(downloadWord).toBeVisible();
@@ -276,10 +298,11 @@ test.describe("workbench happy path", () => {
     expect(body).toContain("<h2>");
 
     await openPane(page, "岗位匹配");
+    await page.getByRole("button", { name: "查看学习与成长", exact: true }).click();
     await page.getByLabel("每周学习小时").fill("12");
-    await page.getByRole("button", { name: "更新学习排期", exact: true }).click();
-    await completeRun(page, "岗位分析");
-    await expect(page.locator(".path-card")).toContainText("当前排期约 3 周");
+    await page.getByRole("button", { name: "预览新排期" }).click();
+    await page.getByRole("button", { name: "保存新排期" }).click();
+    await expect(page.getByRole("region", { name: "已保存的学习计划" })).toContainText("排期 v1");
     await openPane(page, "职业报告");
     await page.getByRole("button", { name: /生成职业报告|生成新版本/ }).click();
     await completeRun(page, "职业报告");

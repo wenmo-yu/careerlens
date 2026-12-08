@@ -44,6 +44,15 @@ describe("practice recommendations", () => {
     assert.deepEqual(selectRecommendations(matches), []);
   });
 
+  it("asks to read the JD for an unresolved group without recommending a course", () => {
+    const [action] = selectRecommendations([
+      { id: "g1", name: "MCP", status: "gap", unresolved_group: true },
+    ]);
+    assert.equal(action.kind, "review");
+    assert.equal(action.courseUrl, "");
+    assert.match(action.reason, /岗位原文/);
+  });
+
   it("recommends a course only for a confirmed gap, with a specific link", () => {
     const recs = selectRecommendations([{ name: "RAG 检索", status: "gap" }]);
     assert.equal(recs.length, 1);
@@ -72,14 +81,17 @@ describe("practice recommendations", () => {
       { id: "a", name: "MCP", status: "gap" },
       { id: "b", name: "检索增强生成", status: "partial" },
       { id: "c", name: "Docker", status: "gap" },
+      { id: "d", name: "FastAPI", status: "unknown" },
     ];
     const chosen = selectRecommendations(matches, [
       { id: "a", status: "gap", scorable: true, priority: "preferred" },
       { id: "b", status: "partial", scorable: true, priority: "required" },
       { id: "c", status: "gap", scorable: false, priority: "required" },
+      { id: "d", status: "unknown", scorable: true, priority: "required" },
     ]);
-    assert.deepEqual(chosen.map((item) => item.taskId), ["A4", "A8", "evidence"]);
-    assert.match(chosen[2].reason, /Docker尚待核实/);
+    assert.deepEqual(chosen.map((item) => item.taskId), ["A4", "A8", "evidence", "review"]);
+    assert.match(chosen[2].reason, /FastAPI尚待核实/);
+    assert.match(chosen[3].reason, /Docker.*核对/);
   });
 
   it("deduplicates by task and ignores unmapped skills", () => {

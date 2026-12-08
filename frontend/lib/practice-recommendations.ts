@@ -20,7 +20,7 @@ export type PracticeRecommendation = {
   taskId: string;
   taskUrl: string;
   reason: string;
-  kind: "learn" | "evidence";
+  kind: "learn" | "evidence" | "review";
 };
 
 const TUTORIAL = "https://wenmo-yu.github.io/careerlens/#/";
@@ -120,14 +120,14 @@ export function groupByRequirement(matches: GapLike[], groups?: ServerGroup[]) {
       (STATUS_ORDER[item.status] ?? 0) > (STATUS_ORDER[best.status] ?? 0) ? item : best,
     );
     return [id, { name: strongest.name,
-      status: members.some((row) => row.unresolved_group) ? "unknown" : strongest.status,
+      status: members.some((row) => row.unresolved_group) ? "review" : strongest.status,
       priority: members.some((row) => row.priority === "required") ? "required" : "preferred",
     }] as const;
   }));
   if (!groups) return [...fallback.values()];
   return groups.flatMap((group) => {
     const name = group.representative?.name ?? fallback.get(group.id)?.name;
-    return name ? [{ name, status: group.scorable ? group.status : "unknown", priority: group.priority }] : [];
+    return name ? [{ name, status: group.scorable ? group.status : "review", priority: group.priority }] : [];
   });
 }
 
@@ -163,6 +163,14 @@ export function selectRecommendations(matches: GapLike[], official?: ServerGroup
       task: "补充可核验材料", taskId: "evidence", taskUrl: REFLOW,
       reason: `${unresolved.join("、")}尚待核实。先提供可引用的证据，再决定是否安排学习。`,
       kind: "evidence",
+    });
+  }
+  const review = [...new Set(groups.filter((group) => group.status === "review").map((group) => group.name))];
+  if (review.length) {
+    byTask.set("review", {
+      skill: "招聘要求待核对", course: "", courseUrl: "", task: "先核对岗位原文",
+      taskId: "review", taskUrl: "", kind: "review",
+      reason: `${review.join("、")}的条件没有完整解析。请先打开岗位原文核对招聘方的要求。`,
     });
   }
   return [...byTask.values()];

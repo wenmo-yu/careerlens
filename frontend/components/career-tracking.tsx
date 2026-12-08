@@ -1,12 +1,15 @@
 "use client";
 
+import { recordGuideStep } from "@/lib/demo-guide";
+import { registerWorkspaceDraft } from "@/lib/workspace-routes";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   APPLICATION_STAGES, ApiError, changeApplicationStage, createCareerGoal, createJobApplication,
   deleteCareerGoal, deleteJobApplication, getCareerDocuments, listCareerGoals, listJobApplications,
+  listJobAnalyses,
   updateCareerGoal, updateJobApplication,
   type ApplicationFields, type ApplicationStage, type CareerDocumentVersion, type CareerGoal,
-  type GoalFields, type JobAnalysis, type JobApplication, type SavedJob,
+  type GoalFields, type JobAnalysis, type JobApplication, type JobHistoryEntry, type SavedJob,
 } from "@/lib/api";
 
 type BaseProps = { userId: string; busy: boolean; savedJobs: SavedJob[]; onNotice: (text: string) => void };
@@ -16,13 +19,83 @@ const isConflict = (error: unknown) => error instanceof ApiError && error.status
 const liveRef = (value?: string | null) => value && value !== "来源已删除" ? value : "";
 const today = () => new Date().toLocaleDateString("sv-SE");
 
-export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob }: BaseProps & { onOpenJob: (job: SavedJob) => void }) {
+const fieldNames: Record<string, string> = {
+  title: "目标名称", target_role: "目标岗位", target_date: "目标月份",
+  weekly_hours: "每周投入", status: "目标状态", saved_job_ids: "关联收藏岗位",
+  note: "备注", company: "公司", role_title: "投递岗位", stage: "投递阶段",
+  applied_at: "投递日期", next_follow_up_at: "下次跟进日期",
+  saved_job_id: "收藏岗位", analysis_id: "岗位分析", resume_document_id: "简历版本",
+};
+
+function EditConflict<T extends GoalFields | ApplicationFields>({ baseline, draft, latest, onSave, onDiscard }: {
+  baseline: T; draft: T; latest: T; onSave: (value: T) => void; onDiscard: () => void;
+}) {
+  const [choices, setChoices] = useState<Partial<Record<keyof T, "mine" | "remote">>>({});
+  const fields = Object.keys(draft) as (keyof T)[];
+  const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const conflicts = fields.filter((key) => !equal(baseline[key], draft[key])
+    && !equal(baseline[key], latest[key]) && !equal(draft[key], latest[key]));
+  const display = (value: T[keyof T]) => Array.isArray(value) ? value.join("、") || "无"
+    : value === undefined ? "保留已失效的引用" : String(value ?? "无") || "无";
+  return <section className="tracking-conflict" aria-label="合并编辑冲突">
+    <p>其他窗口和你的草稿都已读取。只合并你修改过的字段。同一字段两边都改过时，请选择保留哪一项。</p>
+    {conflicts.map((key) => <label key={String(key)}>{fieldNames[String(key)] ?? String(key)}
+      <select value={choices[key] ?? ""} onChange={(event) => {
+        const value = event.target.value as "mine" | "remote";
+        setChoices((current) => ({ ...current, [key]: value }));
+      }}>
+        <option value="">请选择</option>
+        <option value="mine">我的草稿 · {display(draft[key])}</option>
+        <option value="remote">最新记录 · {display(latest[key])}</option>
+      </select>
+    </label>)}
+    <button type="button" disabled={conflicts.some((key) => !choices[key])} onClick={() => {
+      const merged = { ...latest };
+      for (const key of fields) {
+        if (!equal(baseline[key], draft[key]) && choices[key] !== "remote") merged[key] = draft[key];
+      }
+      onSave(merged);
+    }}>保存合并结果</button>
+    <button type="button" className="secondary" onClick={onDiscard}>放弃草稿</button>
+  </section>;
+}
+
+const brokenRef = "__deleted_source__";
+function applicationRef(value?: string | null) {
+  return value === "来源已删除" ? undefined : value || null;
+}
+
+function applicationFields(row: JobApplication): ApplicationFields {
+  return {
+    company: row.company, role_title: row.role_title, stage: row.stage, note: row.note,
+    applied_at: row.applied_at, next_follow_up_at: row.next_follow_up_at,
+    saved_job_id: applicationRef(row.links.saved_job), analysis_id: applicationRef(row.links.analysis),
+    resume_document_id: applicationRef(row.links.resume_document),
+  };
+}
+
+function formReference(input: FormData, name: string) {
+  const value = field(input, name);
+  return value === brokenRef ? undefined : value || null;
+}
+
+export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob, analysis, onPreviewBudget }: BaseProps & {
+  onOpenJob: (job: SavedJob) => void;
+  analysis: JobAnalysis | null;
+  onPreviewBudget: (hours: number) => void;
+}) {
   const [rows, setRows] = useState<CareerGoal[] | null>(null);
   const [edit, setEdit] = useState<CareerGoal | "new" | null>(null);
   const [saving, setSaving] = useState(false);
   const [reload, setReload] = useState(0);
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState(false);
+  const [draft, setDraft] = useState<GoalFields | null>(null);
+  const [edited, setEdited] = useState(false);
+  useEffect(() => {
+    if (edit && edited) return registerWorkspaceDraft();
+  }, [edit, edited]);
+
   useEffect(() => {
     let active = true;
     void listCareerGoals(userId).then(({ items }) => { if (active) setRows(items); },
@@ -36,7 +109,7 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob }: Base
     setConflict(false);
     try {
       await action();
-      if (close) setEdit(null);
+      if (close) { setEdited(false); setEdit(null); }
       onNotice(notice);
       setReload((value) => value + 1);
     } catch (error) {
@@ -58,6 +131,7 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob }: Base
       status: editing?.status ?? "active", saved_job_ids: input.getAll("saved_jobs").map(String),
     };
     if (!fields.title) { setError("请输入目标名称。"); return; }
+    setDraft(fields);
     void perform(() => editing ? updateCareerGoal(userId, editing.id, fields, editing.revision)
       : createCareerGoal(userId, fields), "目标已保存。", true);
   };
@@ -67,7 +141,7 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob }: Base
       <p>目标帮助你选择岗位和投入时间。能力记录由真实成果支撑。</p></div>
       {!edit && <button type="button" disabled={locked} onClick={() => { setError(""); setEdit("new"); }}>新建目标</button>}
     </div>
-    {edit && <form key={editing?.id ?? "new"} className="input-panel tracking-editor" onSubmit={apply}>
+    {edit && <form key={editing?.id ?? "new"} className="input-panel tracking-editor" onChangeCapture={() => setEdited(true)} onSubmit={apply}>
       <fieldset disabled={locked}>
         <legend>{editing ? "编辑目标" : "填写新目标"}</legend>
         <div className="tracking-fields">
@@ -85,13 +159,18 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob }: Base
         </fieldset>
         <label>下一步或备注<textarea name="note" maxLength={4000} defaultValue={editing?.note} rows={3} /></label>
         <div className="report-actions"><button disabled={conflict}>保存目标</button>
-          <button type="button" className="secondary" onClick={() => { setEdit(null); setConflict(false); setError(""); }}>取消编辑</button></div>
+          <button type="button" className="secondary" onClick={() => { setEdited(false); setEdit(null); setConflict(false); setError(""); }}>取消编辑</button></div>
       </fieldset>
     </form>}
     {error && <div role="alert" className="tracking-error"><p>{error}</p>
       <button type="button" className="secondary" disabled={locked} onClick={() => setReload((n) => n + 1)}>读取最新目标</button>
-      {conflict && editing && newer && newer.revision > editing.revision && <button type="button" className="secondary"
-        onClick={() => { setEdit(newer); setConflict(false); setError(""); }}>保留草稿，用最新版本继续编辑</button>}
+      {conflict && draft && editing && newer && newer.revision > editing.revision &&
+        <EditConflict key={newer.revision} baseline={editing} draft={draft} latest={newer}
+          onSave={(fields) => {
+            setDraft(fields);
+            setEdit(newer);
+            void perform(() => updateCareerGoal(userId, newer.id, fields, newer.revision), "目标已保存。", true);
+          }} onDiscard={() => { setEdited(false); setEdit(null); setDraft(null); setConflict(false); setError(""); }} />}
     </div>}
     {rows === null ? <p role="status">正在读取目标…</p>
       : rows.length === 0 ? <p className="insight-empty">还没有目标。可以从一个想持续跟进的方向开始。</p>
@@ -104,6 +183,11 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob }: Base
             className="linklike" disabled={locked} onClick={() => onOpenJob(job)}>打开岗位 · {job.title}</button>)}
         </div>
         <div className="tracking-actions">
+          {row.status === "active" && row.weekly_hours > 0 && analysis?.learning_path.length
+            && savedJobs.some((job) => row.saved_job_ids.includes(job.id) && job.jd_text.trim() === analysis.jd_text.trim())
+            ? <button className="secondary" type="button" disabled={locked} onClick={() => onPreviewBudget(row.weekly_hours)}>
+              按目标预算准备排期
+            </button> : null}
           <button className="secondary" type="button" disabled={locked || !!edit} onClick={() => { setError(""); setEdit(row); }}>编辑目标</button>
           <button className="secondary" type="button" disabled={locked || !!edit} onClick={() => void perform(
             () => updateCareerGoal(userId, row.id, { ...row, status: row.status === "active" ? "archived" : "active" }, row.revision),
@@ -120,12 +204,22 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob }: Base
 export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice }: BaseProps & { analysis: JobAnalysis | null }) {
   const [rows, setRows] = useState<JobApplication[] | null>(null);
   const [versions, setVersions] = useState<CareerDocumentVersion[]>([]);
+  const [analyses, setAnalyses] = useState<JobHistoryEntry[]>([]);
+  const [analysisOffset, setAnalysisOffset] = useState(0);
+  const [moreAnalyses, setMoreAnalyses] = useState(false);
+  const [filter, setFilter] = useState<"all" | "due" | ApplicationStage>("all");
   const [edit, setEdit] = useState<JobApplication | "new" | null>(null);
   const [saving, setSaving] = useState(false);
   const [reload, setReload] = useState(0);
   const [error, setError] = useState("");
   const [docsError, setDocsError] = useState(false);
   const [conflict, setConflict] = useState(false);
+  const [draft, setDraft] = useState<ApplicationFields | null>(null);
+  const [edited, setEdited] = useState(false);
+  useEffect(() => {
+    if (edit && edited) return registerWorkspaceDraft();
+  }, [edit, edited]);
+
   useEffect(() => {
     let active = true;
     void listJobApplications(userId).then(({ items }) => { if (active) setRows(items); },
@@ -136,15 +230,30 @@ export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice }
     return () => { active = false; };
   }, [reload, userId]);
 
+  useEffect(() => {
+    let active = true;
+    void listJobAnalyses(userId, "", analysisOffset).then((page) => {
+      if (!active) return;
+      setAnalyses((prior) => analysisOffset
+        ? [...prior, ...page.items.filter((item) => !prior.some((row) => row.id === item.id))]
+        : page.items);
+      setMoreAnalyses(page.has_more);
+    }, () => {
+      if (active) setError("暂时无法读取历史分析。现有投递的引用仍可保留。");
+    });
+    return () => { active = false; };
+  }, [userId, analysisOffset]);
+
   const currentDate = today();
   const editing = edit && edit !== "new" ? edit : null;
   const newer = rows?.find((row) => row.id === editing?.id);
   const locked = busy || saving;
-  async function perform(action: () => Promise<unknown>, message: string, close = false) {
+  async function perform(action: () => Promise<JobApplication | { deleted: boolean }>, message: string, close = false) {
     setSaving(true); setError(""); setConflict(false);
     try {
-      await action();
-      if (close) setEdit(null);
+      const result = await action();
+      if ("id" in result) recordGuideStep("followup", result.id);
+      if (close) { setEdited(false); setEdit(null); }
       setReload((value) => value + 1);
       onNotice(message);
     } catch (error) {
@@ -160,10 +269,11 @@ export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice }
       company: field(input, "company"), role_title: field(input, "role"),
       stage: field(input, "stage") as ApplicationStage, applied_at: field(input, "applied_at"),
       next_follow_up_at: field(input, "follow_up"), note: field(input, "note"),
-      saved_job_id: field(input, "saved_job") || null, analysis_id: field(input, "analysis") || null,
-      resume_document_id: field(input, "resume") || null,
+      saved_job_id: formReference(input, "saved_job"), analysis_id: formReference(input, "analysis"),
+      resume_document_id: formReference(input, "resume"),
     };
     if (!fields.company || !fields.role_title) { setError("请填写公司和岗位名称。"); return; }
+    setDraft(fields);
     void perform(() => editing ? updateJobApplication(userId, editing.id, fields, editing.revision)
       : createJobApplication(userId, fields), editing ? "投递已更新。" : "投递已记录。", true);
   }
@@ -173,7 +283,7 @@ export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice }
       <p>保存自己准备投递或已投递的岗位。跟进日期和投递阶段可以独立编辑。</p></div>
       {!edit && <button type="button" disabled={locked} onClick={() => { setError(""); setEdit("new"); }}>新建投递记录</button>}
     </div>
-    {edit && <form key={editing?.id ?? "new"} className="input-panel tracking-editor" onSubmit={apply}>
+    {edit && <form key={editing?.id ?? "new"} className="input-panel tracking-editor" onChangeCapture={() => setEdited(true)} onSubmit={apply}>
       <fieldset disabled={locked}>
         <legend>{editing ? "编辑投递" : "填写投递信息"}</legend>
         <div className="tracking-fields">
@@ -183,40 +293,63 @@ export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice }
             {APPLICATION_STAGES.map((stage) => <option key={stage}>{stage}</option>)}</select></label>
           <label>投递日期<input name="applied_at" type="date" defaultValue={editing?.applied_at} /></label>
           <label>下次跟进日期<input name="follow_up" type="date" defaultValue={editing?.next_follow_up_at} /></label>
-          <label>关联收藏岗位<select name="saved_job" defaultValue={liveRef(editing?.links.saved_job)}>
+          <label>关联收藏岗位<select name="saved_job" defaultValue={editing?.links.saved_job === "来源已删除" ? brokenRef : liveRef(editing?.links.saved_job)}>
+            {editing?.links.saved_job === "来源已删除" && <option value={brokenRef}>保留原引用（来源已删除）</option>}
             <option value="">暂不关联</option>
             {savedJobs.map((job) => <option key={job.id} value={job.id}>{job.title}</option>)}
             {liveRef(editing?.links.saved_job) && !savedJobs.some((job) => job.id === editing?.links.saved_job) &&
               <option value={liveRef(editing?.links.saved_job)}>保留原有岗位引用</option>}
           </select></label>
-          <label>关联岗位分析<select name="analysis" defaultValue={liveRef(editing?.links.analysis)}>
+          <label>关联岗位分析<select name="analysis" defaultValue={editing?.links.analysis === "来源已删除" ? brokenRef : editing ? liveRef(editing.links.analysis) : analysis?.id ?? ""}>
+            {editing?.links.analysis === "来源已删除" && <option value={brokenRef}>保留原引用（来源已删除）</option>}
             <option value="">暂不关联</option>
             {analysis && <option value={analysis.id}>{analysis.title} · 当前分析</option>}
-            {liveRef(editing?.links.analysis) && analysis?.id !== editing?.links.analysis &&
+            {analyses.filter((row) => row.id !== analysis?.id).map((row) => <option key={row.id} value={row.id}>
+              {row.title} · {row.created_at.slice(0, 10)}
+            </option>)}
+            {liveRef(editing?.links.analysis) && analysis?.id !== editing?.links.analysis
+              && !analyses.some((row) => row.id === editing?.links.analysis) &&
               <option value={liveRef(editing?.links.analysis)}>保留原有分析引用</option>}
           </select></label>
-          <label>使用的简历版本<select name="resume" defaultValue={liveRef(editing?.links.resume_document)}>
+          <label>使用的简历版本<select name="resume" defaultValue={editing?.links.resume_document === "来源已删除" ? brokenRef : liveRef(editing?.links.resume_document)}>
+            {editing?.links.resume_document === "来源已删除" && <option value={brokenRef}>保留原引用（来源已删除）</option>}
             <option value="">暂不关联</option>
             {versions.map((row) => <option key={row.id} value={row.id}>{row.content.title} · v{row.version}</option>)}
             {liveRef(editing?.links.resume_document) && !versions.some((row) => row.id === editing?.links.resume_document) &&
               <option value={liveRef(editing?.links.resume_document)}>保留原有简历版本</option>}
           </select></label>
         </div>
+        {moreAnalyses && <button className="secondary" type="button" onClick={() => setAnalysisOffset((offset) => offset + 15)}>
+          加载更多历史分析
+        </button>}
         {docsError && <p role="status">暂时无法加载简历版本。可保留当前引用，或稍后重试。</p>}
         <label>备注<textarea name="note" maxLength={4000} defaultValue={editing?.note} rows={3} /></label>
         <div className="report-actions"><button disabled={conflict}>保存投递</button>
-          <button type="button" className="secondary" onClick={() => { setEdit(null); setConflict(false); setError(""); }}>取消编辑</button></div>
+          <button type="button" className="secondary" onClick={() => { setEdited(false); setEdit(null); setConflict(false); setError(""); }}>取消编辑</button></div>
       </fieldset>
     </form>}
     {error && <div role="alert" className="tracking-error"><p>{error}</p>
       <button type="button" className="secondary" disabled={locked} onClick={() => setReload((n) => n + 1)}>读取最新投递</button>
-      {conflict && editing && newer && newer.revision > editing.revision && <button type="button" className="secondary"
-        onClick={() => { setEdit(newer); setConflict(false); setError(""); }}>保留草稿，用最新版本继续编辑</button>}
+      {conflict && draft && editing && newer && newer.revision > editing.revision &&
+        <EditConflict key={newer.revision} baseline={applicationFields(editing)} draft={draft} latest={applicationFields(newer)}
+          onSave={(fields) => {
+            setDraft(fields);
+            setEdit(newer);
+            void perform(() => updateJobApplication(userId, newer.id, fields, newer.revision), "投递已更新。", true);
+          }} onDiscard={() => { setEdited(false); setEdit(null); setDraft(null); setConflict(false); setError(""); }} />}
     </div>}
+    {rows && rows.length > 0 && <label>筛选投递<select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
+      <option value="all">全部投递</option><option value="due">跟进已到期</option>
+      {APPLICATION_STAGES.map((stage) => <option key={stage}>{stage}</option>)}
+    </select></label>}
     {rows === null ? <p role="status">正在读取投递记录…</p>
       : rows.length === 0 ? <p className="insight-empty">还没有投递记录。可从一份准备投递的岗位开始。</p>
       : <div className="application-grid">
-        {[...rows].sort((a, b) => (a.next_follow_up_at || "9999").localeCompare(b.next_follow_up_at || "9999")).map((row) => <article key={row.id} className="application-card">
+        {rows.filter((row) => filter === "all" || (filter === "due"
+          ? row.stage !== "已结束" && row.next_follow_up_at && row.next_follow_up_at <= currentDate
+          : row.stage === filter))
+          .sort((a, b) => (a.next_follow_up_at || "9999").localeCompare(b.next_follow_up_at || "9999") || a.id.localeCompare(b.id))
+          .map((row) => <article key={row.id} className="application-card">
           <div className="application-head"><h3>{row.role_title}</h3><span>{row.company}</span></div>
           <p>{row.next_follow_up_at ? `${row.next_follow_up_at <= currentDate && row.stage !== "已结束" ? "待跟进" : "下次跟进"} · ${row.next_follow_up_at}`
             : "未设跟进日期"}{row.applied_at ? " · 投递于 " + row.applied_at : ""}</p>

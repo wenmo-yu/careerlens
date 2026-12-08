@@ -89,7 +89,11 @@ export function demoTracking(store: Store, path: string, method: string, body: s
   const next: JobApplication = {
     id: existing?.id ?? crypto.randomUUID(), company, role_title, stage, applied_at, next_follow_up_at, note,
     history: existing?.stage === stage ? history : [...history, { stage, at: now.slice(0, 10), note: existing ? "编辑阶段" : "创建记录" }],
-    links: { saved_job: saved_job_id, analysis: analysis_id, resume_document: resume_document_id },
+    links: {
+      saved_job: saved_job_id === undefined ? existing?.links.saved_job : saved_job_id,
+      analysis: analysis_id === undefined ? existing?.links.analysis : analysis_id,
+      resume_document: resume_document_id === undefined ? existing?.links.resume_document : resume_document_id,
+    },
     revision: (existing?.revision ?? -1) + 1, created_at: existing?.created_at ?? now, updated_at: now,
   };
   store.applications = [next, ...store.applications.filter((record) => record.id !== id)];

@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class ReportDraftInput(BaseModel):
     job_analysis_id: str = Field(min_length=1, max_length=36)
+    schedule_version_id: str | None = Field(default=None, min_length=1, max_length=36)
     assessment_result_ids: list[Annotated[str, Field(min_length=1, max_length=36)]] = Field(
         default_factory=list, max_length=3,
     )

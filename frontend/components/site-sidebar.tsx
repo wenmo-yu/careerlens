@@ -5,7 +5,7 @@ import { exitDemoCase, useDemoMode, useLocalWorkspaceUser } from "@/lib/local-wo
 import { publicDemoForced } from "@/lib/demo-case";
 import {
   openWorkspacePane, readWorkspaceLocation, siteHref, subscribeWorkspaceLocation,
-  workspaceAreas, workspaceHref, workspacePane, type WorkspacePane,
+  workspaceAreas, workspaceHref, workspacePane, workspaceRecord, type WorkspacePane,
 } from "@/lib/workspace-routes";
 
 const NAV_STATE_KEY = "careerlens-nav-collapsed";
@@ -38,7 +38,7 @@ export function useNavigationCollapsed() {
 export function useWorkspaceView() {
   const location = useSyncExternalStore(subscribeWorkspaceLocation, readWorkspaceLocation, () => SERVER_LOCATION);
   const url = new URL(location);
-  return { pane: workspacePane(url), guided: url.searchParams.get("guide") === "1" };
+  return { ...workspaceRecord(url), pane: workspacePane(url), guided: url.searchParams.get("guide") === "1" };
 }
 
 function followPane(event: MouseEvent<HTMLAnchorElement>, id: WorkspacePane) {
@@ -88,7 +88,7 @@ export function SiteSidebar() {
     <aside className={`site-sidebar${collapsed ? " is-collapsed" : ""}`} inert={collapsed}
       aria-hidden={collapsed} aria-label="站点导航">
       <div className="sidebar-head">
-        <a className="sidebar-brand" href={siteHref("/")} aria-label="CareerLens 首页">
+        <a className="sidebar-brand" href={siteHref("/")} title="CareerLens 首页">
           <span className="site-brand-mark" aria-hidden="true">C</span><strong>CareerLens</strong>
         </a>
         <button id="nav-collapse" type="button" className="sidebar-toggle" onClick={() => setNavigationCollapsed(true)}
@@ -104,7 +104,7 @@ export function SiteSidebar() {
       <div className="sidebar-foot">
         <div className="sidebar-identity">
           <span className="sidebar-avatar" aria-hidden="true">{demo ? "案" : "我"}</span>
-          <span className="sidebar-identity-copy"><small>{demo ? "虚构练习空间" : "职业工作区"}</small><b>{user}</b></span>
+          <span className="sidebar-identity-copy"><small>{demo ? "虚构练习空间" : "职业工作区"}</small><b>{demo ? "林澈 · 虚构案例" : user}</b></span>
         </div>
         {demo && <button type="button" className="sidebar-exit" onClick={() => {
           if (!publicDemoForced() || window.confirm("清除本窗口的案例进度并返回案例介绍？")) {

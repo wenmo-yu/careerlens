@@ -12,13 +12,17 @@ export function matchStatus(match: Match) {
   return "待核实";
 }
 
-export function EvidenceReference({ id, label }: { id: string; label: string }) {
+export function EvidenceReference({ id, label, onOpened }: { id: string; label: string; onOpened?: (id: string) => void }) {
   const [source, setSource] = useState<EvidenceItem | null>(null);
   const [error, setError] = useState(false);
   return <details onToggle={(event) => {
     if (!event.currentTarget.open || source) return;
     setError(false);
-    void getEvidence(id).then(setSource, () => setError(true));
+    const details = event.currentTarget;
+    void getEvidence(id).then((item) => {
+      setSource(item);
+      if (details.isConnected && details.open) onOpened?.(item.id);
+    }, () => setError(true));
   }}>
     <summary>{label}</summary>
     {error ? <p role="alert">证据已删除或当前工作区无法读取。</p>

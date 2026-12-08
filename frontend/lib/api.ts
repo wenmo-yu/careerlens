@@ -6,6 +6,11 @@ import {
 } from "./desktop";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+
+export function workspaceServiceIdentity() {
+  return desktopServer() ?? API_URL;
+}
+
 export const SESSION_CHANGE = "careerlens-session-change";
 const SESSION_STORAGE_KEY = "careerlens_access_token";
 let requestScope = new AbortController();
@@ -147,6 +152,8 @@ export type CareerReport = {
     job_matching: Match[];
     skill_gaps: Match[];
     learning_path: JobAnalysis["learning_path"];
+    learning_schedule_version_id?: string | null;
+    learning_schedule_version?: number;
     action_plan: string[];
     user_note?: string;
     self_exploration?: Array<{ instrument: string; version: string; scores: Record<string, unknown> }>;
@@ -357,7 +364,7 @@ export type RunRequest =
   | { operation: "job_analysis"; input: {
     title: string; jd_text: string; weekly_hours: number; self_assessment?: JobSelfAssessment;
   } }
-  | { operation: "report"; input: { job_analysis_id: string; assessment_result_ids?: string[] } }
+  | { operation: "report"; input: { job_analysis_id: string; assessment_result_ids?: string[]; schedule_version_id?: string | null } }
   | { operation: "wiki_compile"; input: {
       slug: string; title: string; evidence_ids: string[]; base_version?: number;
     }; requires_confirmation?: boolean };
@@ -869,10 +876,42 @@ export type LearningProgressEntry = {
 export type ProgressChanges = Partial<Pick<LearningProgressEntry,
   "status" | "evidence_ids" | "estimated_hours_override" | "actual_hours" | "note">>;
 
+export type LearningSchedule = {
+  id: string | null; version: number; weekly_hours: number | null; algorithm: string;
+  stages: LearningPlanStep[]; created_at: string | null;
+};
+export type ScheduleDraft = {
+  base_revision: number; fingerprint: string; weekly_hours: number;
+  algorithm: string; stages: LearningPlanStep[];
+};
+export type LearningPlan = {
+  plan_id: string; items: LearningProgressEntry[];
+  original_schedule: LearningSchedule; effective_schedule: LearningSchedule;
+};
+
+function schedulePath(planId: string, userId: string, suffix = "", extra = {}) {
+  return `/learning/plans/${encodeURIComponent(planId)}${suffix}?${new URLSearchParams({ user_id: userId, ...extra })}`;
+}
+
 export function getLearningPlan(planId: string, userId: string) {
-  const query = new URLSearchParams({ user_id: userId });
-  return request<{ plan_id: string; items: LearningProgressEntry[] }>(
-    `/learning/plans/${encodeURIComponent(planId)}?${query}`,
+  return request<LearningPlan>(schedulePath(planId, userId));
+}
+export function previewLearningSchedule(planId: string, userId: string, weeklyHours: number) {
+  return request<ScheduleDraft>(schedulePath(planId, userId, "/schedule/preview"), {
+    method: "POST", body: JSON.stringify({ weekly_hours: weeklyHours }),
+  });
+}
+export function saveLearningSchedule(planId: string, userId: string, preview: ScheduleDraft, requestKey: string) {
+  return request<LearningSchedule>(schedulePath(planId, userId, "/schedule/commit"), {
+    method: "POST", body: JSON.stringify({
+      weekly_hours: preview.weekly_hours, expected_revision: preview.base_revision,
+      fingerprint: preview.fingerprint, request_key: requestKey,
+    }),
+  });
+}
+export function listLearningSchedules(planId: string, userId: string, offset: number) {
+  return request<{ original_schedule: LearningSchedule; items: LearningSchedule[]; has_more: boolean }>(
+    schedulePath(planId, userId, "/schedule/versions", { offset: String(offset) }),
   );
 }
 export function updateLearningProgress(planId: string, userId: string, payload:

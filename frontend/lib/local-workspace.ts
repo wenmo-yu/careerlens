@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { publicDemoForced, resetDemoStore } from "./demo-case";
+import { activeDemoUserId, publicDemoForced, resetDemoStore } from "./demo-case";
+import { resetCaseGuide } from "./demo-guide";
 import { siteHref } from "./workspace-routes";
 
 const storageKey = "careerlens-local-workspace";
@@ -72,6 +73,7 @@ export function enterDemoCase() {
 }
 
 export function exitDemoCase(pane = "profile") {
+  resetCaseGuide(activeDemoUserId());
   // Public static site: "exit" means reset the fictional case and return to
   // its landing page, never a real work area. demoCaseActive() stays forced
   // true by NEXT_PUBLIC_PUBLIC_DEMO, so no real backend is reachable either way.
