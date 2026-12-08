@@ -40,9 +40,20 @@ export function ScoreBreakdown({ analysis }: { analysis: JobAnalysis | null }) {
       </div>
       <div className="score-breakdown-grid">
         <div><span>必需 / 加分</span><b>{data.required} / {data.preferred}</b></div>
-        <div><span>有证据 / 部分支持 / 待核实或缺口</span><b>{data.strong} / {data.partial} / {data.total - data.strong - data.partial}</b></div>
-        <div><span>{coverage ? "有证据的要求组" : "对照要求"}</span><b>{coverage
-          ? `${coverage.assessed_groups} / ${coverage.total_skill_groups}` : `${data.total} 项`}</b></div>
+        <div><span>可计分技能组</span><b>{data.scorable} / {data.total}</b></div>
+        <div><span>有证据的要求组</span><b>{coverage
+          ? `${coverage.assessed_groups} / ${coverage.total_skill_groups}` : `${data.strong + data.partial} / ${data.scorable}`}</b></div>
+      </div>
+      <div className="score-status-bars" aria-label="技能组状态分布">
+        <div className="score-status-row"><span>充分支持</span>
+          <i className="bar"><i style={{ width: `${data.strongShare}%` }} /></i><b>{data.strong} 组 · {data.strongShare}%</b></div>
+        <div className="score-status-row"><span>部分支持</span>
+          <i className="bar"><i style={{ width: `${data.partialShare}%` }} /></i><b>{data.partial} 组 · {data.partialShare}%</b></div>
+        <div className="score-status-row"><span>待核实</span>
+          <i className="bar"><i style={{ width: `${data.unknownShare}%` }} /></i><b>{data.unknown} 组 · {data.unknownShare}%</b></div>
+        <div className="score-status-row"><span>确认缺口</span>
+          <i className="bar"><i style={{ width: `${data.gapShare}%` }} /></i><b>{data.gap} 组 · {data.gapShare}%</b></div>
+        <p className="score-evidenced-note">至少部分有证据：{data.evidencedShare}%（{data.strong + data.partial} / {data.scorable} 组）{data.unscorable > 0 && ` · 另有 ${data.unscorable} 项不可计分要求未纳入占比`}</p>
       </div>
       {!!coverage?.qualification_checks.length && <div className="insight-note">
         <p>招聘资格</p>

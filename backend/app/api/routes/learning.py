@@ -23,6 +23,7 @@ from app.services.learning_progress import (
     LearningPlanNotFound,
     ProgressConflict,
     ProgressCreate,
+    owned_plan,
     progress_item,
     read_progress,
     save_progress,
@@ -281,4 +282,10 @@ async def upsert_progress(
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     await session.commit()
-    return progress_item(existing)
+    plan = await owned_plan(session, user_id, plan_id)
+    estimate = next(
+        (step.get("estimated_hours") for step in plan.learning_path
+         if step.get("stage") == payload.stage and step.get("skill") == payload.skill),
+        None,
+    )
+    return progress_item(existing, plan_estimate=estimate)

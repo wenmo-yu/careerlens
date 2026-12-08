@@ -48,12 +48,16 @@ export function CourseCatalog({ courses, skill }: { courses: Course[]; skill?: s
   );
 }
 
-function ProgressEditor({ value, busy, onSave }: {
+function ProgressEditor({ value, stepEstimate, busy, onSave }: {
   value?: LearningProgressEntry;
+  stepEstimate?: number;
   busy: boolean;
   onSave: (changes: ProgressChanges, revision: number) => void;
 }) {
   const [status, setStatus] = useState(value?.status ?? "待开始");
+  const [estimate, setEstimate] = useState<number | "">(
+    value?.estimated_hours_override ?? "",
+  );
   const [hours, setHours] = useState(value?.actual_hours ?? 0);
   const [note, setNote] = useState(value?.note ?? "");
   const [evidence, setEvidence] = useState(value?.evidence_ids.join("、") ?? "");
@@ -63,6 +67,10 @@ function ProgressEditor({ value, busy, onSave }: {
       const ids = evidence.split(/[、，,\s]+/).filter(Boolean);
       const changes: ProgressChanges = {};
       if (status !== (value?.status ?? "待开始")) changes.status = status;
+      const override = estimate === "" ? null : Number(estimate);
+      if (override !== (value?.estimated_hours_override ?? null)) {
+        changes.estimated_hours_override = override;
+      }
       if (hours !== (value?.actual_hours ?? 0)) changes.actual_hours = hours;
       if (note !== (value?.note ?? "")) changes.note = note;
       if (JSON.stringify(ids) !== JSON.stringify(value?.evidence_ids ?? [])) changes.evidence_ids = ids;
@@ -71,6 +79,10 @@ function ProgressEditor({ value, busy, onSave }: {
       <label>进度状态<select value={status} disabled={busy} onChange={(event) => setStatus(event.target.value)}>
         {STATUS_OPTIONS.map((option) => <option key={option}>{option}</option>)}
       </select></label>
+      <label>预计工时（留空用计划值）<input type="number" min="1" max="1000" value={estimate}
+        placeholder={String(stepEstimate ?? "")} disabled={busy}
+        onChange={(event) => setEstimate(event.target.value === "" ? "" : Number(event.target.value))} />
+        <small>调整工时只改估算，不重新排期；上面的周数与开始周仍来自原始计划。</small></label>
       <label>实际学习小时<input type="number" min="0" max="10000" value={hours}
         disabled={busy} onChange={(event) => setHours(Number(event.target.value))} /></label>
       <label>成果证据 ID<input value={evidence} disabled={busy} onChange={(event) => setEvidence(event.target.value)} /></label>
@@ -95,7 +107,8 @@ export function LearningBoard({ steps, items, busy, onProgress }: {
           <article key={`${step.stage}-${step.skill}`}>
             <div className="learning-week">
               <b>W{step.start_week ?? step.stage}</b>
-              <span>{step.weeks ?? 1} 周 · {step.estimated_hours ?? 0} 小时</span>
+              <span>{step.weeks ?? 1} 周 · {value?.effective_hours ?? step.estimated_hours ?? 0} 小时
+                {value?.estimated_hours_override != null && <small>（工时已调整，周数仍为原始计划）</small>}</span>
             </div>
             <div className="learning-body">
               <h4>{step.skill} <small>Level {step.current_level ?? 1} → {step.target_level ?? 2}</small></h4>
@@ -106,7 +119,7 @@ export function LearningBoard({ steps, items, busy, onProgress }: {
               <small className="insight-note">验收：{step.verification || step.goal}</small>
               <small>产物：{step.deliverables.join("、") || "待定义"}</small>
               {items === null ? <small>正在读取已保存的学习进度。</small> : <ProgressEditor
-                key={value?.revision ?? 0} value={value} busy={busy}
+                key={value?.revision ?? 0} value={value} stepEstimate={step.estimated_hours} busy={busy}
                 onSave={(changes, revision) => onProgress(step, changes, revision)} />}
             </div>
           </article>

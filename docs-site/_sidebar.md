@@ -123,6 +123,23 @@
   - [画像与成长 53–55](tutorials/旧版/画像与成长/README.md)
   - [作品 56–57](tutorials/旧版/作品/README.md)
 
+- **打造个人作品（结课后）**
+  - [从结课作品到属于你的项目](tutorials/个人作品/README.md)
+  - [01 选择改造方向](tutorials/个人作品/01-选择改造方向.md)
+  - [02 建立个人项目与基线](tutorials/个人作品/02-建立个人项目与基线.md)
+  - [03 从需求到设计与开发](tutorials/个人作品/03-从需求到设计与开发.md)
+  - [04 测试验收与效果对比](tutorials/个人作品/04-测试验收与效果对比.md)
+  - [05 项目交付与作品展示](tutorials/个人作品/05-项目交付与作品展示.md)
+  - [06 把实际贡献写进简历](tutorials/个人作品/06-把实际贡献写进简历.md)
+  - [07 把实践成果带回职业档案](tutorials/个人作品/07-把实践成果带回职业档案.md)
+  - [示范：个性化学习排期](tutorials/个人作品/示范-个性化学习排期.md)
+  - [改造任务库](tutorials/个人作品/改造任务库.md)
+  - [模板：项目设计与任务记录](tutorials/个人作品/模板/项目设计与任务记录.md)
+  - [模板：个人贡献与证据清单](tutorials/个人作品/模板/个人贡献与证据清单.md)
+  - [模板：测试验收记录](tutorials/个人作品/模板/测试验收记录.md)
+  - [模板：个人项目 README](tutorials/个人作品/模板/个人项目README模板.md)
+  - [附：面试问答参考](tutorials/附/面试问答参考.md)
+
 - **项目文档**
   - [技术文档首页](docs/README.md)
   - [产品能力与数据格式](docs/product-capabilities.md)
@@ -140,4 +157,7 @@
   - [GitHub 仓库导入](docs/github-token-import.md)
   - [评测与运维](docs/evaluation-and-operations.md)
   - [API 与配置参考](docs/api-and-configuration.md)
+  - [版本对应与体验路径](docs/version-and-access.md)
+  - [职业成长闭环设计（未实现）](docs/business-growth-design.md)
+  - [社区作品展示](docs/community-projects.md)
   - [架构决策记录](docs/adr/README.md)

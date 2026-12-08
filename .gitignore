@@ -44,6 +44,9 @@ Thumbs.db
 frontend/test-results/
 frontend/playwright-report/
 frontend/.playwright/
+frontend/.static-e2e-results/
+# Static demo acceptance mirror of the export at the Pages subpath
+frontend/.static-e2e/
 
 # Desktop build artefacts
 desktop/src-tauri/target/

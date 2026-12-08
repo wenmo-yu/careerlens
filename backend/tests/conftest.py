@@ -8,6 +8,7 @@ os.environ["CHECKPOINT_BACKEND"] = "memory"
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_session
 from app.main import app
@@ -15,7 +16,13 @@ from app.main import app
 
 @pytest_asyncio.fixture
 async def client():
-    test_engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    # StaticPool keeps a single in-memory connection so data written in one
+    # request is visible to the next (each request gets its own session).
+    test_engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
     session_factory = async_sessionmaker(test_engine, expire_on_commit=False)
     async with test_engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
