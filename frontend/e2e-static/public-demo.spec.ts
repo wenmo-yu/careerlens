@@ -152,20 +152,14 @@ test("public mode survives lost storage and guards management and Agent attachme
   expect(problems).toEqual([]);
 });
 
-test("all six guided steps remain navigable at phone size", async ({ page }) => {
+test("all six guided steps lead from the case to the learning center", async ({ page }) => {
   const problems = watchCase(page);
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE}/demo/guide`);
   await page.getByRole("link", { name: "开始案例引导" }).focus();
   await page.keyboard.press("Enter");
   const guide = page.getByRole("region", { name: "案例进度" });
   for (let i = 1; i <= 6; i++) {
     await expect(guide).toContainText(`案例引导 ${i} / 6`);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    if (i === 3) {
-      const actions = page.getByRole("region", { name: "长期职业目标" }).getByRole("button", { name: /编辑目标|删除目标/ });
-      for (const button of await actions.all()) expect((await button.boundingBox())?.width).toBeGreaterThanOrEqual(70);
-    }
     if (i < 6) await guide.getByRole("button", { name: /^下一步/ }).click();
   }
   await guide.getByRole("link", { name: "完成案例", exact: true }).click();

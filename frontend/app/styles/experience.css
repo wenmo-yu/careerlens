@@ -134,27 +134,3 @@ html[data-nav="collapsed"] .product-content { margin-inline-start: 0; }
   .learning-entry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .case-guide-panel { align-items: start; flex-direction: column; }
 }
-@media (max-width: 720px) {
-  .product-shell { --rail: 0px; }
-  .product-shell .site-sidebar {
-    position: static; width: 100%; padding: 8px 14px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible;
-  }
-  .product-shell .site-sidebar.is-collapsed { display: none; }
-  .product-shell .sidebar-nav {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 1px 0; padding: 4px 0;
-  }
-  .product-shell .sidebar-link { justify-content: center; padding-inline: 5px; font-size: 13px; }
-  .product-shell .sidebar-foot { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 0; padding-top: 6px; }
-  .product-shell .sidebar-identity b { display: none; }
-  .product-shell .sidebar-avatar { width: 24px; height: 24px; font-size: 12px; }
-  .product-shell .sidebar-exit { width: auto; padding-inline: 14px; }
-  .product-shell .sidebar-reveal { position: relative; margin: 0 0 16px; }
-  .product-hero, .product-paths, .learning-entry-grid, .dashboard-grid, .tracking-fields { grid-template-columns: minmax(0, 1fr); }
-  .product-hero h1 br { display: none; }
-  .product-shell .report-shell { grid-template-columns: minmax(0, 1fr); }
-  .product-shell .tracking-list li { flex-direction: column; align-items: stretch; gap: 12px; }
-  .product-shell .tracking-actions { justify-content: start; }
-}
-@media (max-width: 340px) {
-  .product-shell .sidebar-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
