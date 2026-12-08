@@ -815,6 +815,18 @@
 .score-breakdown-grid div { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
 .score-breakdown-grid span { display: block; color: var(--muted); font-size: var(--t-2xs); }
 
+/* 四状态占比条：分母是可计分组数，颜色沿用印刷编辑风；不表达录用概率 */
+.score-status-bars { margin-top: 14px; display: grid; gap: 7px; }
+.score-status-row { display: grid; grid-template-columns: 68px 1fr auto; align-items: center; gap: 10px; font-size: var(--t-2xs); }
+.score-status-row > span { color: var(--muted); }
+.score-status-row > .bar { display: block; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.score-status-row > .bar > i { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
+.score-status-row:nth-child(2) > .bar > i { background: var(--success); }
+.score-status-row:nth-child(3) > .bar > i { background: var(--faint); }
+.score-status-row:nth-child(4) > .bar > i { background: var(--danger); }
+.score-status-row > b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+.score-evidenced-note { margin: 6px 0 0; color: var(--muted); font-size: var(--t-2xs); }
+
 .report-overview details { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .report-overview summary { cursor: pointer; font-size: var(--t-sm); font-weight: 600; }
 .report-overview-body {
@@ -1400,3 +1412,57 @@ button.linklike {
 }
 button.linklike:hover strong { color: var(--brand); }
 button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* 目标岗位 → 课程 / 改造任务的教学推荐（只读展示，不参与评分） */
+.practice-recommendations {
+  margin: 22px 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.practice-recommendations .section-heading { margin-bottom: 16px; }
+.practice-recommendations h3 { margin: 6px 0; color: var(--ink); font-size: 1.05rem; }
+.practice-recommendations p { margin: 4px 0; color: var(--muted); font-size: var(--t-sm); }
+.practice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.practice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.practice-skill { color: var(--brand); font-size: var(--t-2xs); letter-spacing: .08em; }
+.practice-card strong { color: var(--ink); }
+.practice-course { color: var(--success); }
+.practice-links { display: flex; gap: 14px; margin-top: auto; padding-top: 6px; }
+.practice-links a, .practice-note a { color: var(--brand); text-decoration: underline; }
+.practice-note { margin-top: 14px !important; }
+@media (prefers-reduced-motion: reduce) { .practice-card { transition: none; } }
+
+/* 成长与投递：目标 + 求职记录（用户手工维护，不生成能力事实） */
+.career-tracking { display: grid; gap: 28px; margin-top: 22px; }
+.tracking-section .section-heading { margin-bottom: 14px; }
+.tracking-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+.tracking-form label { display: grid; gap: 4px; color: var(--muted); font-size: var(--t-2xs); }
+.tracking-form input, .tracking-form select { width: 100%; }
+.tracking-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.tracking-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+.tracking-list li > div:first-child { display: grid; gap: 3px; }
+.tracking-list small { color: var(--muted); }
+.tracking-actions { display: flex; gap: 8px; }
+.application-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 14px; }
+.application-card { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+.application-head { display: grid; gap: 2px; }
+.application-head span { color: var(--muted); font-size: var(--t-sm); }
+.application-card label { display: grid; gap: 4px; color: var(--muted); font-size: var(--t-2xs); }
+.application-card small { color: var(--faint); }
+
+/* 公开静态案例：明确隔离提示，避免用户误以为连着真实后端 */
+.public-demo-notice { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--muted); font-size: var(--t-2xs); }

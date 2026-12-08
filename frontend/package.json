@@ -9,8 +9,11 @@
     "build:desktop": "node ../desktop/scripts/build-frontend.mjs",
     "start": "next start",
     "lint": "eslint app lib components",
-    "test": "node --experimental-strip-types --test lib/assessment-format.test.mjs lib/browser-capture.test.mjs lib/profile-views.test.mjs lib/run-events.test.mjs",
-    "test:e2e": "playwright test"
+    "test": "node --experimental-strip-types --test lib/assessment-format.test.mjs lib/browser-capture.test.mjs lib/profile-views.test.mjs lib/practice-recommendations.test.mjs lib/run-events.test.mjs",
+    "test:e2e": "playwright test",
+    "build:static": "node scripts/build-static.mjs",
+    "prepare:static-e2e": "node scripts/prepare-static-e2e.mjs",
+    "test:static": "playwright test --config=playwright.static.config.ts"
   },
   "dependencies": {
     "next": "^16.4.6",

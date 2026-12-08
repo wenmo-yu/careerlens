@@ -20,6 +20,7 @@ from app.models.assessment import AssessmentResult, UserConstraint
 from app.models.audit import AuditEvent
 from app.models.career_documents import CareerDocumentVersion, CareerDossier
 from app.models.career_report import CareerReport
+from app.models.career_tracking import CareerGoal, JobApplication
 from app.models.conversation import ConversationMessage, ConversationThread
 from app.models.evaluation import EvaluationRun
 from app.models.evidence import Evidence
@@ -62,6 +63,8 @@ __all__ = [
     "CareerDossier",
     "CareerDocumentVersion",
     "CareerReport",
+    "CareerGoal",
+    "JobApplication",
     "ConversationThread",
     "ConversationMessage",
     "EvaluationRun",

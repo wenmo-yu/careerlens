@@ -47,6 +47,9 @@ class LearningProgress(Base):
     stage: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="待开始")
     evidence_ids: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    # User-adjusted estimate for this stage. None means use the plan's generated
+    # estimated_hours. It is a planning input only, never a capability fact.
+    estimated_hours_override: Mapped[int | None] = mapped_column(Integer, nullable=True)
     actual_hours: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     note: Mapped[str] = mapped_column(Text, nullable=False, default="")
     revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")

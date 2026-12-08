@@ -11,8 +11,10 @@ import { ProfileVisuals } from "@/components/profile-visual";
 import { EvidenceInsights } from "@/components/evidence-insights";
 import { DocumentShowcase } from "@/components/document-showcase";
 import { PaneOverview, type Metric } from "@/components/pane-overview";
+import { ProjectPracticeRecommendations } from "@/components/project-practice-recommendations";
 import { EvidenceReference, matchStatus, ReportOverview, ScoreBreakdown } from "@/components/score-breakdown";
 import { RunCenter } from "@/components/run-center";
+import { CareerTracking } from "@/components/career-tracking";
 import { SiteFooter } from "@/components/site-chrome";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import {
@@ -24,16 +26,17 @@ import {
 } from "@/lib/api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { DEMO_INTRO_KEY, enterDemoCase, exitDemoCase, useDemoMode, useLocalWorkspaceUser } from "@/lib/local-workspace";
+import { publicDemoForced } from "@/lib/demo-case";
 
 const PANE_IDS = [
   "profile", "matching", "dossier", "report", "copilot",
-  "assessment", "runs", "quality", "privacy",
+  "assessment", "tracking", "runs", "quality", "privacy",
 ];
 
 const PANE_LABELS: Record<string, string> = {
   profile: "导入与画像", matching: "岗位匹配", dossier: "档案与产出",
   report: "职业报告", copilot: "Copilot", assessment: "自我探索",
-  runs: "后台任务", quality: "质量评测", privacy: "数据控制",
+  tracking: "成长与投递", runs: "后台任务", quality: "质量评测", privacy: "数据控制",
 };
 
 export default function Home() {
@@ -135,6 +138,9 @@ export default function Home() {
             <button type="submit" disabled={connecting}>创建并连接</button>
           </form>
         </details>}
+      {publicDemoForced() && <p className="public-demo-notice" role="status">
+        公开案例模式 · 所有数据均为虚构且只保存在本窗口；不连接任何后端或模型服务。
+      </p>}
       {!session && !connectionError && <p role="status">正在确认工作台身份…</p>}
       {connectionError && <p role="alert">{connectionError} <button type="button" className="secondary"
         onClick={() => { setConnectionError(""); setRevision((version) => version + 1); }}>重试</button></p>}
@@ -346,6 +352,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
             { label: "缺口 / 待核实", value: currentAnalysis.matches.filter((m) => m.status === "gap" || m.status === "unknown").length, hint: "逐项看原因", tone: "warn" },
           ] satisfies Metric[])} />}
         {currentAnalysis && <ScoreBreakdown analysis={currentAnalysis} />}
+        {currentAnalysis && <ProjectPracticeRecommendations matches={currentAnalysis.matches} />}
         {currentAnalysis && <div className="match-grid">
           <div className="match-table">
             <div className="table-row head"><span>岗位要求</span><span>状态</span><span>证据</span></div>
@@ -753,6 +760,23 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       </section>
       </Pane>
 
+      {canOperate && <Pane id="tracking" active={activePane === "tracking"} canOperate={canOperate} onSelect={goPane}>
+        <section className="workspace tracking-section-wrap" id="tracking">
+          <div className="section-heading light">
+            <div><span>10</span><h2>成长与投递</h2></div>
+            <p>长期目标与求职过程都在这里手工维护。所有记录只属于当前用户，不自动生成能力事实。</p>
+          </div>
+          <PaneOverview kicker="GROWTH / 成长概览" title="把目标与行动放在一处"
+            summary="目标用于持续跟进方向；投递记录保留阶段变更时间。两者都可随时修改或删除。"
+            metrics={[
+              { label: "使用说明", value: "手工", hint: "维护", tone: "muted" },
+              { label: "能力事实", value: 0, hint: "自动生成", tone: "good" },
+            ] satisfies Metric[]} />
+          <CareerTracking userId={userId} busy={busy !== null}
+            onNotice={(text) => setNotice({ kind: "ok", text })} />
+        </section>
+      </Pane>}
+
     </>
   );
 }
@@ -761,13 +785,15 @@ function CaseLauncher({ demo, activePane, onEnter, onExit }: {
   demo: boolean; activePane: string; onEnter: () => void; onExit: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const publicDemo = publicDemoForced();
+  const exitLabel = publicDemo ? "重置案例" : "退出案例";
   return <>
     <button type="button" className="case-launcher"
       onClick={() => demo ? onExit() : dialog.current?.showModal()}
-      aria-label={demo ? "退出案例实操" : "体验虚拟案例"}
-      title={demo ? "退出案例实操并清理临时数据" : "一键体验完整虚拟案例"}>
+      aria-label={demo ? (publicDemo ? "重置虚拟案例" : "退出案例实操") : "体验虚拟案例"}
+      title={demo ? (publicDemo ? "清空练习数据并回到案例首页" : "退出案例实操并清理临时数据") : "一键体验完整虚拟案例"}>
       <span aria-hidden="true">{demo ? "↩" : "◇"}</span>
-      {demo ? "退出案例" : "案例实操"}
+      {demo ? exitLabel : "案例实操"}
     </button>
     <dialog ref={dialog} className="case-modal" aria-labelledby="case-modal-title">
         <div className="case-modal-head">

@@ -2,9 +2,11 @@
 
 # CareerLens
 
-**带证据的职业规划工作台。把简历、项目和招聘要求放在一起，比较岗位、安排学习、准备投递。**
+**开源个人职业成长 Agent · AI Agent 工程实战 · 个人项目作品孵化**
 
-[快速开始](#快速开始) · [功能一览](#功能一览) · [教程目录](#教程目录) · [Windows 桌面](desktop/README.md) · [技术文档](docs/README.md)
+规划自己的职业，学习完整的 Agent 工程，打造一个真正属于自己的项目。
+
+[**免安装体验案例**](https://wenmo-yu.github.io/careerlens/demo-case/) · [从零学习](#教程目录) · [打造我的项目](#打造属于你的项目) · [Windows 桌面](desktop/README.md) · [技术文档](docs/README.md)
 
 [![Quality Gate](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml)
 [![GitHub Releases](https://img.shields.io/github/v/release/wenmo-yu/careerlens)](https://github.com/wenmo-yu/careerlens/releases)
@@ -12,11 +14,32 @@
 
 </div>
 
+CareerLens 有三层价值，彼此相连：
+
+- **职业规划**：从简历、项目与个人经历构建可追溯画像，比较岗位、规划学习、准备求职材料。
+- **从零学习**：18 节概念预备课 + 58 节项目实战课，逐步掌握 RAG、Agent、MCP 与可靠运行时。
+- **打造个人作品**：在教程或完整源码基础上选择自己的需求，独立改造、测试、交付，把实际完成的功能与可验证成果沉淀为个人项目经历。
+
+完成的学习与改造成果还能带回职业档案，重新分析岗位、更新简历——项目本身既是职业成长工具，也是学习和实践的材料。
+
+**你是谁，就从哪里进**：
+
+| 你的目标 | 从这里开始 |
+| --- | --- |
+| 找工作、分析岗位 | 看[功能一览](#功能一览) → [快速开始](#快速开始)，不需要学源码 |
+| 零基础学 Agent | [概念篇 C00 → C01–C18](tutorials/C00-概念篇导读.md) → [58 课主线](tutorials/README.md) |
+| 有基础、想改造源码 | [打造属于你的项目](#打造属于你的项目) → [改造任务库](tutorials/个人作品/改造任务库.md) |
+| 想用项目丰富作品集 | [个人作品路线](tutorials/个人作品/README.md)：选题、基线、验证、交付、简历表达 |
+
 准备投递时，一段项目经历可以用在不同地方。先核对它支持哪些岗位要求，再为缺口安排练习，也可以把其中一段职责写进简历或面试回答。CareerLens 在同一个工作台保留原始资料、分析过程和已保存的材料版本，方便回到当时的依据。
 
-Web 和 Windows 共用工作台，可用内置虚构案例在 Demo 模式下试跑，进阶可接兼容 API 或本机 Ollama。如果想学它如何实现，可以沿 58 课搭建自己的 `my-careerlens`。 [在线教程](https://wenmo-yu.github.io/careerlens/)
+**不想安装就先看案例**：打开[公开静态 Demo](https://wenmo-yu.github.io/careerlens/demo-case/)，在浏览器里用虚构的林澈资料走一遍「证据 → 画像 → 岗位分析 → 报告」。它是纯前端静态页，不需要 Git、Docker、账号或 API Key，不上传任何数据，也不调用收费模型。该页由 `Docsify Pages` 工作流随 `main` 发布到 `/careerlens/demo-case/`——若链接尚未生效，说明改动还在功能分支，合并后即自动上线。
 
-启动后点击工作台右上角的「案例实操」。林澈的画像和样例岗位已经准备好，可以修改每周学习时间、查看新版八章报告，再到「档案与产出」下载示例简历。退出后会回到自己的工作区。 [新版工作台导览](docs/showcase.md)
+本地完整体验：Web 和 Windows 共用工作台，可用内置虚构案例在 Demo 模式下试跑，进阶可接兼容 API 或本机 Ollama。启动后点击工作台右上角的「案例实操」：林澈的画像和样例岗位已经准备好，可以修改每周学习时间、查看新版八章报告，再到「档案与产出」下载示例简历；退出后回到自己的工作区。 [新版工作台导览](docs/showcase.md) · [在线教程](https://wenmo-yu.github.io/careerlens/)
+
+![CareerLens 三重价值与闭环：职业规划、从零学习、打造个人作品](docs/assets/project-overview.svg)
+
+> 上图是项目结构与价值流向的说明图，不是界面截图。真实界面见[展示页](docs/showcase.md)。
 
 ## 用一份项目经历走一遍
 
@@ -86,6 +109,19 @@ docker compose up -d --build
 | [42–49 · 完整产品](tutorials/42-模型网关与流式SSE.md) | 接入模型网关、团队任务与工作台，把分析结果接回界面 | 可演示的完整产品流程 |
 | [50–54 · 受控执行](tutorials/50-MCP服务与ACP对照.md) | 区分 MCP 与 ACP，核对 MCP 准入、Windows 沙箱与 daemon | 一套受控工具调用的验收记录 |
 | [55–58 · 作品与结课](tutorials/55-做一个别人能复跑的练习.md) | 整理合成材料、复跑步骤、讲解稿和边界说明 | 别人能照着运行的结课作品 |
+
+## 打造属于你的项目
+
+58 课结课后，教程不再给你下一课——接下来的问题只有你能回答：**你想用它解决什么自己的问题？** [个人作品总入口](tutorials/个人作品/README.md)给出结课后的独立改造路线：在 `my-careerlens` 上扩展（路线 A），或基于固定版本的完整源码二次开发（路线 B），从选题、固定基线、设计、验证到交付与简历表达，每一步都有检查点和证据要求。
+
+| 改造方向 | 难度 | 起点 |
+| --- | --- | --- |
+| [证据导入增强](tutorials/个人作品/改造任务库.md) | 入门 | A / B |
+| [个性化学习排期](tutorials/个人作品/改造任务库.md) | 入门–中级 | A / B |
+| [RAG 检索质量优化](tutorials/个人作品/改造任务库.md) | 中级 | A / B |
+| [后台任务可靠性 / 桌面与 MCP](tutorials/个人作品/改造任务库.md) | 中高级–进阶 | B |
+
+完整清单见[改造任务库](tutorials/个人作品/改造任务库.md)（A1–A8，含源码入口、最低验收与面试追问）。**课程复现 ≠ 独立开发完整产品**：教学实现只用 Python 标准库写 `state/`；个人作品要区分上游已有能力与你自己的增量，遵守 MIT 许可并保留原版权声明。完成的真实改造可[带回职业档案](tutorials/个人作品/07-把实践成果带回职业档案.md)，用于重新分析和简历——但只读教程、收藏仓库、改个名字都不算个人贡献。
 
 <details>
 <summary>按主题查阅原分章教程与配套资料</summary>

@@ -59,4 +59,94 @@ describe("profile views", () => {
     assert.deepEqual([data.required, data.preferred, data.strong, data.partial, data.gap], [2, 1, 1, 1, 1]);
     assert.match(data.note, /不是录用概率/);
   });
+
+  // Regression: shares must use one denominator. Previously the numerator
+  // counted all groups (including unscorable) while the denominator counted
+  // only scorable ones, so the four status shares could exceed 100%.
+  const sharesNeverExceed = (data) => {
+    const sum = data.strongShare + data.partialShare + data.unknownShare + data.gapShare;
+    assert.ok(sum <= 100 + 2, `status shares sum to ${sum}% (>102 with rounding)`);
+    assert.ok(data.evidencedShare <= 100);
+  };
+
+  it("shares ignore unscorable groups (no >100% status total)", () => {
+    const analysis = {
+      matches: [
+        { name: "A", priority: "required", status: "strong" },
+        { name: "B", priority: "required", status: "gap" },
+        { name: "C", priority: "required", status: "unknown", unresolved_group: true },
+      ],
+      report: {
+        group_results: [
+          { id: "a", priority: "required", status: "strong", scorable: true },
+          { id: "b", priority: "required", status: "gap", scorable: true },
+          { id: "c", priority: "required", status: "unknown", scorable: false },
+        ],
+      },
+    };
+    const data = buildScoreBreakdown(analysis);
+    assert.equal(data.total, 3);
+    assert.equal(data.scorable, 2);
+    assert.equal(data.unscorable, 1);
+    assert.deepEqual([data.strongShare, data.gapShare, data.unknownShare], [50, 50, 0]);
+    sharesNeverExceed(data);
+    assert.match(data.note, /另有 1 项不可计分/);
+  });
+
+  it("all groups unscorable yields zero shares, not NaN or div-by-zero", () => {
+    const analysis = {
+      report: {
+        group_results: [
+          { id: "a", priority: "required", status: "unknown", scorable: false },
+          { id: "b", priority: "required", status: "unknown", scorable: false },
+        ],
+      },
+    };
+    const data = buildScoreBreakdown(analysis);
+    assert.equal(data.scorable, 0);
+    assert.equal(data.unscorable, 2);
+    assert.equal(data.strongShare, 0);
+    assert.equal(data.gapShare, 0);
+    assert.ok(Number.isFinite(data.evidencedShare));
+    sharesNeverExceed(data);
+  });
+
+  it("qualification-only analysis without skill groups stays at zero", () => {
+    const analysis = { report: { group_results: [] } };
+    const data = buildScoreBreakdown(analysis);
+    assert.equal(data.scorable, 0);
+    assert.equal(data.total, 0);
+    assert.equal(data.unscorable, 0);
+    sharesNeverExceed(data);
+  });
+
+  it("legacy resumed analysis without report falls back to matches", () => {
+    const analysis = {
+      matches: [
+        { name: "Python", priority: "required", status: "strong" },
+        { name: "K8s", priority: "required", status: "gap" },
+      ],
+    };
+    const data = buildScoreBreakdown(analysis);
+    assert.equal(data.scorable, 2);
+    assert.equal(data.unscorable, 0);
+    assert.deepEqual([data.strongShare, data.gapShare], [50, 50]);
+    sharesNeverExceed(data);
+  });
+
+  it("four states with rounding never produce an impossible total", () => {
+    const analysis = {
+      report: {
+        group_results: Array.from({ length: 3 }, (_, i) => ({
+          id: `g${i}`, priority: "required",
+          status: ["strong", "partial", "unknown"][i], scorable: true,
+        })),
+      },
+    };
+    const data = buildScoreBreakdown(analysis);
+    // 1/3 each -> 33% + 33% + 0% = 66%; evidenced = 67%. No state exceeds 100.
+    assert.deepEqual([data.strongShare, data.partialShare, data.unknownShare], [33, 33, 33]);
+    assert.equal(data.evidencedShare, 67);
+    sharesNeverExceed(data);
+  });
 });

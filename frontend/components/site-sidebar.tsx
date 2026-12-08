@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { exitDemoCase, useDemoMode, useLocalWorkspaceUser } from "@/lib/local-workspace";
+import { publicDemoForced } from "@/lib/demo-case";
 
 type NavItem = { href: string; label: string; tag: string; external?: boolean };
 
@@ -13,6 +14,7 @@ const workspaceNav: NavItem[] = [
   { href: "/workspace#report", label: "职业报告", tag: "04" },
   { href: "/workspace#copilot", label: "Copilot 问答", tag: "05" },
   { href: "/workspace#assessment", label: "自我探索", tag: "06" },
+  { href: "/workspace#tracking", label: "成长与投递", tag: "10" },
   { href: "/workspace#runs", label: "后台任务", tag: "07" },
   { href: "/workspace#quality", label: "质量评测", tag: "08" },
   { href: "/workspace#privacy", label: "数据控制", tag: "09" },
@@ -159,7 +161,9 @@ export function SiteSidebar() {
 
       <nav className="sidebar-nav">
         <NavGroup label="工作台" items={workspaceNav} pathname={pathname} hash={hash} collapsed={collapsed} />
-        <NavGroup label="产品" items={productNav} pathname={pathname} hash={hash} collapsed={collapsed} />
+        <NavGroup label="产品" items={publicDemoForced()
+          ? productNav.filter((item) => item.href !== "/settings") : productNav}
+          pathname={pathname} hash={hash} collapsed={collapsed} />
         <NavGroup label="文档与资源" items={resourceNav} pathname={pathname} hash={hash} collapsed={collapsed} />
       </nav>
 
@@ -173,8 +177,8 @@ export function SiteSidebar() {
         </div>
         {demo && <button type="button" className="sidebar-exit"
           onClick={() => void exitDemo()}
-          title="退出案例实操并清理临时数据">
-          退出案例实操
+          title={publicDemoForced() ? "清空练习数据并回到案例首页" : "退出案例实操并清理临时数据"}>
+          {publicDemoForced() ? "重置案例" : "退出案例实操"}
         </button>}
       </div>
     </aside>

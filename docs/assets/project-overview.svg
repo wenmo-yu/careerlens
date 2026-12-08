@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" role="img" aria-labelledby="t d">
+  <title id="t">CareerLens 三重价值与闭环</title>
+  <desc id="d">职业规划、从零学习、打造个人作品三层价值，通过证据、课程与作品回流形成闭环。</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF8F1"/><stop offset="1" stop-color="#F4EFE5"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#B4553A"/>
+    </marker>
+    <style>
+      .ink{fill:#23211E}.muted{fill:#6B655C}.terra{fill:#B4553A}.sage{fill:#4E6B5E}
+      .card{fill:#FFFDF8;stroke:#D9CFC0;stroke-width:1.5}
+      .bar{fill:#B4553A}
+      text{font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',system-ui,sans-serif}
+      .h{font-size:26px;font-weight:700}.sub{font-size:15px}.tag{font-size:13px;letter-spacing:1px}
+      .num{font-size:12px;fill:#B4553A;font-weight:700}
+    </style>
+  </defs>
+
+  <rect width="1200" height="680" fill="url(#paper)"/>
+  <text x="60" y="66" class="h ink">CareerLens · 开源个人职业成长 Agent</text>
+  <text x="60" y="98" class="sub muted">规划自己的职业 · 学习完整的 Agent 工程 · 打造一个真正属于自己的项目</text>
+  <rect x="60" y="118" width="72" height="3" class="bar"/>
+
+  <!-- 三列 -->
+  <g>
+    <rect x="60" y="170" width="340" height="330" rx="12" class="card"/>
+    <text x="86" y="205" class="tag terra">01 / 职业规划</text>
+    <text x="86" y="246" class="h ink">知道差在哪</text>
+    <text x="86" y="282" class="sub muted">简历与自述 → 可追溯证据</text>
+    <text x="86" y="310" class="sub muted">证据 → 画像 → 岗位逐项匹配</text>
+    <text x="86" y="338" class="sub muted">缺口 → 学习路线 → 求职材料</text>
+    <rect x="86" y="372" width="288" height="1" fill="#E5DCCE"/>
+    <text x="86" y="404" class="sub ink">PostgreSQL 真相源 · Qdrant 可重建索引</text>
+    <text x="86" y="432" class="sub muted">结论能回到原文，不靠模型随口说</text>
+    <text x="86" y="474" class="tag sage">不需要学源码即可使用</text>
+  </g>
+  <g>
+    <rect x="430" y="170" width="340" height="330" rx="12" class="card"/>
+    <text x="456" y="205" class="tag terra">02 / 从零学习</text>
+    <text x="456" y="246" class="h ink">理解怎么造</text>
+    <text x="456" y="282" class="sub muted">18 节概念预备课（浏览器即可）</text>
+    <text x="456" y="310" class="sub muted">58 节贯穿项目课 · 九个里程碑</text>
+    <text x="456" y="338" class="sub muted">每课产出写进 state/，下一课读取</text>
+    <rect x="456" y="372" width="288" height="1" fill="#E5DCCE"/>
+    <text x="456" y="404" class="sub ink">证据 · 检索 · Agent · Run · MCP</text>
+    <text x="456" y="432" class="sub muted">先预测再核对，固定输入与负例</text>
+    <text x="456" y="474" class="tag sage">交出 my-careerlens</text>
+  </g>
+  <g>
+    <rect x="800" y="170" width="340" height="330" rx="12" class="card"/>
+    <text x="826" y="205" class="tag terra">03 / 打造个人作品</text>
+    <text x="826" y="246" class="h ink">变成自己的</text>
+    <text x="826" y="282" class="sub muted">两条改造路线 · A1–A8 任务库</text>
+    <text x="826" y="310" class="sub muted">固定基线 → 设计 → 验证 → 交付</text>
+    <text x="826" y="338" class="sub muted">测试对照与作品 README 模板</text>
+    <rect x="826" y="372" width="288" height="1" fill="#E5DCCE"/>
+    <text x="826" y="404" class="sub ink">只写真正做过、能指回证据的</text>
+    <text x="826" y="432" class="sub muted">课程复现 ≠ 独立开发完整产品</text>
+    <text x="826" y="474" class="tag sage">面试问答参考：54 题框架</text>
+  </g>
+
+  <!-- 闭环箭头 -->
+  <path d="M230 520 C230 566 600 574 600 520" fill="none" stroke="#B4553A" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M600 520 C600 566 970 574 970 520" fill="none" stroke="#B4553A" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="350" y="548" width="500" height="44" rx="22" fill="#FFFDF8" stroke="#D9CFC0"/>
+  <text x="600" y="576" text-anchor="middle" class="sub ink">实践成果回到职业档案 → 重新分析岗位 → 发现新缺口</text>
+
+  <text x="60" y="640" class="tag muted">Web + Windows 源码版 · MIT 许可 · 中文教程与文档</text>
+  <text x="1140" y="640" text-anchor="end" class="tag muted">wenmo-yu/careerlens</text>
+</svg>

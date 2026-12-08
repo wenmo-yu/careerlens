@@ -8,6 +8,7 @@ on:
       - "tutorials/**"
       - "docs/**"
       - "README.md"
+      - "frontend/**"
       - ".github/workflows/docs-pages.yml"
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - "tutorials/**"
       - "docs/**"
       - "README.md"
+      - "frontend/**"
       - ".github/workflows/docs-pages.yml"
   workflow_dispatch:
 
@@ -37,10 +39,38 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Build site artifact
+      - name: Build Docsify site artifact
         run: |
           python3 -m unittest discover -s docs-site
           python3 docs-site/build.py _site "${{ github.sha }}"
+
+      # Install-free public case: a fully static Next.js export that lives under
+      # /careerlens/demo-case/. It never contacts a backend; all case requests
+      # are intercepted in the browser (frontend/lib/demo-case.ts). Built after
+      # build.py so it is merged into _site instead of being wiped by it.
+      - name: Set up Node and pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Build static demo case
+        working-directory: frontend
+        env:
+          DEMO_STATIC: "1"
+          DEMO_BASE_PATH: /careerlens/demo-case
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          node scripts/patch-static-links.mjs out
+      - name: Merge static demo into Pages artifact
+        run: |
+          mkdir -p _site/demo-case
+          cp -R frontend/out/. _site/demo-case/
+          echo "demo files: $(find _site/demo-case -type f | wc -l)"
 
       - name: Verify artifact essentials
         run: |
@@ -51,6 +81,8 @@ jobs:
           test -f _site/tutorials/从这里开始.md
           test -f _site/vendor/docsify.min.js
           test -f _site/.nojekyll
+          test -f _site/demo-case/index.html
+          test -f _site/demo-case/demo/index.html
           echo "artifact files: $(find _site -type f | wc -l)"
 
       - name: Upload Pages artifact

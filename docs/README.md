@@ -15,6 +15,9 @@ Web 工作台与 Windows 客户端共享业务 API。想先熟悉界面，可以
 | 接入 MCP、核对权限或查询审计 | [接入、MCP 与安全](integrations-and-security.md) · [评测与运维](evaluation-and-operations.md) |
 | 理解容器、桌面进程与服务的职责 | [系统架构](architecture.md) · [架构决策记录](adr/README.md) |
 | 核对测评题目、计分和许可 | [测评题库与许可](assessments.md) |
+| 核对版本、标签与三种体验路径 | [版本对应与体验路径](version-and-access.md) |
+| 了解长期目标与求职跟踪的业务设计（尚未实现） | [职业成长闭环与求职跟踪设计](business-growth-design.md) |
+| 查看或提交自愿公开的改造作品 | [社区作品展示](community-projects.md) |
 
 ## 从一条请求读源码
 
@@ -25,6 +28,6 @@ Web 工作台与 Windows 客户端共享业务 API。想先熟悉界面，可以
 
 ## 学习路线与验证
 
-想从空目录开始，进入 58 课的贯穿项目。零安装入口有一道三分钟的证据判断题，课程目录按九个里程碑组织。 [从这里开始](../tutorials/从这里开始.md) · [课程目录](../tutorials/README.md)
+想从空目录开始，进入 58 课的贯穿项目。零安装入口有一道三分钟的证据判断题，课程目录按九个里程碑组织。结课后可进入[个人作品路线](../tutorials/个人作品/README.md)：两条改造路径、任务库、测试对照与简历表达，把课程成果变成可验证的真实贡献。 [从这里开始](../tutorials/从这里开始.md) · [课程目录](../tutorials/README.md)
 
 默认 Demo 使用确定性逻辑，适合复跑和核对输入输出。后端、前端、Agent、Playwright 和 Docker 由 Quality Gate 验证，Desktop Host 单独检查 Windows 打包、安装、导出与重装。合成开发集和真实模型的评测方法分别记录。 [Quality Gate](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml) · [Desktop Host](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml) · [评测说明](evaluation-and-operations.md)

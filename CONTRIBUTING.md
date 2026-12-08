@@ -39,6 +39,16 @@ docker compose up -d --build
 .\scripts\docker-smoke.ps1
 ```
 
+## 中文贡献入口
+
+除代码 PR 外，欢迎三类贡献。每类都要求真实、可复核，不制造无意义的 Issue 或把学习线索当成果：
+
+1. **教程错例与断链**：给出课程文件与行号、复现命令、实际输出、期望输出、环境版本。只报"看不懂"无法复现的问题，请附你在哪一步卡住。
+2. **产品体验问题**：说明入口路径、操作步骤、实际行为与期望行为；涉及个人资料时先脱敏，不提交真实简历、令牌或导出文件。
+3. **自主改造任务与作品**：先查[改造任务库](tutorials/个人作品/改造任务库.md)，按[个人作品路线](tutorials/个人作品/README.md)给出需求、基线、验收与负例。完成后可在[社区作品展示](docs/community-projects.md)按自愿原则提交，区分课程复现、自主改造、独立应用与上游贡献。
+
+提交代码前先确认对应能力是否已存在；已实现的内容优先补文档、测试或可发现性，不另造平行实现。涉及行为变化的 PR 附测试与更新后的文档，不虚报运行结果。
+
 ## Data and security
 
 Use synthetic or explicitly authorized, anonymized data in tests and examples. Never commit personal exports, resumes, cookies, API keys, access tokens, `.env` files, local databases, or model caches.

@@ -10,6 +10,7 @@ from app.api.routes import (
     assessment,
     auth,
     career_documents,
+    career_tracking,
     catalog,
     chat,
     connectors,
@@ -36,6 +37,7 @@ router.include_router(agent_mcp.router, tags=["agent"])
 router.include_router(agent_wake.router, tags=["agent"])
 router.include_router(auth.router, prefix="/auth", tags=["auth"])
 router.include_router(career_documents.router, tags=["career-documents"])
+router.include_router(career_tracking.router, tags=["career-tracking"])
 router.include_router(evidence.router, prefix="/evidence", tags=["evidence"])
 router.include_router(profile.router, prefix="/profiles", tags=["profiles"])
 router.include_router(jobs.router, prefix="/jobs", tags=["jobs"])

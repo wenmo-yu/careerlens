@@ -17,6 +17,9 @@ class ProgressCreate(BaseModel):
     stage: int = Field(default=1, ge=1, le=50)
     status: str = Field(default="待开始", max_length=30)
     evidence_ids: list[str] = Field(default_factory=list)
+    # None falls back to the plan's generated estimate; a value is a planning
+    # input supplied by the user, never a capability fact.
+    estimated_hours_override: int | None = Field(default=None, ge=1, le=1000)
     actual_hours: int = Field(default=0, ge=0, le=10000)
     note: str = Field(default="", max_length=2000)
     expected_revision: int | None = Field(default=None, ge=0)
@@ -39,22 +42,32 @@ async def owned_plan(session: AsyncSession, user_id: str, plan_id: str) -> JobAn
     return plan
 
 
-def progress_item(row: LearningProgress) -> dict:
+def progress_item(row: LearningProgress, *, plan_estimate: int | None = None) -> dict:
     return {
         "skill": row.skill, "stage": row.stage, "status": row.status, "revision": row.revision,
+        "estimated_hours_override": row.estimated_hours_override,
+        "effective_hours": row.estimated_hours_override
+        if row.estimated_hours_override is not None else plan_estimate,
         "actual_hours": row.actual_hours, "evidence_ids": row.evidence_ids, "note": row.note,
     }
 
 
 async def read_progress(session: AsyncSession, user_id: str, plan_id: str) -> dict:
     plan = await owned_plan(session, user_id, plan_id)
-    stages = {(step["stage"], step["skill"]) for step in plan.learning_path}
+    estimates = {
+        (step["stage"], step["skill"]): step.get("estimated_hours")
+        for step in plan.learning_path
+    }
+    stages = set(estimates)
     rows = await session.scalars(select(LearningProgress).where(
         LearningProgress.user_id == user_id, LearningProgress.plan_id == plan_id,
     ).order_by(LearningProgress.stage))
     return {
         "plan_id": plan.id, "title": plan.title, "stages": plan.learning_path,
-        "items": [progress_item(row) for row in rows if (row.stage, row.skill) in stages],
+        "items": [
+            progress_item(row, plan_estimate=estimates.get((row.stage, row.skill)))
+            for row in rows if (row.stage, row.skill) in stages
+        ],
     }
 
 

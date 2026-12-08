@@ -11,6 +11,7 @@ from app.models.assessment import AssessmentResult, UserConstraint
 from app.models.audit import AuditEvent
 from app.models.career_documents import CareerDocumentVersion, CareerDossier
 from app.models.career_report import CareerReport
+from app.models.career_tracking import CareerGoal, JobApplication
 from app.models.conversation import ConversationMessage, ConversationThread
 from app.models.evidence import Evidence
 from app.models.job_analysis import JobAnalysis
@@ -211,6 +212,12 @@ async def export_user_data(
     learning_progress = list(
         await session.scalars(select(LearningProgress).where(LearningProgress.user_id == user_id))
     )
+    career_goals = list(
+        await session.scalars(select(CareerGoal).where(CareerGoal.user_id == user_id))
+    )
+    job_applications = list(
+        await session.scalars(select(JobApplication).where(JobApplication.user_id == user_id))
+    )
     dossier = await session.get(CareerDossier, user_id)
     career_documents = list(await session.scalars(select(CareerDocumentVersion).where(
         CareerDocumentVersion.user_id == user_id,
@@ -246,6 +253,8 @@ async def export_user_data(
             "wiki_revision_count": len(wiki_revisions),
             "saved_job_count": len(saved_jobs),
             "learning_progress_count": len(learning_progress),
+            "career_goal_count": len(career_goals),
+            "job_application_count": len(job_applications),
             "assessment_result_count": len(assessments),
             "user_constraint_count": len(constraints),
             "dimension_definition_count": len(dimensions),
@@ -457,10 +466,32 @@ async def export_user_data(
                 item,
                 (
                     "id", "plan_id", "skill", "stage", "status", "evidence_ids",
-                    "actual_hours", "note", "revision", "created_at", "updated_at",
+                    "estimated_hours_override", "actual_hours", "note", "revision",
+                    "created_at", "updated_at",
                 ),
             )
             for item in learning_progress
+        ],
+        "career_goals": [
+            _serialize(
+                item,
+                (
+                    "id", "title", "target_role", "target_date", "weekly_hours",
+                    "status", "saved_job_ids", "note", "revision", "created_at", "updated_at",
+                ),
+            )
+            for item in career_goals
+        ],
+        "job_applications": [
+            _serialize(
+                item,
+                (
+                    "id", "company", "role_title", "stage", "saved_job_id", "analysis_id",
+                    "resume_document_id", "applied_at", "next_follow_up_at", "note",
+                    "history", "revision", "created_at", "updated_at",
+                ),
+            )
+            for item in job_applications
         ],
         "assessments": [
             _serialize(
@@ -760,6 +791,8 @@ async def delete_user_account(
         "wiki_revisions": await _count_user_records(session, WikiRevision, user_id),
         "saved_jobs": await _count_user_records(session, SavedJob, user_id),
         "learning_progress": await _count_user_records(session, LearningProgress, user_id),
+        "career_goals": await _count_user_records(session, CareerGoal, user_id),
+        "job_applications": await _count_user_records(session, JobApplication, user_id),
         "assessment_results": await _count_user_records(session, AssessmentResult, user_id),
         "user_constraints": await _count_user_records(session, UserConstraint, user_id),
         "dimension_definitions": await _count_user_records(session, DimensionDefinition, user_id),
@@ -804,6 +837,8 @@ async def delete_user_account(
         WikiPage,
         SavedJob,
         LearningProgress,
+        CareerGoal,
+        JobApplication,
         AssessmentResult,
         UserConstraint,
         DimensionDefinition,
