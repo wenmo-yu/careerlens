@@ -66,6 +66,12 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
           node scripts/patch-static-links.mjs out
+      - name: Verify the exported public case at the Pages subpath
+        working-directory: frontend
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm prepare:static-e2e
+          pnpm test:static
       - name: Merge static demo into Pages artifact
         run: |
           mkdir -p _site/demo-case

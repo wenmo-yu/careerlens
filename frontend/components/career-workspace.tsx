@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { ImportResultCard } from "@/components/import-result-card";
 import { AssessmentCard } from "@/components/assessment-card";
 import { CareerDocuments } from "@/components/career-documents";
@@ -14,9 +15,12 @@ import { PaneOverview, type Metric } from "@/components/pane-overview";
 import { ProjectPracticeRecommendations } from "@/components/project-practice-recommendations";
 import { EvidenceReference, matchStatus, ReportOverview, ScoreBreakdown } from "@/components/score-breakdown";
 import { RunCenter } from "@/components/run-center";
-import { CareerTracking } from "@/components/career-tracking";
+import { GoalPanel, ApplicationPanel } from "@/components/career-tracking";
+import { WorkspaceHome, SchedulePreview } from "@/components/workspace-home";
+import { WorkspaceTabs, useWorkspaceView } from "@/components/site-sidebar";
+import { caseGuide, openWorkspacePane, siteHref, workspaceHref } from "@/lib/workspace-routes";
 import { SiteFooter } from "@/components/site-chrome";
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   SESSION_CHANGE, clearAccessToken, getEvaluationRuns, getObservabilitySummary,
   getWorkspaceSession, listAssessmentResults, registerOwner, runBenchmarkRegression, setAccessToken,
@@ -25,21 +29,13 @@ import {
   type JobSelfAssessment, type SavedJob, type WorkspaceSession,
 } from "@/lib/api";
 import { useWorkspace } from "@/lib/use-workspace";
-import { DEMO_INTRO_KEY, enterDemoCase, exitDemoCase, useDemoMode, useLocalWorkspaceUser } from "@/lib/local-workspace";
+import { DEMO_INTRO_KEY, enterDemoCase, useDemoMode, useLocalWorkspaceUser } from "@/lib/local-workspace";
 import { publicDemoForced } from "@/lib/demo-case";
 
-const PANE_IDS = [
-  "profile", "matching", "dossier", "report", "copilot",
-  "assessment", "tracking", "runs", "quality", "privacy",
-];
+const AgentWorkspace = dynamic(() => import("@/components/agent-workspace"));
+const DesktopSettings = dynamic(() => import("@/components/desktop-settings"));
 
-const PANE_LABELS: Record<string, string> = {
-  profile: "导入与画像", matching: "岗位匹配", dossier: "档案与产出",
-  report: "职业报告", copilot: "Copilot", assessment: "自我探索",
-  tracking: "成长与投递", runs: "后台任务", quality: "质量评测", privacy: "数据控制",
-};
-
-export default function Home() {
+export default function CareerWorkspace() {
   // 案例状态完全由 sessionStorage 决定，渲染期不写任何标记，
   // 避免 React 重渲染把刚退出时清掉的状态重新写回。
   const demoUser = useLocalWorkspaceUser();
@@ -49,6 +45,8 @@ export default function Home() {
   const [connectionError, setConnectionError] = useState("");
   const [connectionNotice, setConnectionNotice] = useState("");
   const [connecting, setConnecting] = useState(false);
+  const { pane } = useWorkspaceView();
+  const independentPage = pane === "agent" || pane === "settings";
   // 案例状态以 sessionStorage 为唯一来源；切换分区（含整页导航）都不会误关。
   const demoActive = storedDemo;
 
@@ -68,6 +66,7 @@ export default function Home() {
 
   useEffect(() => {
     const controller = new AbortController();
+    if (independentPage) return;
     void getWorkspaceSession(controller.signal).then((verified) => {
       if (controller.signal.aborted) return;
       setSession(verified);
@@ -81,7 +80,7 @@ export default function Home() {
       }
     });
     return () => controller.abort();
-  }, [revision]);
+  }, [revision, independentPage]);
 
   function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -121,6 +120,9 @@ export default function Home() {
   );
   const userId = session?.user_id ?? (demo ? demoUser : "");
 
+  if (pane === "agent") return <AgentWorkspace />;
+  if (pane === "settings") return <DesktopSettings />;
+
   return <main className="site-page workspace-page">
     <section className="identity-bar" aria-label="工作台身份">
       {session && (session.user_id || session.mode !== "disabled" && session.can_operate) && !demo &&
@@ -144,12 +146,15 @@ export default function Home() {
       {!session && !connectionError && <p role="status">正在确认工作台身份…</p>}
       {connectionError && <p role="alert">{connectionError} <button type="button" className="secondary"
         onClick={() => { setConnectionError(""); setRevision((version) => version + 1); }}>重试</button></p>}
+      {connectionError && <div className="connection-options">
+        <a href={siteHref("/start")}>查看本地启动说明</a>
+        <a href={siteHref("/workspace?demo=1")}>先试用林澈案例</a>
+      </div>}
       {connectionNotice && <p role="status">{connectionNotice}</p>}
     </section>
     {session && userId.trim() && <WorkspaceContent
       key={`${revision}:${userId}:${demoActive}`} userId={userId} canOperate={session.can_operate} demo={demo}
       demoActive={demoActive}
-      onExitDemo={exitDemoCase}
       onDeleted={(message) => {
         setConnectionNotice(message);
         clearAccessToken();
@@ -161,12 +166,11 @@ export default function Home() {
 }
 
 function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive,
-  onExitDemo, onDeleted }: {
+  onDeleted }: {
   userId: string;
   canOperate: boolean;
   demo: boolean;
   demoActive: boolean;
-  onExitDemo: (pane: string) => void;
   onDeleted: (message: string) => void;
 }) {
   // 案例模式用预设数据把全部分区填满，因此按“可操作”渲染治理分区。
@@ -184,69 +188,38 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
   const planWeeks = Math.max(1, ...(currentAnalysis?.learning_path ?? []).map(
     (step) => (step.start_week ?? 1) + step.weeks - 1,
   ));
-  const [activePane, setActivePane] = useState("profile");
+  const { pane: activePane, guided } = useWorkspaceView();
   const demoMode = demoActive;
-
-  useEffect(() => {
-    const syncPane = () => {
-      const requested = window.location.hash.slice(1);
-      setActivePane(PANE_IDS.includes(requested) ? requested : "profile");
-    };
-    syncPane();
-    window.addEventListener("hashchange", syncPane);
-    return () => window.removeEventListener("hashchange", syncPane);
-  }, []);
-
-  function goPane(id: string) {
-    window.history.replaceState(null, "", `#${id}`);
-    setActivePane(id);
-    // 同步左侧导航高亮，并回到当前分区的页头。
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
-    window.scrollTo({ top: 0 });
-  }
+  const guideIndex = demoMode && guided ? caseGuide.findIndex((step) => step.pane === activePane) : -1;
+  const goPane = openWorkspacePane;
 
   return (
     <>
-      <CaseLauncher
-        demo={demoActive}
-        activePane={activePane}
-        onEnter={() => {
-          enterDemoCase();
-          window.sessionStorage.setItem(DEMO_INTRO_KEY, "done");
-          window.location.assign(new URL(`/workspace?demo=1#${activePane}`, window.location.href));
-        }}
-        onExit={() => onExitDemo(activePane)}
-      />
-      {activePane === "profile" && !demoMode && <OnboardingCard onStart={() => goPane("profile")} />}
-
-      {activePane === "profile" && <section className="hero" id="top">
-        <div>
-          <h1>职业工作台</h1>
-          <p className="hero-copy">从自己的简历或项目开始。导入资料后粘贴目标岗位，检查哪些要求已有证据、哪些需要核实。</p>
-          <div className="report-actions"><a href="/workspace?demo=1#profile">先看完整示例</a><a href="/agent">用对话完成职业任务</a></div>
-        </div>
-        <div className="hero-metric" aria-label="当前状态">
-          <span>当前用户</span>
-          <strong>{userId}</strong>
-          <p>{profile ? `${profile.count} 项画像` : "尚未构建画像"} · {evidenceList.length} 条证据</p>
-        </div>
-      </section>}
-
+      {!demoMode && <CaseLauncher onEnter={() => {
+        enterDemoCase();
+        window.sessionStorage.setItem(DEMO_INTRO_KEY, "done");
+        window.location.assign(new URL(siteHref("/workspace?demo=1"), window.location.href));
+      }} />}
+      <WorkspaceTabs pane={activePane} canOperate={canOperate} caseMode={demoMode} />
+      {guideIndex >= 0 && <CaseGuideProgress index={guideIndex} />}
+      {activePane === "home" && <WorkspaceHome userId={userId} caseMode={demoMode}
+        profile={profile} evidenceCount={evidenceList.length} analysis={currentAnalysis} report={report}
+        planProgress={planProgress} canOperate={canOperate} onNavigate={goPane} />}
       {notice && <div className={`notice ${notice.kind}`} role="status">{notice.text}</div>}
       {latestRun && activePane !== "runs" && <div className="workspace">
         <button type="button" className="secondary" onClick={() => goPane("runs")}>查看后台任务</button>
       </div>}
-      <div className="workspace">
+      {(resourceStatus.loading || resourceStatus.errors.length > 0) && <div className="workspace resource-feedback">
         {resourceStatus.loading && <p role="status">正在读取工作台资料…</p>}
         {resourceStatus.errors.length > 0 && <p role="alert">
           {resourceStatus.errors.join("、")}读取失败。 <button type="button" className="secondary"
             onClick={retryResources}>重试读取</button>
         </p>}
-      </div>
-      <Pane id="profile" active={activePane === "profile"} canOperate={canOperate} onSelect={goPane}>
+      </div>}
+      <Pane id="profile" active={activePane === "profile"}>
       <section className="workspace" id="profile">
         <div className="section-heading">
-          <div><span>01</span><h2>构建职业画像</h2></div>
+          <div><h2>构建职业画像</h2></div>
           <p>先从简历、自述或导出内容建立 Evidence。</p>
         </div>
         {importResult && <ImportResultCard result={importResult} onDismiss={() => setImportResult(null)} onDeleteEvidence={(id) => setDeleteEvidenceId(id)} />}
@@ -297,19 +270,45 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
             <p>包括能力雷达、证据覆盖度、技能矩阵与证据时间线；每个条目都绑定可回看原文的 Evidence。能力卡只在有证据支撑时出现。</p>
           </div>
         )}
+        {demoMode ? <p className="insight-note">案例已备好合成资料。可以改写示例自述；请把自己的文件留在真实工作区。</p>
+          : <details className="workspace-source-panel" id="sources"><summary>上传文件或补充其他来源</summary>
+        <ImportHub userId={userId} demo={demoMode} onImported={retryResources}
+          onNotice={(text) => setNotice({ kind: "ok", text })} />
+        <div className="connector-strip">
+          <div><span>IMPORT HUB / 用户主动提供</span><h3>从个人数据源继续补充证据</h3><p>只支持用户上传文件、平台导出文件与当前页手动采集；不读取 Cookie、不自动翻页、不后台爬取。点赞/收藏/关注只作兴趣线索，不会变成能力事实。</p></div>
+          <label className="upload-card"><b>Bilibili Export</b><small>JSON · 视频标题 / 简介 / 字幕 / 标签</small><input type="file" accept="application/json,.json" onChange={handleBilibili} disabled={busy !== null} /><i>{busy === "bilibili" ? "导入中…" : "选择导出文件 ↗"}</i></label>
+          <label className="upload-card"><b>Weibo Export</b><small>JSON / CSV · 正文 / 话题 / 转发 / 时间</small><input type="file" accept="application/json,text/csv,.json,.csv" onChange={handleWeibo} disabled={busy !== null} /><i>{busy === "weibo" ? "导入中…" : "选择导出文件 ↗"}</i></label>
+          <label className="upload-card"><b>Browser Capture</b><small>B站 / 微博 / 抖音 / 掘金 / CSDN / 知乎 / 小红书 / GitHub · 发布/贡献=自报，互动=兴趣线索 · JSON</small><input type="file" accept="application/json,.json" onChange={handleBrowserCapture} disabled={busy !== null} /><i>{busy === "browser-preview" ? "读取中…" : "选择采集文件并核对 ↗"}</i></label>
+          <label className="upload-card"><b>OCR / ASR</b><small>PNG / JPG / MP3 / WAV / MP4 / WEBM</small><input type="file" accept="image/*,audio/*,video/*" onChange={handleMedia} disabled={busy !== null} /><i>{busy === "media" ? "解析中…" : "选择媒体文件 ↗"}</i></label>
+          <label className="upload-card"><b>文档 · PDF / Word .docx / 表格</b><small>PDF / DOCX / XLSX / TXT / MD / CSV · 保留页码与表格；扫描页需 OCR，旧 .doc 请另存为 .docx 或带文字层 PDF</small><input type="file" accept=".pdf,.docx,.xlsx,.txt,.md,.markdown,.csv,.tsv" onChange={handleDocument} disabled={busy !== null} /><i>{busy === "document" ? "解析中…" : "选择文档 ↗"}</i></label>
+          <label className="upload-card"><b>HTML / 导出 ZIP</b><small>网页另存为 HTML、个人数据下载 ZIP · 只本地解析，不联网、不登录平台</small><input type="file" accept=".html,.htm,.zip" onChange={handleDocument} disabled={busy !== null} /><i>{busy === "document" ? "解析中…" : "选择导出文件 ↗"}</i></label>
+        </div>
+        {browserDraft && <div className="capture-review" aria-label="页面采集审核">
+          <div className="capture-review-head">
+            <div><span>REVIEW BEFORE IMPORT</span><h3>核对页面采集内容</h3><p>目标用户：{browserDraft.userId} · {browserDraft.capture.platform} / {browserDraft.capture.kind} · 已选 {selectedCaptureItems.length} / {browserDraft.capture.items.length} 条</p></div>
+            <div className="capture-review-actions"><button type="button" className="secondary" onClick={() => setSelectedCaptureItems(browserDraft.capture.items.map((_, index) => index))}>全选</button><button type="button" className="secondary" onClick={() => setSelectedCaptureItems([])}>全不选</button></div>
+          </div>
+          <p className="capture-review-note">只导入勾选的条目。请核对内容确实来自自己的页面，且没有不希望保存的文字。发布内容按用户自报处理；点赞、收藏与关注仅用于兴趣线索。</p>
+          <div className="capture-review-list">{browserDraft.capture.items.map((item, index) => <label key={`${item.url}-${index}`} className="capture-review-item">
+            <input type="checkbox" checked={selectedCaptureItems.includes(index)} onChange={(event) => setSelectedCaptureItems((current) => event.target.checked ? [...current, index] : current.filter((value) => value !== index))} />
+            <span><strong>{item.title || `条目 ${index + 1}`}</strong><small>{item.text.slice(0, 240)}</small><em>{item.url}</em></span>
+          </label>)}</div>
+          <div className="capture-review-actions"><button type="button" onClick={handleConfirmBrowserCapture} disabled={busy !== null || selectedCaptureItems.length === 0}>{busy === "browser-capture" ? "导入中…" : `确认导入 ${selectedCaptureItems.length} 条`}</button><button type="button" className="secondary" disabled={busy !== null} onClick={() => { setBrowserDraft(null); setSelectedCaptureItems([]); setNotice({ kind: "ok", text: "已取消，本次采集内容没有写入。" }); }}>取消</button></div>
+        </div>}
+          </details>}
         <ProfileModes userId={userId} demo={demoMode} onNotice={(text) => setNotice({ kind: "ok", text })} />
         <div className={`memory-panel${proposal ? " has-proposal" : ""}`}>
           <div><span>HUMAN IN THE LOOP</span><h3>长期画像纠正</h3><p>模型只生成变更草案；只有你确认后，系统才把它作为新证据写入画像。</p></div>
-          <form onSubmit={handleProposal}><textarea rows={3} value={memoryInput} onChange={(event) => setMemoryInput(event.target.value)} required /><button disabled={busy !== null}>{busy === "proposal" ? "解析中…" : "生成变更草案"}</button></form>
+          <form onSubmit={handleProposal}><textarea aria-label="需要核对的长期信息" rows={3} value={memoryInput} onChange={(event) => setMemoryInput(event.target.value)} required /><button disabled={busy !== null}>{busy === "proposal" ? "解析中…" : "生成变更草案"}</button></form>
           {proposal && <div className={`proposal ${proposal.status}`}><b>{proposal.status === "pending" ? "等待确认" : proposal.status === "approved" ? "已写入" : "已拒绝"}</b>{proposal.changes.map((change, index) => <p key={`${change.name}-${index}`}><code>{change.action}</code> {change.category} · {change.name}</p>)}{proposal.status === "pending" && <div><button type="button" onClick={() => handleDecision(true)} disabled={busy !== null}>确认写入</button><button type="button" className="secondary" onClick={() => handleDecision(false)} disabled={busy !== null}>拒绝</button></div>}</div>}
         </div>
       </section>
       </Pane>
 
-      <Pane id="matching" active={activePane === "matching"} canOperate={canOperate} onSelect={goPane}>
+      <Pane id="matching" active={activePane === "matching"}>
       <section className="workspace dark-section" id="matching">
         <div className="section-heading light">
-          <div><span>02</span><h2>岗位逐项匹配</h2></div>
+          <div><h2>岗位逐项匹配</h2></div>
           <p>逐项识别岗位要求，与带证据引用的职业画像对照。</p>
         </div>
         {demoMode && <p className="workspace-case-note">林澈案例 · 修改每周时间，再看示例岗位的学习排期如何变化。</p>}
@@ -344,15 +343,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
             </small>}
           </div>
         </form>
-        {currentAnalysis && <PaneOverview kicker="匹配概览" title="这一份岗位，证据支持到什么程度"
-          summary="对照证据、部分支持和待核实项，再决定先练什么。"
-          metrics={([
-            { label: "有证据支持", value: currentAnalysis.matches.filter((m) => m.status === "strong").length, hint: "可回查原文", tone: "good" },
-            { label: "部分支持", value: currentAnalysis.matches.filter((m) => m.status === "partial").length, hint: "需核对细节", tone: "brand" },
-            { label: "缺口 / 待核实", value: currentAnalysis.matches.filter((m) => m.status === "gap" || m.status === "unknown").length, hint: "逐项看原因", tone: "warn" },
-          ] satisfies Metric[])} />}
         {currentAnalysis && <ScoreBreakdown analysis={currentAnalysis} />}
-        {currentAnalysis && <ProjectPracticeRecommendations matches={currentAnalysis.matches} />}
         {currentAnalysis && <div className="match-grid">
           <div className="match-table">
             <div className="table-row head"><span>岗位要求</span><span>状态</span><span>证据</span></div>
@@ -367,21 +358,15 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
               </div>
             </div>)}
           </div>
-          <div className="path-card">
-            <h3>学习与练习</h3>
-            <p className="path-disclaimer">{demoMode ? `当前排期约 ${planWeeks} 周 · 每周 ${currentAnalysis.report.weekly_hours} 小时` : "为已确认的缺口和部分满足的要求安排练习。"}</p>
-            {currentAnalysis.learning_path.length ? currentAnalysis.learning_path.map((step) =>
-              <article key={step.skill}><b>0{step.stage}</b><div>
-                <strong>{step.skill}</strong><p>{step.goal}</p>
-                <small>{step.start_week ? `第 ${step.start_week} 周起 · ` : ""}预计 {step.weeks} 周{step.estimated_hours ? ` / ${step.estimated_hours} 小时` : ""}</small>
-                {demoMode && <div className="case-plan-track" aria-hidden="true">
-                  <span style={{ insetInlineStart: `${((step.start_week ?? 1) - 1) / planWeeks * 100}%`, width: `${step.weeks / planWeeks * 100}%` }} />
-                </div>}
-              </div></article>) : <Empty text="先核实证据，或确认需要学习的技能。" />}
-          </div>
+          <aside className="path-card">
+            <h3>下一步</h3>
+            <p className="path-disclaimer">{currentAnalysis.learning_path.length
+              ? `当前排期约 ${planWeeks} 周 · 每周 ${currentAnalysis.report.weekly_hours ?? weeklyHours} 小时`
+              : "先核对待确认的要求，再决定是否补证或学习。"}</p>
+            <button type="button" className="secondary" onClick={() => goPane("growth", { analysis: currentAnalysis.id })}>查看学习与成长</button>
+            <button type="button" className="secondary" onClick={() => goPane("applications", { analysis: currentAnalysis.id })}>准备投递</button>
+          </aside>
         </div>}
-        {currentAnalysis && <LearningBoard key={currentAnalysis.id} steps={currentAnalysis.learning_path as LearningPlanStep[]}
-          items={planProgress} busy={busy !== null} onProgress={handleProgress} />}
         {!!currentAnalysis?.report.unplanned_gaps?.length && <p className="insight-note">
           本轮尚未排入学习计划的技能 · {currentAnalysis.report.unplanned_gaps.join("、")}
         </p>}
@@ -405,8 +390,8 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
               disabled={busy !== null || (selectedJobIds.length >= 3 && !selectedJobIds.includes(job.id))}
               onChange={(event) => setSelectedJobIds((prior) => event.target.checked
                 ? [...prior, job.id] : prior.filter((id) => id !== job.id))} />{job.title}</label>
-            {!demoMode && <button className="secondary" type="button" disabled={busy !== null}
-              onClick={() => handleOpenJob(job)}>打开 JD</button>}
+            <button className="secondary" type="button" disabled={busy !== null}
+              onClick={() => handleOpenJob(job)}>打开 JD</button>
             <button className="secondary" type="button" disabled={busy !== null}
               onClick={() => setSavedEdit(job)}>编辑收藏</button>
             <button className="secondary" type="button" disabled={busy !== null}
@@ -453,7 +438,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
                   {comparison.unresolved_required && <p>有必需条件需对照原文核实。</p>}
                   <p>已排入学习计划 {comparison.estimated_hours} 小时</p>
                   <p>{comparison.recommendation}</p>
-                  <a href={`/workspace?analysis=${encodeURIComponent(comparison.analysis_id)}#matching`}>查看分析详情</a>
+                  <a href={siteHref(`/workspace?analysis=${encodeURIComponent(comparison.analysis_id)}#matching`)}>查看分析详情</a>
                 </> : <p>{comparison?.freshness === "stale" ? "分析已过期。请打开 JD 重新分析。" : "请打开 JD 并完成岗位分析。"}</p>}
                 <details><summary>查看 JD 原文</summary><p style={{ whiteSpace: "pre-wrap" }}>{job.jd_text}</p></details>
               </article>;
@@ -473,7 +458,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
           {jobHistory && <>
             {!jobHistory.items.length && <p>当前页没有岗位分析。</p>}
             <ul>{jobHistory.items.map((item) => <li key={item.id}>
-              <a href={`/workspace?analysis=${encodeURIComponent(item.id)}#matching`}>{item.title}</a>
+              <a href={siteHref(`/workspace?analysis=${encodeURIComponent(item.id)}#matching`)}>{item.title}</a>
               {" · "}{item.freshness === "current" ? "当前" : "历史"}{" · "}{item.created_at.slice(0, 10)}
             </li>)}</ul>
             {jobHistory.offset > 0 && <button type="button" className="secondary" disabled={busy !== null}
@@ -491,7 +476,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       </section>
       </Pane>
 
-      <Pane id="dossier" active={activePane === "dossier"} canOperate={canOperate} onSelect={goPane}>
+      <Pane id="dossier" active={activePane === "dossier"}>
       <PaneOverview kicker="DOSSIER OVERVIEW / 档案概览" title="档案是产出的唯一来源"
         summary="先确认经历，再从档案生成简历和自我介绍；每条都保留来源。"
         metrics={([
@@ -505,10 +490,10 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
         analysisId={currentAnalysis?.id} onDossierSaved={retryResources} />
       </Pane>
 
-      <Pane id="report" active={activePane === "report"} canOperate={canOperate} onSelect={goPane}>
+      <Pane id="report" active={activePane === "report"}>
       <section className="workspace report-section" id="report">
         <div className="section-heading">
-          <div><span>03</span><h2>完整职业报告</h2></div>
+          <div><h2>完整职业报告</h2></div>
           <p>将画像、岗位证据、能力缺口和学习路线固化为可追溯版本。</p>
         </div>
         <PaneOverview kicker="REPORT OVERVIEW / 报告概览" title="报告现在说到哪一步"
@@ -579,9 +564,9 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       </section>
       </Pane>
 
-      <Pane id="copilot" active={activePane === "copilot"} canOperate={canOperate} onSelect={goPane}>
+      <Pane id="copilot" active={activePane === "copilot"}>
       <section className="workspace copilot" id="copilot">
-        <div className="section-heading"><div><span>04</span><h2>Career Copilot</h2></div><p>追问结论，直接查看引用证据。</p></div>
+        <div className="section-heading"><div><h2>Career Copilot</h2></div><p>追问结论，直接查看引用证据。</p></div>
         <PaneOverview kicker="COPILOT OVERVIEW / 对话概览" title="回答的每一句都能回到证据"
           summary="检索模式决定范围；回答下方会把命中的 Evidence 直接列出来。"
           metrics={([
@@ -667,7 +652,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       </section>
       </Pane>
 
-      <Pane id="runs" active={activePane === "runs"} canOperate={canOperate} onSelect={goPane}>
+      <Pane id="runs" active={activePane === "runs"}>
       <PaneOverview kicker="RUN OVERVIEW / 任务概览" title="后台任务做到哪一步"
         summary="前台关闭后任务仍会运行；点“打开结果”会跳到对应分区查看。"
         metrics={([
@@ -685,16 +670,15 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
             : result?.report_id ? "report"
             : result?.wiki_slug ? "copilot"
             : result?.evidence_ids?.length ? "profile" : "runs";
-          goPane(pane);
-          setNotice({ kind: "ok", text: "结果已打开，已切换到对应分区。" });
+          goPane(pane, { analysis: result?.job_analysis_id, report: result?.report_id });
         }}
         onRefreshed={() => setNotice({ kind: "ok", text: "任务列表已刷新。" })} />
       </Pane>
 
-      <Pane id="assessment" active={activePane === "assessment"} canOperate={canOperate} onSelect={goPane}>
+      <Pane id="assessment" active={activePane === "assessment"}>
       <section className="workspace assessment-section" id="assessment">
         <div className="section-heading">
-          <div><span>06</span><h2>自我探索</h2></div>
+          <div><h2>自我探索</h2></div>
           <p>{demoMode ? "先体验两道兴趣题，再查看结果和补充画像。" : "量表可跳过，结果随时回看。"}</p>
         </div>
         <AssessmentCard userId={userId} caseMode={demoMode} onProfileApplied={retryResources}
@@ -702,7 +686,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       </section>
       </Pane>
 
-      {canOperate && <Pane id="quality" active={activePane === "quality"} canOperate={canOperate} onSelect={goPane}>
+      {canOperate && !demoMode && <Pane id="quality" active={activePane === "quality"}>
         <PaneOverview kicker="QUALITY OVERVIEW / 质量概览" title="用基准衡量，不用模型自评"
           summary="四项目标指标与最近请求观测放在一起；门禁结果不改变你的画像。"
           metrics={([
@@ -715,10 +699,10 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
           busy={busy !== null} running={busy === "evaluation"} onEvaluate={handleEvaluation} />
       </Pane>}
 
-      <Pane id="privacy" active={activePane === "privacy"} canOperate={canOperate} onSelect={goPane}>
+      {!demoMode && <Pane id="privacy" active={activePane === "privacy"}>
       <section className="workspace privacy-section" id="privacy">
         <div className="section-heading light">
-          <div><span>06</span><h2>隐私与数据控制</h2></div>
+          <div><h2>隐私与数据控制</h2></div>
           <p>Token 只返回一次；导出和删除会留下不包含原文的审计记录。</p>
         </div>
         <PaneOverview kicker="DATA CONTROL / 数据概览" title="你的资料现在在哪里"
@@ -729,153 +713,94 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
             { label: "审计事件", value: auditEvents.length, hint: "条", tone: "brand" },
             { label: "导入来源", value: 6, hint: "种方式", tone: "muted" },
           ] satisfies Metric[])} />
-        <ImportHub userId={userId} demo={demoMode} onImported={retryResources}
-          onNotice={(text) => setNotice({ kind: "ok", text })} />
-        <div className="connector-strip">
-          <div><span>IMPORT HUB / 用户主动提供</span><h3>从个人数据源继续补充证据</h3><p>只支持用户上传文件、平台导出文件与当前页手动采集；不读取 Cookie、不自动翻页、不后台爬取。点赞/收藏/关注只作兴趣线索，不会变成能力事实。</p></div>
-          <label className="upload-card"><b>Bilibili Export</b><small>JSON · 视频标题 / 简介 / 字幕 / 标签</small><input type="file" accept="application/json,.json" onChange={handleBilibili} disabled={busy !== null} /><i>{busy === "bilibili" ? "导入中…" : "选择导出文件 ↗"}</i></label>
-          <label className="upload-card"><b>Weibo Export</b><small>JSON / CSV · 正文 / 话题 / 转发 / 时间</small><input type="file" accept="application/json,text/csv,.json,.csv" onChange={handleWeibo} disabled={busy !== null} /><i>{busy === "weibo" ? "导入中…" : "选择导出文件 ↗"}</i></label>
-          <label className="upload-card"><b>Browser Capture</b><small>B站 / 微博 / 抖音 / 掘金 / CSDN / 知乎 / 小红书 / GitHub · 发布/贡献=自报，互动=兴趣线索 · JSON</small><input type="file" accept="application/json,.json" onChange={handleBrowserCapture} disabled={busy !== null} /><i>{busy === "browser-preview" ? "读取中…" : "选择采集文件并核对 ↗"}</i></label>
-          <label className="upload-card"><b>OCR / ASR</b><small>PNG / JPG / MP3 / WAV / MP4 / WEBM</small><input type="file" accept="image/*,audio/*,video/*" onChange={handleMedia} disabled={busy !== null} /><i>{busy === "media" ? "解析中…" : "选择媒体文件 ↗"}</i></label>
-          <label className="upload-card"><b>文档 · PDF / Word .docx / 表格</b><small>PDF / DOCX / XLSX / TXT / MD / CSV · 保留页码与表格；扫描页需 OCR，旧 .doc 请另存为 .docx 或带文字层 PDF</small><input type="file" accept=".pdf,.docx,.xlsx,.txt,.md,.markdown,.csv,.tsv" onChange={handleDocument} disabled={busy !== null} /><i>{busy === "document" ? "解析中…" : "选择文档 ↗"}</i></label>
-          <label className="upload-card"><b>HTML / 导出 ZIP</b><small>网页另存为 HTML、个人数据下载 ZIP · 只本地解析，不联网、不登录平台</small><input type="file" accept=".html,.htm,.zip" onChange={handleDocument} disabled={busy !== null} /><i>{busy === "document" ? "解析中…" : "选择导出文件 ↗"}</i></label>
-        </div>
-        {browserDraft && <div className="capture-review" aria-label="页面采集审核">
-          <div className="capture-review-head">
-            <div><span>REVIEW BEFORE IMPORT</span><h3>核对页面采集内容</h3><p>目标用户：{browserDraft.userId} · {browserDraft.capture.platform} / {browserDraft.capture.kind} · 已选 {selectedCaptureItems.length} / {browserDraft.capture.items.length} 条</p></div>
-            <div className="capture-review-actions"><button type="button" className="secondary" onClick={() => setSelectedCaptureItems(browserDraft.capture.items.map((_, index) => index))}>全选</button><button type="button" className="secondary" onClick={() => setSelectedCaptureItems([])}>全不选</button></div>
-          </div>
-          <p className="capture-review-note">只导入勾选的条目。请核对内容确实来自自己的页面，且没有不希望保存的文字。发布内容按用户自报处理；点赞、收藏与关注仅用于兴趣线索。</p>
-          <div className="capture-review-list">{browserDraft.capture.items.map((item, index) => <label key={`${item.url}-${index}`} className="capture-review-item">
-            <input type="checkbox" checked={selectedCaptureItems.includes(index)} onChange={(event) => setSelectedCaptureItems((current) => event.target.checked ? [...current, index] : current.filter((value) => value !== index))} />
-            <span><strong>{item.title || `条目 ${index + 1}`}</strong><small>{item.text.slice(0, 240)}</small><em>{item.url}</em></span>
-          </label>)}</div>
-          <div className="capture-review-actions"><button type="button" onClick={handleConfirmBrowserCapture} disabled={busy !== null || selectedCaptureItems.length === 0}>{busy === "browser-capture" ? "导入中…" : `确认导入 ${selectedCaptureItems.length} 条`}</button><button type="button" className="secondary" disabled={busy !== null} onClick={() => { setBrowserDraft(null); setSelectedCaptureItems([]); setNotice({ kind: "ok", text: "已取消，本次采集内容没有写入。" }); }}>取消</button></div>
-        </div>}
         <div className="privacy-grid">
           <article><span>02 / PORTABILITY</span><h3>导出我的数据</h3><p>导出 Evidence、画像、JD 分析、职业报告、画像纠正和审计日志，不包含 Token 哈希。</p><button type="button" onClick={handleExport} disabled={busy !== null}>{busy === "export" ? "导出中…" : "下载 JSON 数据副本"}</button></article>
           <article><span>03 / ERASURE</span><h3>删除数据</h3><p>可删除单条 Evidence；永久删除账号会同时清理数据库、向量、对话状态和全部 Token。</p><input value={deleteEvidenceId} onChange={(event) => setDeleteEvidenceId(event.target.value)} placeholder="Evidence ID" /><button type="button" className="danger" onClick={handleDeleteEvidence} disabled={busy !== null || !deleteEvidenceId}>{busy === "delete" ? "删除中…" : "删除 Evidence"}</button><div className="erasure-divider" /><input value={accountDeletionConfirm} onChange={(event) => setAccountDeletionConfirm(event.target.value)} placeholder={`输入 ${userId} 确认永久删除`} /><button type="button" className="danger" onClick={handleDeleteAccount} disabled={busy !== null || accountDeletionConfirm !== userId}>{busy === "delete-account" ? "正在永久删除…" : "永久删除账号"}</button></article>
           <article className="audit-card"><span>04 / AUDIT</span><h3>最近操作</h3><button type="button" className="secondary" onClick={handleLoadAudit} disabled={busy !== null}>{busy === "audit" ? "读取中…" : "刷新审计日志"}</button>{auditEvents.length ? <div>{auditEvents.map((event) => <p key={event.id}><b>{event.action}</b><small>{event.resource_id ?? event.resource_type}</small></p>)}</div> : <p>尚未读取审计事件。</p>}</article>
         </div>
       </section>
+      </Pane>}
+      {demoMode && ["privacy", "quality"].includes(activePane) && <section className="workspace" id={activePane}>
+        <h2>案例能力说明</h2>
+        <p>数据控制、真实模型配置和运行评测可在本地工作区使用。案例资料使用侧栏的重置或退出功能清理。</p>
+        <a href={siteHref("/start")}>查看本地使用方法</a>
+      </section>}
+      {!canOperate && !demoMode && activePane === "quality" && <section className="workspace" role="status">
+        <h2>质量评测</h2><p>需要实例运维权限才能使用质量评测。</p>
+      </section>}
+      <Pane id="growth" active={activePane === "growth"}>
+        <section className="workspace growth-page" id="growth">
+          <div className="section-heading"><div><h2>学习与成长</h2></div>
+            <p>把目标关联到收藏岗位，再从岗位要求安排练习和验收成果。</p></div>
+          <GoalPanel userId={userId} busy={busy !== null} savedJobs={savedJobs}
+            onOpenJob={(job) => { handleOpenJob(job); goPane("matching"); }}
+            onNotice={(text) => setNotice({ kind: "ok", text })} />
+          {analysis && <SchedulePreview key={`${analysis.id}:${analysis.report.weekly_hours}`} analysis={analysis}
+            caseMode={demoMode} progress={planProgress} busy={busy !== null}
+            onApply={(event, hours) => handleJob(event, hours, analysis)} />}
+          <section className="growth-plan" aria-label="已保存的学习计划">
+            <h3>已保存的学习计划</h3>
+            {analysis ? <>
+              <p>{analysis.title} · 每周 {analysis.report.weekly_hours ?? "未记录"} 小时</p>
+              <LearningBoard key={analysis.id} steps={analysis.learning_path as LearningPlanStep[]}
+                items={planProgress} busy={busy !== null} onProgress={handleProgress} />
+              <p><button type="button" className="secondary" onClick={() => goPane("profile")}>添加可回查的练习成果</button></p>
+            </> : <p>先完成一次岗位分析，学习计划会出现在这里。
+              <button type="button" className="secondary" onClick={() => goPane("matching")}>去分析岗位</button>
+            </p>}
+            {analysis && <ProjectPracticeRecommendations matches={analysis.matches} groups={analysis.report.group_results} />}
+          </section>
+        </section>
       </Pane>
-
-      {canOperate && <Pane id="tracking" active={activePane === "tracking"} canOperate={canOperate} onSelect={goPane}>
-        <section className="workspace tracking-section-wrap" id="tracking">
-          <div className="section-heading light">
-            <div><span>10</span><h2>成长与投递</h2></div>
-            <p>长期目标与求职过程都在这里手工维护。所有记录只属于当前用户，不自动生成能力事实。</p>
-          </div>
-          <PaneOverview kicker="GROWTH / 成长概览" title="把目标与行动放在一处"
-            summary="目标用于持续跟进方向；投递记录保留阶段变更时间。两者都可随时修改或删除。"
-            metrics={[
-              { label: "使用说明", value: "手工", hint: "维护", tone: "muted" },
-              { label: "能力事实", value: 0, hint: "自动生成", tone: "good" },
-            ] satisfies Metric[]} />
-          <CareerTracking userId={userId} busy={busy !== null}
+      <Pane id="applications" active={activePane === "applications"}>
+        <section className="workspace" id="applications">
+          <ApplicationPanel userId={userId} busy={busy !== null} analysis={currentAnalysis} savedJobs={savedJobs}
             onNotice={(text) => setNotice({ kind: "ok", text })} />
         </section>
-      </Pane>}
+      </Pane>
 
     </>
   );
 }
 
-function CaseLauncher({ demo, activePane, onEnter, onExit }: {
-  demo: boolean; activePane: string; onEnter: () => void; onExit: () => void;
-}) {
+function CaseLauncher({ onEnter }: { onEnter: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const publicDemo = publicDemoForced();
-  const exitLabel = publicDemo ? "重置案例" : "退出案例";
   return <>
-    <button type="button" className="case-launcher"
-      onClick={() => demo ? onExit() : dialog.current?.showModal()}
-      aria-label={demo ? (publicDemo ? "重置虚拟案例" : "退出案例实操") : "体验虚拟案例"}
-      title={demo ? (publicDemo ? "清空练习数据并回到案例首页" : "退出案例实操并清理临时数据") : "一键体验完整虚拟案例"}>
-      <span aria-hidden="true">{demo ? "↩" : "◇"}</span>
-      {demo ? exitLabel : "案例实操"}
-    </button>
+    <div className="workspace-case-entry">
+      <button type="button" className="secondary" onClick={() => dialog.current?.showModal()}
+        aria-label="体验虚拟案例">案例实操</button>
+    </div>
     <dialog ref={dialog} className="case-modal" aria-labelledby="case-modal-title">
-        <div className="case-modal-head">
-          <span>林澈 · 虚拟案例</span>
-          <button type="button" aria-label="关闭" onClick={() => dialog.current?.close()}>×</button>
-        </div>
-        <h2 id="case-modal-title">先用一个完整例子，把流程走一遍</h2>
-        <p>从林澈的经历和示例岗位开始，沿着证据、学习排期和简历预览走一遍。</p>
-        <ul>
-          <li>可以补充自述、收藏岗位，或修改每周时间重排学习任务。</li>
-          <li>岗位证据、Copilot 回答和报告提供样例供回查。</li>
-          <li>练习数据保存在当前窗口，退出案例时清理。</li>
-        </ul>
-        <p className="case-modal-target">将导入到：{PANE_LABELS[activePane] ?? "当前页面"}（其他页面也会同步准备好）</p>
-        <div className="case-modal-actions">
-          <button type="button" onClick={onEnter}>进入林澈案例</button>
-          <button type="button" className="secondary" onClick={() => dialog.current?.close()}>取消</button>
-        </div>
+      <div className="case-modal-head"><span>林澈 · 虚构案例</span>
+        <button type="button" aria-label="关闭" onClick={() => dialog.current?.close()}>×</button></div>
+      <h2 id="case-modal-title">先用一个完整例子，把流程走一遍</h2>
+      <p>核对林澈的岗位证据，调整学习安排，再试着保存报告和投递跟进。练习在当前窗口进行。</p>
+      <div className="case-modal-actions">
+        <button type="button" onClick={onEnter}>进入林澈案例</button>
+        <button type="button" className="secondary" onClick={() => dialog.current?.close()}>取消</button>
+      </div>
     </dialog>
   </>;
 }
 
-function subscribeGuide(listener: () => void) {
-  window.addEventListener("storage", listener);
-  return () => window.removeEventListener("storage", listener);
-}
-
-function OnboardingCard({ onStart }: { onStart: () => void }) {
-  const [dismissed, setDismissed] = useState(false);
-  const guideSeen = useSyncExternalStore(subscribeGuide, () =>
-    window.localStorage.getItem("careerlens-workspace-guide") === "done", () => false);
-  if (dismissed || guideSeen) return null;
-  const steps = [
-    ["01", "导入材料", "粘贴自述或上传文件，先形成带来源的证据。"],
-    ["02", "构建画像", "检查技能、等级与 Evidence ID，确认依据。"],
-    ["03", "分析岗位", "逐项对照 JD，看清哪些有证据、哪些是缺口。"],
-    ["04", "生成报告", "固化版本，再用 Copilot 继续追问。"],
-  ];
-  return (
-    <section className="workspace-guide" aria-label="工作台引导">
-      <div className="workspace-guide-head">
-        <span>FIRST RUN / 从这里开始</span>
-        <button type="button" className="secondary" onClick={() => {
-          window.localStorage.setItem("careerlens-workspace-guide", "done");
-          setDismissed(true);
-        }}>知道了</button>
-      </div>
-      <h2>四步完成一次可回查的职业判断</h2>
-      <div className="workspace-guide-grid">
-        {steps.map(([number, title, copy]) => <article key={number}>
-          <b>{number}</b><strong>{title}</strong><p>{copy}</p>
-        </article>)}
-      </div>
-      <button type="button" className="workspace-guide-cta" onClick={onStart}>从导入开始 ↗</button>
-    </section>
-  );
-}
-
-function Pane({ id, active, canOperate, onSelect, children }: {
-  id: string;
-  active: boolean;
-  canOperate: boolean;
-  onSelect: (id: string) => void;
-  children: ReactNode;
-}) {
-  const order = PANE_IDS.filter((paneId) => canOperate || paneId !== "quality");
-  const index = order.indexOf(id);
-  const previous = index > 0 ? order[index - 1] : "";
-  const next = index >= 0 && index < order.length - 1 ? order[index + 1] : "";
-  return (
-    <div className={`workspace-pane${active ? " is-active" : ""}`} data-pane={id} hidden={!active}>
-      {children}
-      <nav className="pane-nav" aria-label="分区翻页">
-        {previous
-          ? <button type="button" className="secondary" onClick={() => onSelect(previous)}>← 上一页：{PANE_LABELS[previous]}</button>
-          : <span>已是第一页</span>}
-        {next
-          ? <button type="button" onClick={() => onSelect(next)}>下一页：{PANE_LABELS[next]} →</button>
-          : <span>已是最后一页</span>}
-      </nav>
+function CaseGuideProgress({ index }: { index: number }) {
+  const step = caseGuide[index];
+  const next = caseGuide[index + 1];
+  return <section className="case-guide-panel" aria-label="案例进度">
+    <div><small>案例引导 {index + 1} / {caseGuide.length}</small>
+      <h2>{step.title}</h2><p>{step.task}</p></div>
+    <div className="case-guide-actions">
+      {index > 0 && <button type="button" className="secondary" onClick={() => openWorkspacePane(caseGuide[index - 1].pane)}>上一步</button>}
+      {next ? <button type="button" onClick={() => openWorkspacePane(next.pane)}>下一步 · {next.title}</button>
+        : <a className="site-button site-button-dark" href={siteHref("/demo/guide?complete=1")}>完成案例</a>}
+      <a href={workspaceHref(step.pane)}>自由探索</a>
     </div>
-  );
+  </section>;
+}
+
+function Pane({ id, active, children }: { id: string; active: boolean; children: ReactNode }) {
+  if (!active) return null;
+  return <div className="workspace-pane is-active" data-pane={id}>{children}</div>;
 }
 
 function QualityPanel({ evaluation, telemetry, busy, running, onEvaluate }: {
@@ -888,7 +813,7 @@ function QualityPanel({ evaluation, telemetry, busy, running, onEvaluate }: {
   return (
 <section className="workspace quality-section" id="quality">
         <div className="section-heading">
-          <div><span>05</span><h2>质量评测与观测</h2></div>
+          <div><h2>质量评测与观测</h2></div>
           <p>使用人工标注基准衡量抽取、检索和匹配，不让模型自己给自己打分。</p>
         </div>
         <div className="quality-grid">

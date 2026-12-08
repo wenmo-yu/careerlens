@@ -34,9 +34,7 @@ export function ScoreBreakdown({ analysis }: { analysis: JobAnalysis | null }) {
   return (
     <div className="score-breakdown">
       <div className="score-breakdown-head">
-        <span>岗位决策依据</span>
-        <b>{analysis.skill_match_score != null ? `${analysis.skill_match_score}%`
-          : analysis.score_applicable === false ? "本次无技能分" : "历史分析"}</b>
+        <span>岗位要求组与证据覆盖</span>
       </div>
       <div className="score-breakdown-grid">
         <div><span>必需 / 加分</span><b>{data.required} / {data.preferred}</b></div>

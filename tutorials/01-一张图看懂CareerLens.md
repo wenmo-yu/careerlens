@@ -28,7 +28,7 @@ CareerLens 是一个**个人职业画像与求职决策应用**，不是自主�
 
 | 层 | 它负责什么 | 代码入口 | 一句话记忆 |
 | --- | --- | --- | --- |
-| Web 交互 | 导入、画像、岗位、报告、对话、评测的页面 | `frontend/app/workspace/page.tsx` | 用户看到和点到的地方 |
+| Web 交互 | 导入、画像、岗位、报告、对话、评测的页面 | `frontend/components/career-workspace.tsx` | 用户看到和点到的地方 |
 | API 服务 | 请求校验、鉴权、HTTP 路由 | `backend/app/api/` | 门禁与入口，不装业务规则 |
 | Domain 决策 | Evidence、画像修正、岗位分析、报告、隐私 | `backend/app/services/` | 真正干活的规则在这里 |
 | Agent 对话 | 按意图分流到证据问答、岗位缺口、画像提示 | `backend/app/graph/career.py` | 有限分支，不是自由发挥 |
@@ -92,7 +92,7 @@ flowchart TB
 
 上面的表格给了每层一个目录，但"目录"和"代码"之间还隔一层。这一块把每层落实到一个你能打开的文件，这样后面读到某段代码时，你知道它在整张图的哪个位置。
 
-**交互层** → `frontend/app/workspace/page.tsx`。这是工作台主页面，导入材料、看画像、问问题都从这里发起。它不装业务规则，只负责把用户动作变成 API 请求、把结果显示出来。
+**交互层** → `frontend/components/career-workspace.tsx`。这是工作台主页面，导入材料、看画像、问问题都从这里发起。它不装业务规则，只负责把用户动作变成 API 请求、把结果显示出来。
 
 **API 层** → `backend/app/api/router.py`。打开它你会看到一长串 `include_router`：
 

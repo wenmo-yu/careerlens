@@ -393,12 +393,12 @@ export function useWorkspace(
     });
   }
 
-  function handleJob(event: FormEvent) {
+  function handleJob(event: FormEvent, revisedHours = weeklyHours, source?: JobAnalysis) {
     event.preventDefault();
     void run("job", async () => {
       const input = {
-        title: jobTitle.trim(), jd_text: jdText.trim(), weekly_hours: weeklyHours,
-        self_assessment: selfAssessment,
+        title: source?.title ?? jobTitle.trim(), jd_text: source?.jd_text ?? jdText.trim(),
+        weekly_hours: revisedHours, self_assessment: source?.report.self_assessment ?? selfAssessment,
       };
       if (demoCase) {
         const task = await createRun(userId, { operation: "job_analysis", input }, crypto.randomUUID());
@@ -410,6 +410,7 @@ export function useWorkspace(
         setNotice({ kind: "ok", text: "已按新的每周时间更新学习排期，岗位证据和匹配分保持原样。" });
         return;
       }
+      if (!source) setWeeklyHours(revisedHours);
       await submitTask(JSON.stringify([userId, "job", input]), (key) =>
         createRun(userId, { operation: "job_analysis", input }, key));
     });
@@ -462,6 +463,15 @@ export function useWorkspace(
   }
 
   function handleOpenJob(job: SavedJob) {
+    if (demoCase) {
+      void run("open-job", async () => {
+        const { jobs } = await compareSavedJobs(userId, [job.id]);
+        const found = jobs[0]?.analysis;
+        if (found?.freshness !== "current") throw new Error("此收藏在案例中没有样例分析。请打开另一份案例岗位。");
+        restoreAnalysis(await getJobAnalysis(found.analysis_id));
+      });
+      return;
+    }
     setJobTitle(job.title);
     setJdText(job.jd_text);
     setEducation("");

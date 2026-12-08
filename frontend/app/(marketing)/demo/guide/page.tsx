@@ -1,0 +1,29 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { SiteFooter } from "@/components/site-chrome";
+import { caseGuide, readWorkspaceLocation, siteHref, subscribeWorkspaceLocation } from "@/lib/workspace-routes";
+
+export default function DemoGuide() {
+  const location = useSyncExternalStore(subscribeWorkspaceLocation, readWorkspaceLocation, () => "http://localhost/demo/guide");
+  const complete = new URL(location).searchParams.get("complete") === "1";
+  return <main className="site-page product-landing">
+    <section className="learn-page">
+      <p className="landing-label">林澈 · 案例引导</p>
+      <h1>{complete ? "案例走完了，接下来由你选择" : "从证据走到一次投递准备"}</h1>
+      <p>{complete ? "你可以继续查看刚保存的案例资料、用自己的材料开始，或跟着源码课程复现整个过程。"
+        : "下面六步会带你使用同一份林澈案例。每一步都可以回到上一步，或切换为自由探索。"}</p>
+      {!complete && <ol className="guide-checklist">{caseGuide.map((step) => <li key={step.pane}><strong>{step.title}</strong><p>{step.task}</p></li>)}</ol>}
+      <div className="landing-actions">
+        <a className="site-button site-button-dark" href={siteHref(complete ? "/workspace?demo=1" : "/workspace/profile?demo=1&guide=1")}>
+          {complete ? "继续探索案例" : "开始案例引导"}
+        </a>
+        <a className="site-button site-button-outline" href={siteHref(complete ? "/learn" : "/workspace?demo=1")}>
+          {complete ? "进入开发学习中心" : "自由探索"}
+        </a>
+        {complete && <a href={siteHref("/start")}>用自己的资料开始 →</a>}
+      </div>
+    </section>
+    <SiteFooter />
+  </main>;
+}

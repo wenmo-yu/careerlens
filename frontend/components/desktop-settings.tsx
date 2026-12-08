@@ -1,7 +1,9 @@
 "use client";
 
+import { siteHref } from "@/lib/workspace-routes";
+
 import { SiteFooter } from "@/components/site-chrome";
-import { setNavigationCollapsed, useNavigationCollapsed } from "@/components/site-sidebar";
+import { setNavigationCollapsed, useNavigationCollapsed, WorkspaceTabs } from "@/components/site-sidebar";
 import {
   connectDesktopServer,
   getDesktopModel,
@@ -17,7 +19,7 @@ import {
   setAutostart,
   type AutostartStatus,
 } from "@/lib/desktop";
-import { useLocalWorkspaceUser } from "@/lib/local-workspace";
+import { useDemoMode, useLocalWorkspaceUser } from "@/lib/local-workspace";
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 
 const noopSubscribe = () => () => {};
@@ -48,8 +50,8 @@ function BrowserNotice() {
       <div className="panel-title"><h3>当前是浏览器模式</h3><span>WEB</span></div>
       <p>连接服务器、本机模型与开机自启需要真正的桌面宿主才能修改。你现在仍可以调整外观、查看运行状态，并前往工作台的数据控制导出或删除资料。</p>
       <div className="settings-links">
-        <a href="/workspace#privacy">数据控制 ↗</a>
-        <a href="/architecture">系统设计 ↗</a>
+        <a href={siteHref("/workspace#privacy")}>数据控制 ↗</a>
+        <a href={siteHref("/architecture")}>系统设计 ↗</a>
         <a href="https://wenmo-yu.github.io/careerlens/" target="_blank" rel="noreferrer">在线教程 ↗</a>
       </div>
     </div>
@@ -127,8 +129,8 @@ function RuntimePanel() {
         <div className="panel-title"><h3>数据说明</h3><span>LOCAL</span></div>
         <p>当前演示使用合成账号 <code>{demoUser}</code> 和本地业务库。资料、会话与 Run 事件保存在本机，不随页面刷新消失。</p>
         <div className="settings-links">
-          <a href="/workspace#privacy">导出与删除 ↗</a>
-          <a href="/workspace#runs">后台任务 ↗</a>
+          <a href={siteHref("/workspace#privacy")}>导出与删除 ↗</a>
+          <a href={siteHref("/workspace#runs")}>后台任务 ↗</a>
         </div>
       </section>
     </div>
@@ -250,6 +252,16 @@ function LocalModel() {
 }
 
 export default function SettingsPage() {
+  const caseActive = useDemoMode();
+  if (caseActive) return <main className="site-page workspace-page">
+    <section className="workspace"><h2>案例中的设置</h2>
+      <p>连接服务器、配置模型及自启在自己的工作区中操作。</p>
+      <a href={siteHref("/start")}>查看本地启动说明</a></section>
+  </main>;
+  return <SettingsContent />;
+}
+
+function SettingsContent() {
   const inDesktop = useSyncExternalStore(noopSubscribe, desktopAvailable, () => false);
   const server = useSyncExternalStore(noopSubscribe, desktopServer, () => null);
   const [status, setStatus] = useState<AutostartStatus | null>(null);
@@ -287,6 +299,7 @@ export default function SettingsPage() {
   const enabled = status?.enabled ?? false;
   return (
     <main className="site-page workspace-page">
+      <WorkspaceTabs pane="settings" canOperate={false} caseMode={false} />
       <section className="workspace settings-page" aria-label="设置">
         <div className="section-heading light">
           <div><h2>设置</h2></div>

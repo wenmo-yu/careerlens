@@ -2,11 +2,15 @@
 // Kept JSX-free so it can be unit-tested with node --experimental-strip-types.
 
 export type GapLike = {
+  id?: string;
   name: string;
   status: string;
   priority?: string;
   alternative_group?: string;
+  unresolved_group?: boolean;
 };
+
+type ServerGroup = { id: string; status: string; priority?: string; scorable: boolean; representative?: { name: string } };
 
 export type PracticeRecommendation = {
   skill: string;
@@ -105,29 +109,40 @@ const normalize = (name: string) => name.toLowerCase().replace(/[\s/_\-]+/g, " "
 
 /** Collapse matches into final requirement groups, mirroring the backend's
  * aggregate rule: a satisfied member of an "A or B" group hides the other. */
-export function groupByRequirement(matches: GapLike[]): Array<{ name: string; status: string }> {
+export function groupByRequirement(matches: GapLike[], groups?: ServerGroup[]) {
   const byGroup = new Map<string, GapLike[]>();
   for (const item of matches) {
-    const key = item.alternative_group || item.name.toLowerCase();
+    const key = item.alternative_group || item.id || item.name.toLowerCase();
     byGroup.set(key, [...(byGroup.get(key) ?? []), item]);
   }
-  return [...byGroup.entries()].map(([, members]) => {
+  const fallback = new Map([...byGroup.entries()].map(([id, members]) => {
     const strongest = members.reduce((best, item) =>
       (STATUS_ORDER[item.status] ?? 0) > (STATUS_ORDER[best.status] ?? 0) ? item : best,
     );
-    return { name: strongest.name, status: strongest.status };
+    return [id, { name: strongest.name,
+      status: members.some((row) => row.unresolved_group) ? "unknown" : strongest.status,
+      priority: members.some((row) => row.priority === "required") ? "required" : "preferred",
+    }] as const;
+  }));
+  if (!groups) return [...fallback.values()];
+  return groups.flatMap((group) => {
+    const name = group.representative?.name ?? fallback.get(group.id)?.name;
+    return name ? [{ name, status: group.scorable ? group.status : "unknown", priority: group.priority }] : [];
   });
 }
 
 /** Pure selection logic, exported for unit tests. */
-export function selectRecommendations(matches: GapLike[]): PracticeRecommendation[] {
-  const groups = groupByRequirement(matches);
+export function selectRecommendations(matches: GapLike[], official?: ServerGroup[]): PracticeRecommendation[] {
+  const groups = groupByRequirement(matches, official).sort((a, b) =>
+    Number(b.priority === "required") - Number(a.priority === "required")
+    || Number(b.status === "gap") - Number(a.status === "gap"),
+  );
   const byTask = new Map<string, PracticeRecommendation>();
   for (const group of groups) {
     // unknown = not evidenced yet: guide to add evidence, never to learn a
     // skill the user may already have. Only confirmed gaps/partials map to courses.
     if (group.status !== "gap" && group.status !== "partial") continue;
-    const text = normalize(group.name);
+    const text = normalize(group.name).replace(/检索增强(?:生成)?|向量检索/g, "rag").replace(/模型上下文协议/g, "mcp");
     for (const [key, value] of Object.entries(SKILL_MAP)) {
       if (text.includes(key) && !byTask.has(value.taskId)) {
         const { courseFile, taskUrl: override, ...rest } = value;
@@ -140,12 +155,13 @@ export function selectRecommendations(matches: GapLike[]): PracticeRecommendatio
       }
     }
   }
-  if (byTask.size === 0 && groups.some((g) => g.status === "unknown")) {
+  const unresolved = [...new Set(groups.filter((g) => g.status === "unknown").map((g) => g.name))];
+  if (unresolved.length) {
     byTask.set("evidence", {
       skill: "待核实能力", course: "先补证据",
       courseUrl: tutorialUrl("01-一张图看懂CareerLens.md"),
       task: "补充可核验材料", taskId: "evidence", taskUrl: REFLOW,
-      reason: "这些能力尚未被材料证实。先提供可引用的证据；仍不足再安排学习。",
+      reason: `${unresolved.join("、")}尚待核实。先提供可引用的证据，再决定是否安排学习。`,
       kind: "evidence",
     });
   }

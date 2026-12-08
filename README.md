@@ -33,7 +33,9 @@ CareerLens 有三层价值，彼此相连：
 
 准备投递时，一段项目经历可以用在不同地方。先核对它支持哪些岗位要求，再为缺口安排练习，也可以把其中一段职责写进简历或面试回答。CareerLens 在同一个工作台保留原始资料、分析过程和已保存的材料版本，方便回到当时的依据。
 
-**不想安装就先看案例**：打开[公开静态 Demo](https://wenmo-yu.github.io/careerlens/demo-case/)，在浏览器里用虚构的林澈资料走一遍「证据 → 画像 → 岗位分析 → 报告」。它是纯前端静态页，不需要 Git、Docker、账号或 API Key，不上传任何数据，也不调用收费模型。该页由 `Docsify Pages` 工作流随 `main` 发布到 `/careerlens/demo-case/`——若链接尚未生效，说明改动还在功能分支，合并后即自动上线。
+**先体验再安装。** 打开[林澈案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/)，可以按六步引导核对证据、判断岗位、调整排期、下载报告和简历，最后试记一次投递跟进。也可以直接自由探索。浏览器即可运行，练习资料保存在当前窗口。
+
+想复现其中的机制，可以从[开发学习中心](https://wenmo-yu.github.io/careerlens/demo-case/learn/)挑选 18 节概念课、58 节项目主线，或进入 A/B 两条个人作品改造路线。
 
 本地完整体验：Web 和 Windows 共用工作台，可用内置虚构案例在 Demo 模式下试跑，进阶可接兼容 API 或本机 Ollama。启动后点击工作台右上角的「案例实操」：林澈的画像和样例岗位已经准备好，可以修改每周学习时间、查看新版八章报告，再到「档案与产出」下载示例简历；退出后回到自己的工作区。 [新版工作台导览](docs/showcase.md) · [在线教程](https://wenmo-yu.github.io/careerlens/)
 

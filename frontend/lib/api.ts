@@ -110,7 +110,9 @@ export type JobAnalysis = {
     self_assessment?: JobSelfAssessment;
     unresolved_required?: boolean;
     unplanned_gaps?: string[];
-    group_results?: Array<Pick<Match, "priority" | "status"> & { id: string; scorable: boolean }>;
+    group_results?: Array<Pick<Match, "priority" | "status"> & {
+      id: string; scorable: boolean; representative?: Pick<Match, "name">;
+    }>;
     match_coverage?: {
       assessed_groups: number;
       total_skill_groups: number;
@@ -498,6 +500,7 @@ async function scopedFetch(path: string, init: RequestInit = {}) {
     if (mocked === undefined) {
       throw new ApiError(409, "此操作在林澈案例中暂不可用。请返回自己的工作区后再试。", true);
     }
+    if (mocked instanceof Response) return mocked;
     return typeof mocked === "string"
       ? new Response(mocked, {
         headers: { "Content-Type": path.endsWith("/download?format=doc")
@@ -1618,6 +1621,9 @@ export type GoalFields = {
 
 export type ApplicationStage =
   | "待评估" | "准备投递" | "已投递" | "笔试/面试" | "Offer" | "已结束";
+
+export const APPLICATION_STAGES: readonly ApplicationStage[] =
+  ["待评估", "准备投递", "已投递", "笔试/面试", "Offer", "已结束"];
 
 export type JobApplication = {
   id: string; company: string; role_title: string; stage: ApplicationStage;

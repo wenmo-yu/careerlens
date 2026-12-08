@@ -67,6 +67,21 @@ describe("practice recommendations", () => {
     assert.match(recs[0].taskUrl, /#a8-/);
   });
 
+  it("uses the authoritative groups, offers evidence and learning together, and prefers required skills", () => {
+    const matches = [
+      { id: "a", name: "MCP", status: "gap" },
+      { id: "b", name: "检索增强生成", status: "partial" },
+      { id: "c", name: "Docker", status: "gap" },
+    ];
+    const chosen = selectRecommendations(matches, [
+      { id: "a", status: "gap", scorable: true, priority: "preferred" },
+      { id: "b", status: "partial", scorable: true, priority: "required" },
+      { id: "c", status: "gap", scorable: false, priority: "required" },
+    ]);
+    assert.deepEqual(chosen.map((item) => item.taskId), ["A4", "A8", "evidence"]);
+    assert.match(chosen[2].reason, /Docker尚待核实/);
+  });
+
   it("deduplicates by task and ignores unmapped skills", () => {
     const recs = selectRecommendations([
       { name: "RAG 检索", status: "gap" },
