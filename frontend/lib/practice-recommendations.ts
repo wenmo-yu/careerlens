@@ -20,21 +20,84 @@ export type PracticeRecommendation = {
 };
 
 const TUTORIAL = "https://wenmo-yu.github.io/careerlens/#/";
-const TASKS = "https://github.com/wenmo-yu/careerlens/tree/main/tutorials/%E4%B8%AA%E4%BA%BA%E4%BD%9C%E5%93%81";
+const TASK_LIST = "https://github.com/wenmo-yu/careerlens/blob/main/tutorials/%E4%B8%AA%E4%BA%BA%E4%BD%9C%E5%93%81/%E6%94%B9%E9%80%A0%E4%BB%BB%E5%8A%A1%E5%BA%93.md";
 const REFLOW = "https://github.com/wenmo-yu/careerlens/blob/main/tutorials/%E4%B8%AA%E4%BA%BA%E4%BD%9C%E5%93%81/07-%E6%8A%8A%E5%AE%9E%E8%B7%B5%E6%88%90%E6%9E%9C%E5%B8%A6%E5%9B%9E%E8%81%8C%E4%B8%9A%E6%A1%A3%E6%A1%88.md";
-const TASK_LIST = `${TASKS}/%E6%94%B9%E9%80%A0%E4%BB%BB%E5%8A%A1%E5%BA%93.md`;
 
-const SKILL_MAP: Record<string, Omit<PracticeRecommendation, "taskUrl"> & { taskUrl?: string }> = {
-  rag: { skill: "RAG 检索", course: "10–17 · 检索与知识", courseUrl: `${TUTORIAL}/tutorials/10-`, task: "A4 RAG 检索质量优化", taskId: "A4", reason: "练习分块、混合检索与引用回查，用固定评测集做前后对照。", kind: "learn" },
-  retrieval: { skill: "检索", course: "10–17 · 检索与知识", courseUrl: `${TUTORIAL}/tutorials/10-`, task: "A4 RAG 检索质量优化", taskId: "A4", reason: "从相似度走到引用校验，理解相似不等于支持。", kind: "learn" },
-  qdrant: { skill: "Qdrant", course: "11–12 · 索引与混合检索", courseUrl: `${TUTORIAL}/tutorials/11-`, task: "A4 RAG 检索质量优化", taskId: "A4", reason: "理解向量索引是可从证据重建的派生状态。", kind: "learn" },
-  mcp: { skill: "MCP", course: "50–54 · 受控执行", courseUrl: `${TUTORIAL}/tutorials/50-`, task: "A8 桌面与 MCP 扩展", taskId: "A8", reason: "按准入白名单接一个只读工具，保留拒绝与超时证据。", kind: "learn" },
-  agent: { skill: "Agent 开发", course: "26–33 · Agent 核心", courseUrl: `${TUTORIAL}/tutorials/26-`, task: "A5 面试复盘 Agent", taskId: "A5", reason: "练状态图路由、工具调用与三道门，写入前要用户确认。", kind: "learn" },
-  langgraph: { skill: "LangGraph", course: "27–30 · 状态图与会话", courseUrl: `${TUTORIAL}/tutorials/27-`, task: "A5 面试复盘 Agent", taskId: "A5", reason: "从固定拓扑图开始，理解状态与分支。", kind: "learn" },
-  "task runtime": { skill: "任务运行时", course: "34–41 · 可靠运行时", courseUrl: `${TUTORIAL}/tutorials/34-`, task: "A6 后台任务可靠性", taskId: "A6", reason: "用幂等键、租约与 SSE 事件重放做恢复实验。", kind: "learn" },
-  "background task": { skill: "后台任务", course: "34–41 · 可靠运行时", courseUrl: `${TUTORIAL}/tutorials/34-`, task: "A6 后台任务可靠性", taskId: "A6", reason: "练习取消、重复事件与 Worker 租约过期场景。", kind: "learn" },
-  resume: { skill: "简历与求职材料", course: "42–49 · 完整产品", courseUrl: `${TUTORIAL}/tutorials/42-`, task: "A3 求职跟踪工作台", taskId: "A3", reason: "把岗位、简历版本与投递状态串成可回查的过程。", kind: "learn" },
-  "job tracking": { skill: "求职跟踪", course: "42–49 · 完整产品", courseUrl: `${TUTORIAL}/tutorials/42-`, task: "A3 求职跟踪工作台", taskId: "A3", reason: "在现有收藏与档案上扩展，不另造平行实现。", kind: "learn" },
+/** Docsify resolves `#/tutorials/<file>` (with the real .md filename). */
+const tutorialUrl = (file: string) => `${TUTORIAL}tutorials/${file}`;
+
+/** GitHub anchor for a Markdown heading (same rules as github-slugger).
+ * Note: each space becomes one dash; deleted punctuation leaves its adjacent
+ * spaces intact, so "A4 · RAG" correctly becomes "a4--rag" (two dashes). */
+export function githubAnchor(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/-/g, "\u0000")
+    .replace(/[\p{P}\p{S}]/gu, "")
+    .replace(/\u0000/g, "-")
+    .replace(/ /g, "-");
+}
+
+/** Link straight to the A1–A8 section instead of the top of the task list. */
+const taskUrl = (title: string) => `${TASK_LIST}#${githubAnchor(title)}`;
+
+type Seed = Omit<PracticeRecommendation, "courseUrl" | "taskUrl"> & {
+  courseFile: string;
+  taskUrl?: string;
+};
+
+// `task` is the exact heading in 改造任务库.md, so the anchor always resolves.
+const SKILL_MAP: Record<string, Seed> = {
+  rag: {
+    skill: "RAG 检索", course: "10–17 · 检索与知识",
+    courseFile: "10-相似不等于支持.md", task: "A4 · RAG 检索质量优化", taskId: "A4",
+    reason: "练习分块、混合检索与引用回查，用固定评测集做前后对照。", kind: "learn",
+  },
+  retrieval: {
+    skill: "检索", course: "10–17 · 检索与知识",
+    courseFile: "10-相似不等于支持.md", task: "A4 · RAG 检索质量优化", taskId: "A4",
+    reason: "从相似度走到引用校验，理解相似不等于支持。", kind: "learn",
+  },
+  qdrant: {
+    skill: "Qdrant", course: "11–12 · 索引与混合检索",
+    courseFile: "11-把证据索引进Qdrant.md", task: "A4 · RAG 检索质量优化", taskId: "A4",
+    reason: "理解向量索引是可从证据重建的派生状态。", kind: "learn",
+  },
+  mcp: {
+    skill: "MCP", course: "50–54 · 受控执行",
+    courseFile: "50-MCP服务与ACP对照.md", task: "A8 · 桌面与 MCP 扩展", taskId: "A8",
+    reason: "按准入白名单接一个只读工具，保留拒绝与超时证据。", kind: "learn",
+  },
+  agent: {
+    skill: "Agent 开发", course: "26–33 · Agent 核心",
+    courseFile: "26-从空目录写一个证据助手.md", task: "A5 · 面试复盘 Agent", taskId: "A5",
+    reason: "练状态图路由、工具调用与三道门，写入前要用户确认。", kind: "learn",
+  },
+  langgraph: {
+    skill: "LangGraph", course: "27–30 · 状态图与会话",
+    courseFile: "27-状态图与路由.md", task: "A5 · 面试复盘 Agent", taskId: "A5",
+    reason: "从固定拓扑图开始，理解状态与分支。", kind: "learn",
+  },
+  "task runtime": {
+    skill: "任务运行时", course: "34–41 · 可靠运行时",
+    courseFile: "34-为什么需要Run长任务不可靠.md", task: "A6 · 后台任务可靠性", taskId: "A6",
+    reason: "用幂等键、租约与 SSE 事件重放做恢复实验。", kind: "learn",
+  },
+  "background task": {
+    skill: "后台任务", course: "34–41 · 可靠运行时",
+    courseFile: "34-为什么需要Run长任务不可靠.md", task: "A6 · 后台任务可靠性", taskId: "A6",
+    reason: "练习取消、重复事件与 Worker 租约过期场景。", kind: "learn",
+  },
+  resume: {
+    skill: "简历与求职材料", course: "42–49 · 完整产品",
+    courseFile: "42-模型网关与流式SSE.md", task: "A3 · 求职跟踪工作台", taskId: "A3",
+    reason: "把岗位、简历版本与投递状态串成可回查的过程。", kind: "learn",
+  },
+  "job tracking": {
+    skill: "求职跟踪", course: "42–49 · 完整产品",
+    courseFile: "42-模型网关与流式SSE.md", task: "A3 · 求职跟踪工作台", taskId: "A3",
+    reason: "在现有收藏与档案上扩展，不另造平行实现。", kind: "learn",
+  },
 };
 
 const STATUS_ORDER: Record<string, number> = { gap: 0, unknown: 1, partial: 2, strong: 3 };
@@ -67,14 +130,20 @@ export function selectRecommendations(matches: GapLike[]): PracticeRecommendatio
     const text = normalize(group.name);
     for (const [key, value] of Object.entries(SKILL_MAP)) {
       if (text.includes(key) && !byTask.has(value.taskId)) {
-        byTask.set(value.taskId, { ...value, taskUrl: TASK_LIST } as PracticeRecommendation);
+        const { courseFile, taskUrl: override, ...rest } = value;
+        byTask.set(value.taskId, {
+          ...rest,
+          courseUrl: tutorialUrl(courseFile),
+          taskUrl: override ?? taskUrl(value.task),
+        } as PracticeRecommendation);
         break;
       }
     }
   }
   if (byTask.size === 0 && groups.some((g) => g.status === "unknown")) {
     byTask.set("evidence", {
-      skill: "待核实能力", course: "先补证据", courseUrl: `${TUTORIAL}/tutorials/01-`,
+      skill: "待核实能力", course: "先补证据",
+      courseUrl: tutorialUrl("01-一张图看懂CareerLens.md"),
       task: "补充可核验材料", taskId: "evidence", taskUrl: REFLOW,
       reason: "这些能力尚未被材料证实。先提供可引用的证据；仍不足再安排学习。",
       kind: "evidence",
