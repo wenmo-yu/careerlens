@@ -54,52 +54,52 @@ type Seed = Omit<PracticeRecommendation, "courseUrl" | "taskUrl"> & {
 const SKILL_MAP: Record<string, Seed> = {
   rag: {
     skill: "RAG 检索", course: "10–17 · 检索与知识",
-    courseFile: "10-相似不等于支持.md", task: "A4 · RAG 检索质量优化", taskId: "A4",
+    courseFile: "10-相似不等于支持.md", task: "A4 · RAG 检索质量：Query Rewrite / Rerank / 分块实验", taskId: "A4",
     reason: "练习分块、混合检索与引用回查，用固定评测集做前后对照。", kind: "learn",
   },
   retrieval: {
     skill: "检索", course: "10–17 · 检索与知识",
-    courseFile: "10-相似不等于支持.md", task: "A4 · RAG 检索质量优化", taskId: "A4",
+    courseFile: "10-相似不等于支持.md", task: "A4 · RAG 检索质量：Query Rewrite / Rerank / 分块实验", taskId: "A4",
     reason: "从相似度走到引用校验，理解相似不等于支持。", kind: "learn",
   },
   qdrant: {
     skill: "Qdrant", course: "11–12 · 索引与混合检索",
-    courseFile: "11-把证据索引进Qdrant.md", task: "A4 · RAG 检索质量优化", taskId: "A4",
+    courseFile: "11-把证据索引进Qdrant.md", task: "A4 · RAG 检索质量：Query Rewrite / Rerank / 分块实验", taskId: "A4",
     reason: "理解向量索引是可从证据重建的派生状态。", kind: "learn",
   },
   mcp: {
     skill: "MCP", course: "50–54 · 受控执行",
-    courseFile: "50-MCP服务与ACP对照.md", task: "A8 · 桌面与 MCP 扩展", taskId: "A8",
+    courseFile: "50-MCP服务与ACP对照.md", task: "A8 · 桌面与 MCP：新工具、连接器与权限策略", taskId: "A8",
     reason: "按准入白名单接一个只读工具，保留拒绝与超时证据。", kind: "learn",
   },
   agent: {
     skill: "Agent 开发", course: "26–33 · Agent 核心",
-    courseFile: "26-从空目录写一个证据助手.md", task: "A5 · 面试复盘 Agent", taskId: "A5",
+    courseFile: "26-从空目录写一个证据助手.md", task: "A5 · 面试复盘 Agent：多轮记录与受控任务生成", taskId: "A5",
     reason: "练状态图路由、工具调用与三道门，写入前要用户确认。", kind: "learn",
   },
   langgraph: {
     skill: "LangGraph", course: "27–30 · 状态图与会话",
-    courseFile: "27-状态图与路由.md", task: "A5 · 面试复盘 Agent", taskId: "A5",
+    courseFile: "27-状态图与路由.md", task: "A5 · 面试复盘 Agent：多轮记录与受控任务生成", taskId: "A5",
     reason: "从固定拓扑图开始，理解状态与分支。", kind: "learn",
   },
   "task runtime": {
     skill: "任务运行时", course: "34–41 · 可靠运行时",
-    courseFile: "34-为什么需要Run长任务不可靠.md", task: "A6 · 后台任务可靠性", taskId: "A6",
+    courseFile: "34-为什么需要Run长任务不可靠.md", task: "A6 · 后台任务可靠性：故障注入、超时恢复与压力实验", taskId: "A6",
     reason: "用幂等键、租约与 SSE 事件重放做恢复实验。", kind: "learn",
   },
   "background task": {
     skill: "后台任务", course: "34–41 · 可靠运行时",
-    courseFile: "34-为什么需要Run长任务不可靠.md", task: "A6 · 后台任务可靠性", taskId: "A6",
+    courseFile: "34-为什么需要Run长任务不可靠.md", task: "A6 · 后台任务可靠性：故障注入、超时恢复与压力实验", taskId: "A6",
     reason: "练习取消、重复事件与 Worker 租约过期场景。", kind: "learn",
   },
   resume: {
     skill: "简历与求职材料", course: "42–49 · 完整产品",
-    courseFile: "42-模型网关与流式SSE.md", task: "A3 · 求职跟踪工作台", taskId: "A3",
+    courseFile: "42-模型网关与流式SSE.md", task: "A3 · 求职跟踪：提醒、漏斗与失败补偿", taskId: "A3",
     reason: "把岗位、简历版本与投递状态串成可回查的过程。", kind: "learn",
   },
   "job tracking": {
     skill: "求职跟踪", course: "42–49 · 完整产品",
-    courseFile: "42-模型网关与流式SSE.md", task: "A3 · 求职跟踪工作台", taskId: "A3",
+    courseFile: "42-模型网关与流式SSE.md", task: "A3 · 求职跟踪：提醒、漏斗与失败补偿", taskId: "A3",
     reason: "在现有收藏与档案上扩展，不另造平行实现。", kind: "learn",
   },
 };

@@ -4,8 +4,8 @@
 
 阅读约 20 分钟，动手约 8 分钟。学完你能画出一张四层结构图，说清两个存储的分工，把每层对上一个真实代码文件，并判断"索引坏了"和"业务数据坏了"哪个更严重。 [下一课：一条请求走完全链](02-一条请求走完全链.md)
 
-**对应版本**：结构按当前仓库 `docs/architecture.md` 与 `frontend/app/architecture/page.tsx` 核对。
-**对应源码**：`docs/architecture.md`、`frontend/app/architecture/page.tsx`、`backend/app/api/router.py`、`backend/app/graph/career.py`、`backend/app/models/evidence.py`、`backend/app/retrieval/`。
+**对应版本**：结构按当前仓库 `docs/architecture.md` 与工作台骨架核对。
+**对应源码**：`docs/architecture.md`、`frontend/app/(product)/workspace/page.tsx`、`backend/app/api/router.py`、`backend/app/graph/career.py`、`backend/app/models/evidence.py`、`backend/app/retrieval/`。
 **前置**：无。这是全书第一课。建议先读[概念篇 C00 导读](C00-概念篇导读.md)建立术语；没读过也能学，遇到不懂的词回概念篇查。
 **本篇产出**：`state/overview.json`——你自己填的一份"四层 + 两存储"对照表。
 

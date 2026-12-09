@@ -13,6 +13,19 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  tutorial-quality:
+    name: Tutorial quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check tutorial/source consistency
+        run: python scripts/check_tutorial_quality.py
+      - name: Build docs site (broken links, anchors, denied files)
+        run: python docs-site/build.py _site-tutorial-check "${GITHUB_SHA::12}"
+
   backend-quality:
     runs-on: ubuntu-latest
     services:
