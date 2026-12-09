@@ -161,7 +161,7 @@ flowchart TB
 | --- | --- |
 | 找词与找向量 | Qdrant 路径提交 Dense 与 Sparse 两路 `prefetch`，由服务端做 RRF 融合，并按 `user_id` 过滤 |
 | 看排序怎么变 | 候选还会经过重排；默认 `lexical-v1` 按词集交并比打分，选配 CrossEncoder。重排只处理已召回的候选 |
-| 没有 Qdrant 时 | 本地回退直接用数据库记录算 `0.45×词频余弦 + 0.55×稀有词得分 + 0.25×短语命中`，诊断里写 `backend=local`、`fallback=true`，机制与 Qdrant RRF 不同 |
+| 没有 Qdrant 时 | 本地回退也在本地做 RRF：把词频余弦、稀有词得分、整句命中三路各自排名，用 `1/(60+rank)` 累加融合（见 `backend/app/retrieval/hybrid.py`）；诊断写 `backend=local`、`fusion=local_lexical_rrf_v1`、`fallback=true`，意思是没走 Qdrant，不是"没有 RRF" |
 | 找整理过的知识 | Wiki 模式检索已发布主题页；`hybrid` 把 RAG 与 Wiki 两路按名次交错，并给每条结果标 `source_kind` |
 
 比较两种检索设置时，固定同一问题、同一批材料和同一个评判口径，一次只改一个变量。更细的融合公式、RRF 常数和 Qdrant 版本边界放在 [07 混合 RAG 与排名融合](C08-混合检索与排名融合.md)。 [系统设计与边界](../docs/agent-and-retrieval.md)

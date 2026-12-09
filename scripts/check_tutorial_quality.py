@@ -183,6 +183,34 @@ def check_state_contract() -> list[str]:
     return []
 
 
+def check_retrieval_contract() -> list[str]:
+    """Current retrieval fallback is three-way RRF, not a 0.45/0.55/0.25
+    weighted sum (changed in 0514687). Outdated wording may only survive in
+    the explicitly archived legacy directory, never in current tutorials."""
+    problems: list[str] = []
+    hybrid = ROOT / "backend/app/retrieval/hybrid.py"
+    if not hybrid.exists() or "60 + rank" not in hybrid.read_text(encoding="utf-8"):
+        problems.append("hybrid.py RRF fusion changed; recheck retrieval docs")
+    stale = re.compile(r"0\.45\s*[×x*/]|0\.55\s*[×x*/]|exact_bonus\s*=\s*0\.25")
+    for path in collect_markdown():
+        relpath = path.relative_to(ROOT).as_posix()
+        if relpath.startswith("tutorials/旧版/"):
+            continue
+        for lineno, line in enumerate(
+            path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+        ):
+            if not stale.search(line):
+                continue
+            # Lines that explicitly describe the old behaviour as outdated are
+            # legitimate migration notes, not stale claims about current code.
+            if any(mark in line for mark in ("旧", "过时", "已过时", "已变更", "旧实现")):
+                continue
+            problems.append(
+                f"outdated local-retrieval weighting in {relpath}:{lineno}"
+            )
+    return problems
+
+
 def main() -> int:
     files = collect_markdown()
     problems: list[str] = []
@@ -191,6 +219,7 @@ def main() -> int:
     problems += check_fence_markers(files)
     problems += check_index_consistency()
     problems += check_state_contract()
+    problems += check_retrieval_contract()
     if problems:
         print(f"FAIL: {len(problems)} tutorial quality problem(s)")
         for item in problems[:80]:

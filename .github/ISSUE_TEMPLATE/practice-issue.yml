@@ -1,0 +1,48 @@
+name: 实践问题 / Practice and experiment
+description: 跑实验或做改造时遇到的技术问题（检索、评测、运行时、桌面）
+title: "[Practice] "
+labels: [question, tutorial]
+body:
+  - type: dropdown
+    id: track
+    attributes:
+      label: 所在方向 / Track
+      options:
+        - "RAG / 检索评测"
+        - "文档处理 / 证据"
+        - "Agent / 工具调用"
+        - "可靠运行时 / 后台任务"
+        - "桌面 Harness / MCP"
+        - "学习排期 / 求职跟踪"
+        - "其他 / Other"
+    validations:
+      required: true
+  - type: input
+    id: baseline
+    attributes:
+      label: 基线与任务 / Baseline and task
+      description: 你用的是教学项目路线（my-careerlens）还是完整源码路线？对应哪项改造任务？
+      placeholder: "完整源码路线 / A4 RAG；或 教学项目路线 / A2"
+    validations:
+      required: true
+  - type: textarea
+    id: experiment
+    attributes:
+      label: 实验设置 / Experiment setup
+      description: 数据集、固定参数、运行命令。指标请留给你自己运行后填写，不要引用他人结果。
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 卡在哪里 / Where it breaks
+      description: 预期与实际差异。仅使用合成数据，不附带真实简历、令牌或账号导出。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 环境 / Environment
+      placeholder: "Git SHA; OS; Python/Node version; model config (no keys)"
+    validations:
+      required: false

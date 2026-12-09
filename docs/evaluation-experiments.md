@@ -60,6 +60,17 @@ Invoke-RestMethod -Method Post http://localhost:8000/api/v1/evaluation/run `
   -ContentType application/json -InFile .\eval\datasets\my-experiment.json
 ```
 
+**自动生成对照表**：把两次 CLI 输出分别存为 `baseline.json` 和 `improved.json`，用仓库自带脚本生成对照 Markdown（它会检查两次数据集是否一致，缺环境留痕会告警，但不会替你填数据）：
+
+```powershell
+python eval/compare_runs.py `
+  --baseline eval/results/baseline.json `
+  --improved eval/results/improved.json `
+  --output eval/results/comparison.md
+```
+
+输入 JSON 的 `environment` 字段请自己补齐 `git_sha`、`dataset_version`、`model_config`、`dependency_versions` 等；脚本只做对照，不运行评测、不编造指标。数据集不一致时返回退出码 `1`，防止把不同集合的结果误当成对照。
+
 ## 结果模板（写进你的改造仓库）
 
 ```markdown
