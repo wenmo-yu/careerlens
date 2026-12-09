@@ -1,0 +1,41 @@
+name: 课程卡点 / Course blocker
+description: 某一课读不懂、命令跑不通或结论与源码不一致
+title: "[Course] "
+labels: [documentation, tutorial]
+body:
+  - type: input
+    id: course
+    attributes:
+      label: 课程文件与位置 / Course file and location
+      description: 给出 tutorials/ 下的文件名和章节或行号。
+      placeholder: "tutorials/26-从空目录写一个证据助手.md 第 4 块"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 文档预期 / Documented expectation
+      description: 文档说这一步应该出现什么结果。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际现象 / Actual behavior
+      description: 贴出实际输出或报错。请使用合成数据，不要附带真实简历、密钥或账号导出。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 版本与环境 / Version and environment
+      placeholder: "Git SHA; OS; Python/Node version"
+    validations:
+      required: false
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: 可能的修正 / Suggested fix
+      description: 如果你知道哪里写错了，指出具体文件和行号。
+    validations:
+      required: false
