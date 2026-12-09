@@ -1,0 +1,58 @@
+name: 作品提交 / Project showcase
+description: 自愿展示你独立完成的 CareerLens 改造作品
+title: "[Showcase] "
+labels: [community, showcase]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: 作品名称 / Project title
+    validations:
+      required: true
+  - type: dropdown
+    id: task
+    attributes:
+      label: 对应改造方向 / Task track
+      options:
+        - "A1 文档解析与证据导入"
+        - "A2 学习排期策略"
+        - "A3 求职跟踪"
+        - "A4 RAG 检索质量"
+        - "A5 面试复盘 Agent"
+        - "A6 后台任务可靠性"
+        - "A7 领域知识助手"
+        - "A8 桌面与 MCP"
+        - "自定方向 / Custom"
+    validations:
+      required: true
+  - type: input
+    id: repository
+    attributes:
+      label: 仓库与版本 / Repository and version
+      description: 公开仓库链接和你基于的上游 Git SHA，便于核对哪些是增量。
+      placeholder: "https://github.com/... @ upstream SHA"
+    validations:
+      required: true
+  - type: textarea
+    id: increment
+    attributes:
+      label: 你的真实增量 / Your increment
+      description: 明确区分上游已有能力和你自己新增/替换的部分，不要把教学版已实现的机制当个人贡献。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 可验证成果 / Verifiable results
+      description: 测试、评测对照、基线与环境留痕。不要填预置的漂亮数据。
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: 展示同意 / Consent
+      options:
+        - label: 我确认以上材料均为合成数据或已脱敏，且同意在社区作品页展示仓库链接。
+          required: true
+    validations:
+      required: true
