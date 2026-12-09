@@ -64,3 +64,26 @@ class LearningProgress(Base):
         UniqueConstraint("user_id", "plan_id", "skill", "stage", name="uq_learning_progress_key"),
         Index("ix_learning_progress_user_plan", "user_id", "plan_id"),
     )
+
+class LearningScheduleVersion(Base):
+    """An append-only schedule for one analysis. Highest version is effective."""
+
+    __tablename__ = "learning_schedule_versions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    plan_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    weekly_hours: Mapped[int] = mapped_column(Integer, nullable=False)
+    algorithm: Mapped[str] = mapped_column(String(32), nullable=False)
+    stages: Mapped[list] = mapped_column(JSON, nullable=False)
+    request_key: Mapped[str] = mapped_column(String(36), nullable=False)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "plan_id", "version", name="uq_learning_schedule_version"),
+        UniqueConstraint("user_id", "plan_id", "request_key", name="uq_learning_schedule_request"),
+    )

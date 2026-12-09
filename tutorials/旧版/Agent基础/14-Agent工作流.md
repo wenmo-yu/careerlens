@@ -62,7 +62,7 @@ flowchart LR
 
 | 打开哪个文件 | 在文件里找什么 | 这一跳发生了什么 |
 | --- | --- | --- |
-| `frontend/app/workspace/page.tsx` | `onSubmit={handleChat}`。[工作台表单](../../../frontend/app/workspace/page.tsx#L296) | 点发送时，React 会执行表单绑定的 `handleChat` |
+| `frontend/app/workspace/page.tsx` | `onSubmit={handleChat}`。[工作台表单](https://github.com/wenmo-yu/careerlens/blob/0c5dcb682499cfd9c3d62629d78480b21b20ed7d/frontend/app/workspace/page.tsx#L296) | 点发送时，React 会执行表单绑定的 `handleChat` |
 | `frontend/lib/use-workspace.ts` | `handleChat`。它把输入框的 `chatInput` 交给 `sendChat`。[提交处理函数](../../../frontend/lib/use-workspace.ts#L271-L278) | 工作台把这一轮输入交给请求函数 |
 | `frontend/lib/api.ts` | `sendChat`。将参数 `message` 装进 JSON，请求 `/chat`，公共请求函数会带上 API 基础地址。[网页请求代码](../../../frontend/lib/api.ts#L921-L935) | 文字被装进请求体，加上前缀发出 |
 | `backend/app/api/routes/chat.py` | `chat`。FastAPI 将请求体转换成 `ChatRequest`，函数通过 `payload.message` 取回问题，再交给 `run_career_graph`。[接口接收与调用](../../../backend/app/api/routes/chat.py#L38-L99) | 后端校验请求，取出问题，交给图 |

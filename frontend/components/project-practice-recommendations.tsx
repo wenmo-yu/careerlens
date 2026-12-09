@@ -4,19 +4,21 @@ import {
   selectRecommendations,
   type GapLike,
 } from "@/lib/practice-recommendations";
+import type { JobAnalysis } from "@/lib/api";
 
 const REFLOW = "https://github.com/wenmo-yu/careerlens/blob/main/tutorials/%E4%B8%AA%E4%BA%BA%E4%BD%9C%E5%93%81/07-%E6%8A%8A%E5%AE%9E%E8%B7%B5%E6%88%90%E6%9E%9C%E5%B8%A6%E5%9B%9E%E8%81%8C%E4%B8%9A%E6%A1%A3%E6%A1%88.md";
 
-export function ProjectPracticeRecommendations({ matches }: { matches: GapLike[] }) {
-  const items = selectRecommendations(matches);
+export function ProjectPracticeRecommendations({ matches, groups }: {
+  matches: GapLike[]; groups?: JobAnalysis["report"]["group_results"];
+}) {
+  const items = selectRecommendations(matches, groups);
   if (!items.length) return null;
 
   return (
     <section className="practice-recommendations" aria-label="与你的目标岗位相关的项目实践">
       <div className="section-heading">
-        <span className="site-kicker">PRACTICE / FROM GAP TO PORTFOLIO</span>
-        <h3>与你的目标岗位相关的项目实践</h3>
-        <p>按最终要求组匹配（同组已满足的能力不会误推），不是能力评价，也不保证学完即满足岗位要求。</p>
+        <h3>补证与项目实践</h3>
+        <p>待核实的要求先找依据。确认需要学习的要求可参考下方练习和交付物。</p>
       </div>
       <div className="practice-grid">
         {items.map((item) => (
@@ -24,11 +26,13 @@ export function ProjectPracticeRecommendations({ matches }: { matches: GapLike[]
             <span className="practice-skill">{item.skill}</span>
             <strong>{item.task}</strong>
             <p className="practice-reason">{item.reason}</p>
-            <p className="practice-course">推荐课程：{item.course}</p>
-            <div className="practice-links">
-              <a href={item.courseUrl} target="_blank" rel="noreferrer">查看课程</a>
-              <a href={item.taskUrl} target="_blank" rel="noreferrer">查看改造任务</a>
-            </div>
+            {item.kind !== "review" && <>
+              <p className="practice-course">{item.kind === "learn" ? "推荐课程" : "参考说明"}：{item.course}</p>
+              <div className="practice-links">
+                <a href={item.courseUrl} target="_blank" rel="noreferrer">{item.kind === "learn" ? "查看课程" : "查看证据示例"}</a>
+                <a href={item.taskUrl} target="_blank" rel="noreferrer">{item.kind === "learn" ? "查看改造任务" : "查看成果回流指南"}</a>
+              </div>
+            </>}
           </article>
         ))}
       </div>

@@ -141,6 +141,7 @@ async def prepare_operation(
             context, content, title = await report_inputs(
                 session, user_id=user_id, job_analysis_id=analysis_id,
                 assessment_result_ids=data.get("assessment_result_ids"),
+                schedule_version_id=data.get("schedule_version_id"),
             )
         task = await coordinator.delegate("report_writer", context)
         await coordinator.verify(

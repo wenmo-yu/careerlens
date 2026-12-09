@@ -1,5 +1,6 @@
-
-import type { AgentMessage, BackgroundRun, CareerReport, EvidenceItem, RuntimeCapabilities, RuntimeStatus, SavedJob, SavedJobComparison } from "./api";
+import { caseEvidenceExample, caseMatches, caseQuestions, caseScore, demoStory, scoreCaseRequirements } from "./demo-story";
+import { demoTracking } from "./demo-tracking";
+import type { AgentMessage, BackgroundRun, CareerGoal, CareerReport, EvidenceItem, JobApplication, LearningProgressEntry, LearningSchedule, ScheduleDraft, ProgressChanges, RuntimeCapabilities, RuntimeStatus, SavedJob, SavedJobComparison } from "./api";
 /**
  * 虚构案例实操的完整预设数据集。
  *
@@ -147,98 +148,53 @@ function createStore(userId: string) {
   };
 
   const analysis = {
-    id: "demo-analysis-01", user_id: userId, title: "AI Agent 开发实习生",
-    jd_text: "AI Agent 开发实习生：要求熟悉 Python、FastAPI、LangGraph、RAG、PostgreSQL；了解 Docker。具备 Kubernetes 或 MCP 项目经验者优先。",
-    score: 82, score_applicable: true, skill_match_score: 82,
-    matches: [
-      { id: "m-01", name: "Python", priority: "required" as const, status: "strong" as const, evidence_ids: ["ev-lc-01", "ev-lc-02", "ev-lc-05"] },
-      { id: "m-02", name: "FastAPI", priority: "required" as const, status: "strong" as const, evidence_ids: ["ev-lc-01", "ev-lc-02", "ev-lc-06"] },
-      { id: "m-03", name: "LangGraph", priority: "required" as const, status: "strong" as const, evidence_ids: ["ev-lc-01", "ev-lc-02", "ev-lc-03"] },
-      { id: "m-04", name: "RAG", priority: "required" as const, status: "strong" as const, evidence_ids: ["ev-lc-01", "ev-lc-02", "ev-lc-04"] },
-      { id: "m-05", name: "PostgreSQL", priority: "required" as const, status: "partial" as const, evidence_ids: ["ev-lc-01", "ev-lc-03"] },
-      { id: "m-06", name: "Docker", priority: "required" as const, status: "partial" as const, evidence_ids: ["ev-lc-01", "ev-lc-06", "ev-lc-07"] },
-      { id: "m-07", name: "Agent", priority: "required" as const, status: "strong" as const, evidence_ids: ["ev-lc-02", "ev-lc-03"] },
-      { id: "m-08", name: "MCP", priority: "preferred" as const, status: "unknown" as const, evidence_ids: [] },
-      { id: "m-09", name: "Kubernetes", priority: "preferred" as const, status: "gap" as const, assessment_source: "user_confirmed" as const, evidence_ids: [] },
-    ],
-    gaps: [
-      { name: "Kubernetes", priority: "preferred" as const, status: "gap" as const, evidence_ids: [] },
-      { name: "MCP", priority: "preferred" as const, status: "unknown" as const, evidence_ids: [] },
-    ],
+    id: "demo-analysis-01", user_id: userId, title: String(demoStory.role),
+    jd_text: String(demoStory.jd),
+    score: caseScore, score_applicable: true, skill_match_score: caseScore,
+    matches: caseMatches,
+    gaps: caseMatches.filter((row) => row.status === "gap"),
     learning_path: [
-      { stage: 1, skill: "MCP 工具调用", weeks: 2, start_week: 1, estimated_hours: 8, current_level: 1, goal: "理解 MCP server 与工具调用边界，完成一个最小只读工具。", deliverables: ["最小 MCP server 示例", "工具权限边界说明"] },
+      { stage: 1, skill: "PostgreSQL", weeks: 2, start_week: 1, estimated_hours: 8, goal: "复现一次查询并保存执行计划。", deliverables: ["SQL 示例", "查询计划对照"] },
       { stage: 2, skill: "Kubernetes 基础", weeks: 3, start_week: 3, estimated_hours: 12, current_level: 1, goal: "掌握 Deployment、Service 与本地集群部署流程。", deliverables: ["minikube 部署记录", "部署排障笔记"] },
-      { stage: 3, skill: "检索评测", weeks: 2, start_week: 6, estimated_hours: 8, current_level: 3, goal: "用固定查询集比较召回与引用准确率。", deliverables: ["评测脚本", "42 条查询结果表"] },
+      { stage: 3, skill: "Docker", weeks: 2, start_week: 6, estimated_hours: 8, goal: "交付可复跑的容器构建和启动说明。", deliverables: ["Dockerfile", "本地运行与验证记录"] },
     ],
     report: {
       summary: "多数必需能力有可回查证据支撑，Docker 与 PostgreSQL 证据较弱；Kubernetes 已由用户确认尚未掌握。",
-      recommendation: "适合以 Agent 应用开发为主方向投递，先把 MCP 与 Kubernetes 两个加分项补上。",
+      recommendation: "可以准备同类岗位。先核实 MCP 经历，并安排 Kubernetes 部署练习。",
       claim_policy: "只使用 Evidence 支持的事实；未确认项标为待核实，不推断能力。",
       required_gap_count: 0, required_unknown_count: 0, weekly_hours: 4,
       self_assessment: { education: "bachelor", confirmed_gaps: ["Kubernetes"] },
       unplanned_gaps: [],
       match_coverage: {
-        assessed_groups: 7, total_skill_groups: 7, coverage: 1,
-        qualification_checks: [
-          { requirement_id: "m-09", name: "Kubernetes", status: "not_met" as const, priority: "preferred" as const },
-          { requirement_id: "m-08", name: "MCP", status: "unknown" as const, priority: "preferred" as const },
-        ],
+        assessed_groups: caseMatches.filter(({ status }) => status === "strong" || status === "partial").length,
+        total_skill_groups: caseMatches.length,
+        coverage: 7 / caseMatches.length,
+        qualification_checks: [],
       },
-      group_results: [
-        { id: "m-01", priority: "required", status: "strong", scorable: true },
-        { id: "m-02", priority: "required", status: "strong", scorable: true },
-        { id: "m-03", priority: "required", status: "strong", scorable: true },
-        { id: "m-04", priority: "required", status: "strong", scorable: true },
-        { id: "m-05", priority: "required", status: "partial", scorable: true },
-        { id: "m-06", priority: "required", status: "partial", scorable: true },
-        { id: "m-07", priority: "required", status: "strong", scorable: true },
-      ],
+      group_results: caseMatches.map(({ id, priority, status }) => ({ id: id!, priority, status, scorable: true })),
     },
   };
 
-  const markdown = [
-    "# 林澈 · 职业报告 v2",
-    "",
-    "## 01 个人职业画像",
-    "画像共 15 项，其中 11 项技能。Python（L5 / 0.96）、RAG 检索（L4 / 0.95）、FastAPI（L4 / 0.94）、LangGraph（L4 / 0.93）有多条可回查证据；React、TypeScript 为 L3 且仅两条来源。",
-    "来源覆盖 8 类：自述、简历、项目报告、公开链接、GitHub、Docker 笔记、B站导出、微博导出、浏览器采集、性格测评与工作周报。",
-    "",
-    "## 02 推荐就业方向",
-    "主方向：AI Agent 开发实习生 · 证据支持匹配 82%。",
-    "相邻方向：LLM 应用开发（86%）、Python 后端开发（82%）。理由均来自已确认的技能组合与证据覆盖，不使用性格测试结果排序。",
-    "",
-    "## 03 能力缺口",
-    "必需项无确认缺口：Python、FastAPI、LangGraph、RAG、Agent 均有强证据。",
-    "部分支持：PostgreSQL（2 条）、Docker（3 条，其中 1 条为用户确认）。",
-    "加分项：Kubernetes 用户确认未掌握；MCP 待核实，尚未找到可回查证据。",
-    "",
-    "## 04 下一步行动",
-    "1. 完成最小 MCP 只读工具，写清工具权限边界（2 周）。",
-    "2. 用 minikube 部署一次 FastAPI 服务，记录 Deployment 与 Service（3 周）。",
-    "3. 整理 42 条查询的检索评测结果，量化召回与引用准确率（2 周）。",
-    "4. 把三条项目证据改写成 STAR 面试故事，补充量化结果。",
-    "",
-    "## 05 证据边界",
-    "所有结论绑定 Evidence ID，可在工作台回查原文。发布/贡献按用户自报处理；点赞/收藏/关注只作兴趣线索，不推断为能力事实。",
-    "性格测评结果不写入事实画像，只作为自我探索记录。",
-    "",
-    "## 06 学习路线",
-    "阶段 1：MCP 工具调用 2 周 / 8 小时 → 最小只读工具 + 权限边界说明。",
-    "阶段 2：Kubernetes 基础 3 周 / 12 小时 → minikube 部署记录 + 排障笔记。",
-    "阶段 3：检索评测 2 周 / 8 小时 → 评测脚本 + 42 条查询结果表。",
-    "",
-    "## 07 面试陈述",
-    "我用 FastAPI 与 Qdrant 做过可回查的检索流程，并用 LangGraph 编排多轮问答；在 Agent 工作台里负责 Run / Step / Event 状态与审批面板。42 条查询里每条结论都能回到 Evidence 原文。",
-    "",
-    "## 08 方法说明",
-    "规则匹配分不是录用概率。必需项权重 1.0、加分项 0.5；strong=1.0、partial=0.65、gap=0。可信度只分高/中/低，用于排序和补证提醒。",
-  ].join("\n");
+  const secondMatches = caseMatches.filter(({ name }) => ["Python", "FastAPI", "RAG", "PostgreSQL", "Docker"].includes(name));
+  const secondScore = scoreCaseRequirements(secondMatches);
+  const analysis2: typeof analysis = {
+    ...analysis, id: "demo-analysis-02", title: "LLM 应用开发实习",
+    jd_text: "要求熟悉 Python、FastAPI、RAG、PostgreSQL 和 Docker，能完成应用部署。",
+    matches: secondMatches, gaps: [], score: secondScore, skill_match_score: secondScore,
+    learning_path: analysis.learning_path.filter(({ skill }) => skill !== "Kubernetes 基础")
+      .map((step, index) => ({ ...step, stage: index + 1, start_week: index * 2 + 1 })),
+    report: { ...analysis.report, self_assessment: { ...analysis.report.self_assessment, confirmed_gaps: [] },
+      recommendation: "优先补上数据库查询与容器部署的可回查材料。",
+      group_results: analysis.report.group_results.filter((group) => secondMatches.some((row) => row.id === group.id)),
+      match_coverage: { assessed_groups: 5, total_skill_groups: 5, coverage: 1, qualification_checks: [] },
+    },
+  };
 
   const report: CareerReport = {
     id: "demo-report-01", user_id: userId, job_analysis_id: analysis.id, version: 2,
     title: "从经历到决定：AI Agent 开发方向职业报告",
     content: {
-      executive_summary: "15 项画像、14 条跨 8 类来源的证据支撑了 AI Agent 开发方向：Python、RAG、LangGraph、FastAPI 为强证据；Kubernetes 已确认未掌握、MCP 待核实。推荐以 Agent 应用开发为主方向投递，同时用 2–7 周补齐两个加分项。",
+      executive_summary: "15 项画像、14 条跨 8 类来源的证据支撑了 AI Agent 开发方向：Python、RAG、LangGraph、FastAPI 为强证据；Kubernetes 已确认未掌握、MCP 待核实。推荐以 Agent 应用开发为主方向投递，同时核实 MCP 经历，并用计划中的练习补充数据库和部署证据。",
       interview_pitch: "我用 FastAPI 与 Qdrant 做过可回查的检索流程，并用 LangGraph 编排多轮问答；在 Agent 工作台里负责 Run / Step / Event 状态与审批面板。42 条查询里每条结论都能回到 Evidence 原文。",
       claim_policy: "只使用 Evidence 支持的事实；未确认项标为待核实，不推断能力。",
       core_capabilities: [
@@ -252,27 +208,27 @@ function createStore(userId: string) {
         { name: "检索评测", category: "skill", level: 3, confidence: 0.88, evidence_ids: ["ev-lc-02", "ev-lc-08"] },
       ],
       evidence_catalog: evidence.map((item) => ({ id: item.id, source_type: item.source_type, source_name: item.source_name })),
-      career_direction: { primary_role: "AI Agent 开发实习生", match_score: 82, recommendation: analysis.report.recommendation },
+      career_direction: { primary_role: demoStory.role, match_score: caseScore, recommendation: analysis.report.recommendation },
       job_matching: analysis.matches,
       skill_gaps: analysis.gaps,
       learning_path: analysis.learning_path,
       action_plan: [
-        "完成最小 MCP 只读工具，写清工具权限边界（2 周）",
-        "用 minikube 部署一次 FastAPI 服务，记录 Deployment 与 Service（3 周）",
-        "整理 42 条查询的检索评测结果，量化召回与引用准确率（2 周）",
-        "把三条项目证据改写成 STAR 面试故事，补充量化结果",
+        "核对 MCP 工具是否有可引用的实际成果",
+        ...analysis.learning_path.map((step) => step.goal),
       ],
       self_exploration: [{ instrument: "riasec", version: "1.0", scores: { R: 0.82, I: 0.91 } }],
       referenced_evidence_ids: evidence.map((item) => item.id),
     },
-    markdown,
+    markdown: "",
     model_diagnostics: { provider: "demo", model: "case-fixture", fallback: false },
     is_stale: false, created_at: TODAY,
   };
 
+  report.markdown = formatCaseReport(report);
+
   const savedJobs: SavedJob[] = [
     { id: "sj-01", title: "AI Agent 开发实习生", jd_text: analysis.jd_text, source_type: "manual", source_url: null, notes: "每周可投入 4 小时", created_at: TODAY, revision: "1" },
-    { id: "sj-02", title: "LLM 应用开发实习", jd_text: "要求 Python、RAG、FastAPI、向量数据库；了解 Agent 编排。", source_type: "manual", source_url: null, notes: "每周可投入 8 小时", created_at: EARLIER, revision: "1" },
+    { id: "sj-02", title: analysis2.title, jd_text: analysis2.jd_text, source_type: "manual", source_url: null, notes: "", created_at: EARLIER, revision: "1" },
     { id: "sj-03", title: "后端开发实习（Python）", jd_text: "要求 Python、FastAPI、PostgreSQL、Docker；有项目经验优先。", source_type: "manual", source_url: null, notes: "", created_at: EARLIER, revision: "1" },
   ];
 
@@ -297,7 +253,7 @@ function createStore(userId: string) {
 
   const chat = {
     thread_id: "demo-thread-01", intent: "evidence_explanation",
-    answer: "现有证据支持你适合 Agent 应用开发：RAG 检索服务项目（ev-lc-02）里你用 FastAPI、Qdrant 与 LangGraph 完成了可回查的多轮问答；Agent 工作台项目（ev-lc-03）里你负责状态流转与事件面板。MCP 与 Kubernetes 尚未有证据，报告中按缺口处理。",
+    answer: "现有证据支持你适合 Agent 应用开发：RAG 检索服务项目（ev-lc-02）里你用 FastAPI、Qdrant 与 LangGraph 完成了可回查的多轮问答；Agent 工作台项目（ev-lc-03）里你负责状态流转与事件面板。MCP 目前待核实，Kubernetes 则是林澈确认需要补齐的缺口。",
     evidence: [
       { source_kind: "rag" as const, evidence_id: "ev-lc-02", score: 0.94, source_name: "linche-fictional-experience.md", content: "使用 FastAPI 搭建检索 API，Qdrant 存储向量，LangGraph 编排多轮问答。", rerank_score: 0.96, retrieval_method: "vector" },
       { source_kind: "rag" as const, evidence_id: "ev-lc-03", score: 0.89, source_name: "项目报告 · Agent 工作台", content: "使用 PostgreSQL 持久化 Run / Step / Event，前端展示任务树与审批面板。", rerank_score: 0.91, retrieval_method: "vector" },
@@ -306,7 +262,7 @@ function createStore(userId: string) {
     model: { provider: "demo", model: "case-fixture", fallback: false },
     messages: [
       { role: "user", content: "为什么认为我适合 Agent 开发？", created_at: TODAY },
-      { role: "assistant", content: "现有证据支持你适合 Agent 应用开发：RAG 检索服务项目（ev-lc-02）里你用 FastAPI、Qdrant 与 LangGraph 完成了可回查的多轮问答；Agent 工作台项目（ev-lc-03）里你负责状态流转与事件面板。MCP 与 Kubernetes 尚未有证据，报告中按缺口处理。", intent: "evidence_explanation", created_at: TODAY },
+      { role: "assistant", content: "现有证据支持你适合 Agent 应用开发：RAG 检索服务项目（ev-lc-02）里你用 FastAPI、Qdrant 与 LangGraph 完成了可回查的多轮问答；Agent 工作台项目（ev-lc-03）里你负责状态流转与事件面板。MCP 目前待核实，Kubernetes 则是林澈确认需要补齐的缺口。", intent: "evidence_explanation", created_at: TODAY },
     ],
   };
 
@@ -387,7 +343,7 @@ function createStore(userId: string) {
         ], visible: true },
         { heading: "求职意向", lines: [
           "AI Agent 开发实习生 / LLM 应用开发实习 · 可每周投入 4 小时",
-          "证据支持匹配：AI Agent 开发 82%、LLM 应用开发 86%",
+          `证据支持匹配：${demoStory.role} ${caseScore}%`,
         ], visible: true },
         { heading: "教育经历", lines: [
           "计算机科学与技术本科 · 示例大学 · 2022-09 至 2026-06（在读）",
@@ -469,14 +425,6 @@ function createStore(userId: string) {
     { id: "audit-03", action: "report.generate", resource_type: "report", resource_id: "demo-report-01", details: {}, created_at: TODAY },
   ];
 
-  const githubPreview = {
-    choices: [
-      { repo: "wenmo-yu/careerlens", name: "careerlens", visibility: "public", snapshot: "案例快照 · Python / TypeScript · 开源学习项目", content: "CareerLens：Evidence → Profile → Match → Report 的开源职业判断学习项目；后端 FastAPI + LangGraph，前端 Next.js，桌面端 Tauri。README 说明本机运行与教程入口。" },
-      { repo: "linche-career/rag-demo", name: "rag-demo", visibility: "public", snapshot: "案例快照 · Python · 42 stars", content: "用 Qdrant 与 FastAPI 做的 RAG 检索示例；README 描述索引、召回与引用回查流程。" },
-    ],
-    diagnostics: [],
-  };
-
   const proposal: {
     id: string; user_id: string; message: string;
     changes: Array<{ action: 'upsert' | 'remove'; category: string; name: string; level: number; confidence: number }>;
@@ -491,19 +439,23 @@ function createStore(userId: string) {
   const sources = [
     { key: "file", label: "上传文件", auth_level: "A" as const, auth_label: "用户主动提供", formats: ["PDF", "DOCX", "TXT", "MD", "CSV"], endpoint: "/evidence/file", available: true, evidence_kind: "文档证据", note: "支持本地文件与导出文件。" },
     { key: "public_link", label: "公开链接证据卡", auth_level: "A" as const, auth_label: "用户主动提供", formats: ["URL"], endpoint: "/connectors/public-link/import", available: true, evidence_kind: "自报链接", note: "系统不访问链接。" },
-    { key: "github", label: "GitHub 仓库", auth_level: "T" as const, auth_label: "自备只读令牌", formats: ["owner/name"], endpoint: "/connectors/github/preview", available: true, evidence_kind: "仓库简介与 README", note: "只读令牌仅本次请求使用。" },
+    { key: "github", label: "GitHub 仓库", auth_level: "T" as const, auth_label: "案例中的只读样例", formats: ["owner/name"], endpoint: "", available: false, evidence_kind: "仓库简介与 README", note: "案例只展示已有仓库资料。" },
   ];
 
   return {
-    userId, evidence, profile, overview, analysis, analysis2: { ...analysis, id: "demo-analysis-02", title: "LLM 应用开发实习" },
+    userId, evidence, profile, overview, analysis, analysis2,
     reports: [report], savedJobs, jobHistory, courses, roleSuggestions, chat, wikiPage,
     runs, evaluation, telemetry, viewPreferences, interviewStories, dossier,
     documentVersions, assessmentResults, assessmentInstruments, assessmentInstrument,
-    auditEvents, githubPreview, proposal, sources,
-    learningProgress: [
-      { skill: "MCP 工具调用", stage: 1, status: "completed", actual_hours: 8, evidence_ids: [], note: "完成最小只读工具" },
-      { skill: "Kubernetes 基础", stage: 2, status: "in_progress", actual_hours: 4, evidence_ids: [], note: "正在学习 Deployment" },
-    ],
+    auditEvents, proposal, sources,
+    goals: [{
+      id: "goal-demo-01", title: "准备 AI 应用开发实习", target_role: demoStory.role,
+      target_date: "", weekly_hours: 4, saved_job_ids: ["sj-01"], status: "active",
+      note: "把数据库与容器练习整理成可复跑的项目文档。", revision: 0, created_at: TODAY, updated_at: TODAY,
+    }] as CareerGoal[],
+    applications: [] as JobApplication[],
+    learningSchedules: {} as Record<string, Array<LearningSchedule & { requestKey: string; fingerprint: string }>>,
+    learningProgress: {} as Record<string, LearningProgressEntry[]>,
     agentSessions: [
       { id: "agent-session-01", user_id: userId, title: "准备 AI Agent 岗位", created_at: TODAY, updated_at: TODAY, message_count: 4 },
     ],
@@ -515,7 +467,7 @@ function createStore(userId: string) {
         role: "assistant", content: "可写进简历的证据有两条：RAG 检索服务项目（ev-lc-02）和 Agent 工作台（ev-lc-03）。需要补充的细节是量化结果与个人职责边界。", created_at: TODAY },
     ] satisfies AgentMessage[],
     agentNotifications: [
-      { id: "an-01", user_id: userId, title: "岗位分析已完成", detail: "AI Agent 开发实习生 · 证据支持匹配 82%", read: false, created_at: TODAY, fact_key: "case-notification-01" },
+      { id: "an-01", user_id: userId, title: "岗位分析已完成", detail: `${demoStory.role} · 证据支持匹配 ${caseScore}%`, read: false, created_at: TODAY, fact_key: "case-notification-01" },
       { id: "an-02", user_id: userId, title: "报告已生成", detail: "职业报告 v2 已保存", read: true, created_at: TODAY, fact_key: "case-notification-02" },
     ],
     agentSchedules: [
@@ -525,9 +477,14 @@ function createStore(userId: string) {
 }
 
 const stores = new Map<string, DemoStore>();
-const CASE_STORE_PREFIX = "careerlens-case-v1:";
+const CASE_STORE_PREFIX = "careerlens-case-v3:";
+const CASE_SCHEMA = 3;
+const CASE_FIXTURE = "lin-che-2026-12-08";
+const caseStorageWarnings = new Map<string, string>();
+
 
 export function activeDemoUserId(): string {
+  if (PUBLIC_DEMO) return "public-case";
   try {
     // 拦截层按“当前工作区用户”匹配即可；案例模式的数据自洽，不依赖临时账号是否已生成。
     return window.sessionStorage.getItem("careerlens-demo-user")
@@ -565,35 +522,63 @@ export function getDemoStore(): DemoStore {
   if (!store) {
     store = createStore(userId);
     try {
-      const saved = window.sessionStorage.getItem(CASE_STORE_PREFIX + userId);
+      const storage = window.sessionStorage;
+      const obsolete = "careerlens-case-v2:" + userId;
+      if (storage.getItem(obsolete)) {
+        storage.removeItem(obsolete);
+        caseStorageWarnings.set(userId, "案例已升级，已重新载入新版虚构资料。");
+      }
+      const key = CASE_STORE_PREFIX + userId;
+      const saved = storage.getItem(key);
       if (saved) {
-        const parsed = JSON.parse(saved) as DemoStore & { report?: CareerReport };
-        if (parsed.userId === userId) {
-          const { report, ...data } = parsed;
-          store = {
-            ...data,
-            reports: data.reports ?? (report ? [report] : store.reports),
-            agentMessages: parsed.agentMessages[0]?.citations ? parsed.agentMessages : store.agentMessages,
-          };
+        try {
+          const parsed = JSON.parse(saved) as { schema: number; fixture: string; data: DemoStore };
+          const data = parsed.data;
+          const valid = parsed.schema === CASE_SCHEMA && parsed.fixture === CASE_FIXTURE && data?.userId === userId
+            && [data.goals, data.applications, data.evidence, data.agentMessages, data.documentVersions, data.savedJobs].every(Array.isArray)
+            && data.profile?.user_id === userId && data.learningProgress && data.learningSchedules
+            && Array.isArray(data.reports) && data.reports.length > 0
+            && data.reports.every((report) => report.user_id === userId
+              && [store!.analysis.id, store!.analysis2.id].includes(report.job_analysis_id));
+          if (valid) {
+            store = { ...data, analysis: store.analysis, analysis2: store.analysis2, jobHistory: store.jobHistory };
+          } else {
+            storage.removeItem(key);
+            caseStorageWarnings.set(userId, "已重新载入新版虚构资料。");
+          }
+        } catch {
+          storage.removeItem(key);
+          caseStorageWarnings.set(userId, "案例记录无法读取，已重新载入示例。");
         }
       }
     } catch {
-      // Storage restrictions affect refresh recovery, not the open case.
+      caseStorageWarnings.set(userId, "当前浏览器无法保存案例进度，刷新后可能丢失。");
     }
     stores.set(userId, store);
   }
   return store;
 }
 
+export function caseStorageWarning() {
+  return caseStorageWarnings.get(activeDemoUserId()) ?? "";
+}
+
 export function resetDemoStore() {
   try {
     for (const id of new Set([...stores.keys(), activeDemoUserId()])) {
       window.sessionStorage.removeItem(CASE_STORE_PREFIX + id);
+      window.sessionStorage.removeItem("careerlens-case-v1:" + id);
+      window.sessionStorage.removeItem("careerlens-case-v2:" + id);
+      const focusPrefix = `careerlens-focus-goal:${JSON.stringify(["case", id])}`;
+      for (const key of Object.keys(window.sessionStorage)) {
+        if (key.startsWith(focusPrefix)) window.sessionStorage.removeItem(key);
+      }
     }
   } catch {
     // The in-memory case is still discarded.
   }
   stores.clear();
+  caseStorageWarnings.clear();
 }
 
 const methodOf = (init?: RequestInit) => (init?.method ?? "GET").toUpperCase();
@@ -605,14 +590,20 @@ function saveCaseReport(store: DemoStore, report: CareerReport) {
     version: store.reports[0].version + 1,
     created_at: new Date().toISOString(),
   };
-  const { content } = next;
-  next.markdown = [
-    `# ${next.title} · v${next.version}`,
+  next.markdown = formatCaseReport(next);
+  store.reports.unshift(next);
+  return next;
+}
+
+function formatCaseReport(report: CareerReport) {
+  const { content } = report;
+  return [
+    `# ${report.title} · v${report.version}`,
     content.executive_summary,
     "## 01 个人职业画像",
     ...content.core_capabilities.map((item) => `- ${item.name}（L${item.level}）· ${item.evidence_ids.join("、")}`),
     "## 02 推荐就业方向",
-    `${content.career_direction.primary_role}。 ${content.career_direction.recommendation}`,
+    `${content.career_direction.primary_role} · ${content.career_direction.match_score}% 。${content.career_direction.recommendation}`,
     "## 03 能力缺口",
     ...content.job_matching.filter((item) => item.status === "gap" || item.status === "unknown")
       .map((item) => `- ${item.name} · ${item.status === "gap" ? "缺口" : "待核实"}`),
@@ -630,8 +621,6 @@ function saveCaseReport(store: DemoStore, report: CareerReport) {
     "案例使用确定性练习数据。规则匹配分只描述岗位要求的证据覆盖程度。",
     ...((content.self_exploration ?? []).map((item) => `- 自我探索记录 · ${item.instrument} v${item.version}`)),
   ].filter(Boolean).join("\n\n");
-  store.reports.unshift(next);
-  return next;
 }
 
 /** A missing case response is rejected by the API transport. */
@@ -641,18 +630,31 @@ export function demoResponse(path: string, init?: RequestInit): unknown {
   const method = methodOf(init);
   const body = typeof init?.body === "string" ? init.body : "";
   const result = routeDemo(s, path, method, body);
-  if (result !== undefined && method !== "GET") {
+  if (result !== undefined && method !== "GET" && (!(result instanceof Response) || result.ok)) {
     try {
-      window.sessionStorage.setItem(CASE_STORE_PREFIX + s.userId, JSON.stringify(s));
+      window.sessionStorage.setItem(CASE_STORE_PREFIX + s.userId, JSON.stringify({
+        schema: CASE_SCHEMA, fixture: CASE_FIXTURE, data: s,
+      }));
     } catch {
-      // The in-memory change is still available in the current page.
+      caseStorageWarnings.set(s.userId, "当前浏览器无法保存案例进度，刷新后可能丢失。");
     }
   }
   return result;
 }
 
+function caseOriginalSchedule(analysis: DemoStore["analysis"] | DemoStore["analysis2"]): LearningSchedule {
+  return { id: null, version: 0, weekly_hours: analysis.report.weekly_hours,
+    algorithm: "original-analysis", stages: analysis.learning_path, created_at: null };
+}
+
+function caseSchedule(store: DemoStore, analysis: DemoStore["analysis"] | DemoStore["analysis2"]): LearningSchedule {
+  return store.learningSchedules[analysis.id]?.[0] ?? caseOriginalSchedule(analysis);
+}
+
 function routeDemo(s: DemoStore, path: string, method: string, body: string): unknown {
   const encodedUser = encodeURIComponent(s.userId);
+  const tracking = demoTracking(s, path, method, body);
+  if (tracking !== undefined) return tracking;
 
   // auth
   if (path === "/auth/me") {
@@ -661,7 +663,7 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
 
   // profile & evidence
   if (path === `/profiles/${encodedUser}` && method === "GET") return s.profile;
-  if (path === `/profiles/${encodedUser}/rebuild` && method === "POST") return s.profile;
+
   if (path === `/profiles/${encodedUser}/overview`) return s.overview;
   if (path.startsWith(`/profiles/${encodedUser}/view-preferences`)) {
     if (method === "PUT") {
@@ -732,12 +734,12 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
   if (path.startsWith(`/profiles/${encodedUser}/dimensions`)) return { dimensions: [] };
   if (path === "/evidence/text" && method === "POST") {
     const content = (JSON.parse(body || "{}").content as string | undefined)?.trim();
-    if (!content) return undefined;
+    if (content !== caseEvidenceExample) return undefined;
     const existing = s.evidence.find((row) => row.content === content);
     if (!existing) {
       const item = {
         ...s.evidence[0], id: crypto.randomUUID(), content, source_type: "self_statement",
-        source_name: "本次补充的自述", created_at: new Date().toISOString(),
+        source_name: "示例成果 · PostgreSQL 执行计划", created_at: new Date().toISOString(),
         source_metadata: { claim_strength: "self_report" },
       };
       s.evidence.unshift(item);
@@ -759,28 +761,17 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
   if (path === "/runs" && method === "POST") {
     const payload = JSON.parse(body || "{}") as {
       operation: string;
-      input?: { title?: string; jd_text?: string; weekly_hours?: number; job_analysis_id?: string; assessment_result_ids?: string[] };
+      input?: { title?: string; jd_text?: string; weekly_hours?: number; job_analysis_id?: string; schedule_version_id?: string | null; assessment_result_ids?: string[] };
     };
     const id = `run-case-${Date.now()}`;
     if (payload.operation === "job_analysis") {
       const input = payload.input;
       const fixedJob = [s.analysis, s.analysis2].find((row) =>
         row.jd_text === input?.jd_text && row.title === input?.title);
-      const hours = input?.weekly_hours;
-      if (!fixedJob || !hours || !Number.isInteger(hours) || hours < 1 || hours > 80) return undefined;
-      let nextWeek = 1;
-      const learning_path = fixedJob.learning_path.map((step) => {
-        const weeks = Math.ceil(step.estimated_hours / hours);
-        const scheduled = { ...step, start_week: nextWeek, weeks };
-        nextWeek += weeks;
-        return scheduled;
-      });
-      const revised = { ...fixedJob, learning_path, report: { ...fixedJob.report, weekly_hours: hours } };
-      if (fixedJob.id === s.analysis.id) s.analysis = revised;
-      else s.analysis2 = revised;
+      if (!fixedJob) return undefined;
       const run: BackgroundRun = { id, user_id: s.userId, operation: "job_analysis",
         status: "succeeded", confirmation: "none", attempts: 1, event_seq: 5, error_code: null,
-        result: { job_analysis_id: revised.id }, created_at: new Date().toISOString() };
+        result: { job_analysis_id: fixedJob.id }, created_at: new Date().toISOString() };
       s.runs.unshift(run);
       return run;
     }
@@ -789,6 +780,9 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
       const analysis = [s.analysis, s.analysis2].find((row) => row.id === payload.input?.job_analysis_id);
       if (!analysis) return undefined;
       const template = s.reports[s.reports.length - 1];
+      const versionId = payload.input?.schedule_version_id;
+      const schedule = versionId ? s.learningSchedules[analysis.id]?.find((row) => row.id === versionId) : caseOriginalSchedule(analysis);
+      if (!schedule) return undefined;
       const self_exploration = s.assessmentResults
         .filter((row) => payload.input?.assessment_result_ids?.includes(row.id))
         .map(({ instrument, version, result }) => ({
@@ -800,16 +794,15 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
         title: `从经历到决定：${analysis.title}职业报告`,
         content: {
           ...template.content,
-          executive_summary: `本次以「${analysis.title}」为目标，每周安排 ${analysis.report.weekly_hours} 小时。岗位判断沿用林澈案例中的证据，学习路线按本次投入重新排列。`,
+          executive_summary: `本次以「${analysis.title}」为目标，每周安排 ${schedule.weekly_hours} 小时。岗位判断沿用林澈案例中的证据，学习路线按本次投入重新排列。`,
           career_direction: { primary_role: analysis.title, match_score: analysis.skill_match_score, recommendation: analysis.report.recommendation },
-          job_matching: analysis.matches, skill_gaps: analysis.gaps, learning_path: analysis.learning_path,
+          job_matching: analysis.matches, skill_gaps: analysis.gaps, learning_path: schedule.stages,
+          learning_schedule_version_id: schedule.id, learning_schedule_version: schedule.version,
           action_plan: analysis.learning_path.map((step) => step.goal),
           self_exploration,
         },
       });
       result = { report_id: report.id };
-    } else if (payload.operation === "wiki_compile") {
-      result = { wiki_slug: "topic-rag-evidence" };
     } else {
       return undefined;
     }
@@ -837,9 +830,9 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
   // jobs & reports
   if (path.startsWith("/jobs/") && method === "GET") {
     const id = decodeURIComponent(path.split("/")[2]?.split("?")[0] ?? "");
-    return id === "demo-analysis-02" ? s.analysis2 : s.analysis;
+    return [s.analysis, s.analysis2].find((row) => row.id === id);
   }
-  if (path === "/jobs/analyze" && method === "POST") return s.analysis;
+
   if (path.startsWith("/jobs?") && method === "GET") return s.jobHistory;
   if (path.startsWith("/saved-jobs?") && method === "GET") {
     const query = new URLSearchParams(path.split("?")[1]);
@@ -860,10 +853,11 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
     const jobs = ids.flatMap<SavedJobComparison>((id) => {
       const row = s.savedJobs.find((item) => item.id === id);
       if (!row) return [];
-      if (row.jd_text !== s.analysis.jd_text) return [{ ...row, analysis: { freshness: "missing" } }];
-      const { report, learning_path, skill_match_score } = s.analysis;
+      const matched = [s.analysis, s.analysis2].find((value) => value.jd_text === row.jd_text);
+      if (!matched) return [{ ...row, analysis: { freshness: "missing" } }];
+      const { report, learning_path, skill_match_score } = matched;
       return [{ ...row, analysis: {
-        freshness: "current", analysis_id: s.analysis.id, skill_match_score,
+        freshness: "current", analysis_id: matched.id, skill_match_score,
         unresolved_required: false, required_unknown_count: report.required_unknown_count,
         required_gap_count: report.required_gap_count,
         qualification_summary: { required_not_met: 0, required_unknown: 0 },
@@ -906,18 +900,87 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
   if (path === "/recommendations/roles" && method === "POST") return s.roleSuggestions;
 
   // learning
-  if (path.startsWith("/learning/plans/") && method === "GET") return { plan_id: "demo-analysis-01", items: s.learningProgress };
-  if (path.startsWith("/learning/plans/") && path.endsWith("/progress") && method === "POST") {
-    const payload = JSON.parse(body || "{}") as { skill: string; stage: number; status?: string };
-    s.learningProgress = [...s.learningProgress.filter((item) => !(item.skill === payload.skill && item.stage === payload.stage)),
-      { skill: payload.skill, stage: payload.stage, status: payload.status ?? "completed", actual_hours: 2, evidence_ids: [], note: "案例预设进度" }];
-    return s.learningProgress[s.learningProgress.length - 1];
+  if (path.startsWith("/learning/plans/")) {
+    const [pathname, query] = path.split("?");
+    const [, , , rawId, resource, action] = pathname.split("/");
+    const planId = decodeURIComponent(rawId);
+    const analysis = [s.analysis, s.analysis2].find((row) => row.id === planId);
+    if (!analysis || new URLSearchParams(query).get("user_id") !== s.userId) return undefined;
+    const rows = s.learningProgress[planId] ?? [];
+    if (resource === "schedule") {
+      const history = s.learningSchedules[planId] ?? [];
+      const effective = caseSchedule(s, analysis);
+      if (action === "versions" && method === "GET") {
+        const offset = Number(new URLSearchParams(query).get("offset") ?? 0);
+        return { original_schedule: caseOriginalSchedule(analysis), items: history.slice(offset, offset + 15), has_more: history.length > offset + 15 };
+      }
+      if (method !== "POST" || !["preview", "commit"].includes(action)) return undefined;
+      const input = JSON.parse(body) as { weekly_hours: number; expected_revision?: number; fingerprint?: string; request_key?: string };
+      const hours = input.weekly_hours;
+      if (!Number.isInteger(hours) || hours < 1 || hours > 80 || !analysis.learning_path.length) {
+        return Response.json({ detail: "请填写 1 到 80 小时的每周投入。" }, { status: 422 });
+      }
+      const existing = history.find((row) => row.requestKey === input.request_key);
+      if (action === "commit" && existing?.fingerprint === input.fingerprint && existing?.weekly_hours === hours) return existing;
+      let nextWeek = 1;
+      const stages = analysis.learning_path.map((step) => {
+        const override = rows.find((row) => row.skill === step.skill && row.stage === step.stage)?.estimated_hours_override;
+        const estimated_hours = override ?? step.estimated_hours;
+        const weeks = Math.max(1, Math.ceil((estimated_hours ?? 0) / hours));
+        const scheduled = { ...step, estimated_hours, start_week: nextWeek, weeks };
+        nextWeek += weeks;
+        return scheduled;
+      });
+      const fingerprint = JSON.stringify([planId, hours, effective.version, rows.map((row) => [row.skill, row.stage, row.revision])]);
+      const preview: ScheduleDraft = { base_revision: effective.version, fingerprint, weekly_hours: hours, stages, algorithm: "sequential-weeks-v1" };
+      if (action === "preview") return preview;
+      if (existing || !input.request_key || input.expected_revision !== effective.version || input.fingerprint !== fingerprint) {
+        return Response.json({ detail: "排期或任务工时已变化。请重新预览后保存。" }, { status: 409 });
+      }
+      const next = { id: crypto.randomUUID(), version: effective.version + 1, requestKey: input.request_key,
+        fingerprint, weekly_hours: hours, algorithm: preview.algorithm, stages, created_at: new Date().toISOString() };
+      s.learningSchedules[planId] = [next, ...history];
+      return next;
+    }
+    if (!resource && method === "GET") return {
+      plan_id: planId, items: rows, original_schedule: caseOriginalSchedule(analysis),
+      effective_schedule: caseSchedule(s, analysis),
+    };
+    if (resource === "progress" && method === "POST") {
+      const { skill, stage, expected_revision, ...changes } = JSON.parse(body) as ProgressChanges &
+        { skill: string; stage: number; expected_revision: number };
+      const step = analysis.learning_path.find((row) => row.skill === skill && row.stage === stage);
+      if (!step || changes.evidence_ids?.some((id) => !s.evidence.some((row) => row.id === id))) {
+        return Response.json({ detail: "请核对学习任务和引用的证据。" }, { status: 422 });
+      }
+      const prior = rows.find((item) => item.skill === skill && item.stage === stage);
+      if (expected_revision !== (prior?.revision ?? 0)) {
+        return Response.json({ detail: "任务记录已变化，请核对最新版本后再保存。" }, { status: 409 });
+      }
+      const next: LearningProgressEntry = {
+        skill, stage, status: "待开始", actual_hours: 0, evidence_ids: [], note: "",
+        estimated_hours_override: null, effective_hours: step.estimated_hours ?? null,
+        ...prior, ...changes, revision: expected_revision + 1,
+      };
+      next.effective_hours = next.estimated_hours_override ?? step.estimated_hours ?? null;
+      s.learningProgress[planId] = [...rows.filter((item) => item !== prior), next];
+      return next;
+    }
   }
 
   // chat & wiki
-  if (path === "/chat" && method === "POST") return s.chat;
-  if (path.startsWith("/wiki/") && method === "GET") return s.wikiPage;
-  if (path === "/wiki/compile" && method === "POST") return { page: s.wikiPage };
+  if (path === "/chat" && method === "POST") {
+    const input = JSON.parse(body) as { user_id?: string; message?: string; mode?: string };
+    if (input.user_id !== s.userId || input.mode !== "rag") return undefined;
+    const question = caseQuestions.find((item) => item.id === input.message);
+    if (!question) return undefined;
+    const answer = question.id === "agent-evidence" ? s.chat.answer
+      : "MCP 缺少可回查的实际成果，需要先核实。Kubernetes 是林澈本人确认的缺口，可以直接纳入后续学习。";
+    return { ...s.chat, answer, evidence: question.id === "agent-evidence" ? s.chat.evidence : [],
+      messages: [{ role: "user", content: question.question, created_at: TODAY },
+        { role: "assistant", content: answer, intent: "evidence_explanation", created_at: TODAY }] };
+  }
+  if (path.split("?")[0] === "/wiki/topic-rag-evidence" && method === "GET") return s.wikiPage;
 
   // assessments
   if (path === "/assessments/instruments") return { instruments: s.assessmentInstruments, note: "可选量表，结果不写入事实画像。" };
@@ -1022,8 +1085,6 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
 
   // connectors
   if (path === "/connectors/registry") return { sources: s.sources };
-  if (path === "/connectors/public-link/import" && method === "POST") return { created_count: 1, skipped_count: 0, duplicate_count: 0 };
-  if (path === "/connectors/github/preview" && method === "POST") return s.githubPreview;
   if (path === "/connectors/github/import" && method === "POST") return { created_count: 2, skipped_count: 0, duplicate_count: 0, connector: "github", source_items_created: 2, evidence_chunks_created: 2, skipped_sources: 0, duplicate_sources: 0, diagnostics: [] };
   if (path.startsWith("/connectors/") && method === "POST") return { created_count: 2, skipped_count: 0, duplicate_count: 0 };
 

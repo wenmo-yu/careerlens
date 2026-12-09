@@ -1,7 +1,16 @@
 """HY4-C: saved JDs and learning progress cannot manufacture capability facts."""
 
+import asyncio
+from uuid import uuid4
+
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from app.core.database import Base, build_engine
+from app.models.job_analysis import JobAnalysis
 from app.models.learning import LearningProgress, SavedJob
 from app.security import Principal
+from app.services.learning_progress import ProgressConflict
+from app.services.learning_schedule import commit_schedule, preview_schedule, schedule_stages
 from app.services.privacy import delete_user_account, export_user_data
 
 
@@ -245,3 +254,157 @@ async def test_progress_estimated_hours_override(client):
         "expected_revision": 2,
     })
     assert invalid.status_code == 422
+
+def test_schedule_golden_weeks_use_order_and_saved_estimates():
+    steps = [
+        {"stage": index, "skill": label, "estimated_hours": hours}
+        for index, (label, hours) in enumerate([("A", 8), ("B", 12), ("C", 8)], 1)
+    ]
+    for hours, overrides, expected in [
+        (4, {}, [2, 3, 2]), (4, {(1, "A"): 24}, [6, 3, 2]), (12, {(1, "A"): 24}, [2, 1, 1]),
+    ]:
+        result = schedule_stages(steps, hours, overrides)
+        assert [row["weeks"] for row in result] == expected
+        assert [row["start_week"] for row in result] == [1, 1 + expected[0], 1 + sum(expected[:2])]
+    assert [row["estimated_hours"] for row in steps] == [8, 12, 8]
+
+
+async def test_schedule_versions_keep_analysis_reports_and_progress_separate(client):
+    user_id = "schedule-owner"
+    query = {"user_id": user_id}
+    evidence = await client.post("/api/v1/evidence/text", json={
+        **query, "content": "我为课程项目写过 Python 检索服务。",
+    })
+    assert evidence.is_success
+    evidence_id = evidence.json()["items"][0]["id"]
+    assert (await client.post(f"/api/v1/profiles/{user_id}/rebuild")).is_success
+    analyzed = await client.post("/api/v1/jobs/analyze", json={
+        **query, "title": "搜索开发", "jd_text": "必需掌握 Python 和 Docker。",
+        "weekly_hours": 4, "self_assessment": {"confirmed_gaps": ["Docker"]},
+    })
+    assert analyzed.is_success, analyzed.text
+    analysis = analyzed.json()
+    plan_id = analysis["id"]
+    plan_path = f"/api/v1/learning/plans/{plan_id}"
+    schedule = plan_path + "/schedule"
+    report_input = {**query, "job_analysis_id": plan_id}
+    old_report = await client.post("/api/v1/reports", json=report_input)
+    assert old_report.is_success, old_report.text
+    first = old_report.json()
+
+    async def preview():
+        response = await client.post(schedule + "/preview", params=query, json={"weekly_hours": 12})
+        assert response.is_success, response.text
+        return response.json()
+
+    initial = await preview()
+    step = initial["stages"][0]
+    progress = await client.post(plan_path + "/progress", params=query, json={
+        "skill": step["skill"], "stage": step["stage"], "status": "已核对",
+        "estimated_hours_override": 24, "actual_hours": 7, "evidence_ids": [evidence_id],
+        "expected_revision": 0,
+    })
+    assert progress.is_success, progress.text
+    unchanged = (await client.get(plan_path, params=query)).json()
+    assert unchanged["original_schedule"] == unchanged["effective_schedule"]
+    assert unchanged["effective_schedule"]["version"] == 0
+
+    async def commit(draft, key):
+        return await client.post(schedule + "/commit", params=query, json={
+            "weekly_hours": draft["weekly_hours"], "fingerprint": draft["fingerprint"],
+            "expected_revision": draft["base_revision"], "request_key": key,
+        })
+
+    assert (await commit(initial, str(uuid4()))).status_code == 409
+    updated = await preview()
+    assert updated["stages"][0]["estimated_hours"] == 24
+    assert updated["stages"][0]["weeks"] == 2
+    key = str(uuid4())
+    saved = await commit(updated, key)
+    assert saved.is_success, saved.text
+    version = saved.json()
+    assert version["version"] == 1
+    assert (await commit(updated, key)).json() == version
+    assert (await commit(updated, str(uuid4()))).status_code == 409
+    reopened = (await client.get(plan_path, params=query)).json()
+    assert reopened["effective_schedule"] == version
+    assert reopened["items"] == [progress.json()]
+    assert reopened["stages"] == analysis["learning_path"]
+    assert (await client.get(f"/api/v1/jobs/{plan_id}")).json() == analysis
+
+    stored = (await client.get(f"/api/v1/reports/{first['id']}")).json()
+    assert stored["content"] == first["content"]
+    legacy_report = await client.post("/api/v1/reports", json=report_input)
+    assert legacy_report.is_success
+    assert legacy_report.json()["content"]["learning_path"] == analysis["learning_path"]
+    new_report = await client.post("/api/v1/reports", json={
+        **report_input, "schedule_version_id": version["id"],
+    })
+    assert new_report.is_success, new_report.text
+    assert new_report.json()["content"]["learning_schedule_version_id"] == version["id"]
+    assert new_report.json()["content"]["learning_path"] == version["stages"]
+    assert (await client.get(schedule + "/versions", params=query)).json()["items"] == [version]
+    unauthorized = await client.get(schedule + "/versions", params={"user_id": "other"})
+    assert unauthorized.status_code == 404
+
+    deleted = await client.delete(f"/api/v1/evidence/{evidence_id}", params=query)
+    assert deleted.is_success, deleted.text
+    assert (await client.get(schedule + "/versions", params=query)).status_code == 404
+
+async def test_concurrent_schedule_commits_on_independent_sqlite_connections(tmp_path):
+    database = tmp_path / "schedules.db"
+    engine = create_async_engine(f"sqlite+aiosqlite:///{database.as_posix()}")
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        async with engine.begin() as connection:
+            await connection.run_sync(Base.metadata.create_all)
+        async with factory() as session:
+            plan = JobAnalysis(
+                id=str(uuid4()), user_id="schedule-race", title="Test", jd_text="Test",
+                score=0, report={"weekly_hours": 4}, learning_path=[
+                    {"stage": 1, "skill": "A", "estimated_hours": 8, "start_week": 1, "weeks": 2},
+                ],
+            )
+            session.add(plan)
+            await session.commit()
+            draft = await preview_schedule(session, plan, 8)
+
+        async def write(key):
+            async with factory() as session:
+                try:
+                    result = await commit_schedule(
+                        session, plan.user_id, plan.id, weekly_hours=8, expected_revision=0,
+                        fingerprint=draft["fingerprint"], request_key=key,
+                    )
+                    await session.commit()
+                    return result
+                except ProgressConflict:
+                    return None
+
+        keys = [str(uuid4()), str(uuid4())]
+        results = await asyncio.gather(*(write(key) for key in keys))
+        assert sum(row is not None for row in results) == 1
+        winner = next(index for index, row in enumerate(results) if row is not None)
+        assert results[winner]["version"] == 1
+        assert await write(keys[winner]) == results[winner]
+    finally:
+        await engine.dispose()
+
+async def test_file_sqlite_keeps_committed_read_snapshot_during_worker_write(tmp_path):
+    url = f"sqlite+aiosqlite:///{(tmp_path / 'shared.db').as_posix()}"
+    writer = build_engine(url)
+    reader = build_engine(url)
+    try:
+        async with writer.begin() as conn:
+            assert (await conn.exec_driver_sql("PRAGMA journal_mode")).scalar_one() == "wal"
+            await conn.exec_driver_sql("CREATE TABLE results (version INTEGER)")
+            await conn.exec_driver_sql("INSERT INTO results VALUES (1)")
+        async with writer.begin() as conn:
+            await conn.exec_driver_sql("UPDATE results SET version = 2")
+            async with reader.connect() as read:
+                assert (await read.exec_driver_sql("SELECT version FROM results")).scalar_one() == 1
+        async with reader.connect() as read:
+            assert (await read.exec_driver_sql("SELECT version FROM results")).scalar_one() == 2
+    finally:
+        await reader.dispose()
+        await writer.dispose()

@@ -4,8 +4,8 @@
 
 阅读约 20 分钟，动手约 8 分钟。学完你能画出一张四层结构图，说清两个存储的分工，把每层对上一个真实代码文件，并判断"索引坏了"和"业务数据坏了"哪个更严重。 [下一课：一条请求走完全链](02-一条请求走完全链.md)
 
-**对应版本**：结构按当前仓库 `docs/architecture.md` 与 `frontend/app/architecture/page.tsx` 核对。
-**对应源码**：`docs/architecture.md`、`frontend/app/architecture/page.tsx`、`backend/app/api/router.py`、`backend/app/graph/career.py`、`backend/app/models/evidence.py`、`backend/app/retrieval/`。
+**对应版本**：结构按当前仓库 `docs/architecture.md` 与工作台骨架核对。
+**对应源码**：`docs/architecture.md`、`frontend/app/(product)/workspace/page.tsx`、`backend/app/api/router.py`、`backend/app/graph/career.py`、`backend/app/models/evidence.py`、`backend/app/retrieval/`。
 **前置**：无。这是全书第一课。建议先读[概念篇 C00 导读](C00-概念篇导读.md)建立术语；没读过也能学，遇到不懂的词回概念篇查。
 **本篇产出**：`state/overview.json`——你自己填的一份"四层 + 两存储"对照表。
 
@@ -28,7 +28,7 @@ CareerLens 是一个**个人职业画像与求职决策应用**，不是自主�
 
 | 层 | 它负责什么 | 代码入口 | 一句话记忆 |
 | --- | --- | --- | --- |
-| Web 交互 | 导入、画像、岗位、报告、对话、评测的页面 | `frontend/app/workspace/page.tsx` | 用户看到和点到的地方 |
+| Web 交互 | 导入、画像、岗位、报告、对话、评测的页面 | `frontend/components/career-workspace.tsx` | 用户看到和点到的地方 |
 | API 服务 | 请求校验、鉴权、HTTP 路由 | `backend/app/api/` | 门禁与入口，不装业务规则 |
 | Domain 决策 | Evidence、画像修正、岗位分析、报告、隐私 | `backend/app/services/` | 真正干活的规则在这里 |
 | Agent 对话 | 按意图分流到证据问答、岗位缺口、画像提示 | `backend/app/graph/career.py` | 有限分支，不是自由发挥 |
@@ -92,7 +92,7 @@ flowchart TB
 
 上面的表格给了每层一个目录，但"目录"和"代码"之间还隔一层。这一块把每层落实到一个你能打开的文件，这样后面读到某段代码时，你知道它在整张图的哪个位置。
 
-**交互层** → `frontend/app/workspace/page.tsx`。这是工作台主页面，导入材料、看画像、问问题都从这里发起。它不装业务规则，只负责把用户动作变成 API 请求、把结果显示出来。
+**交互层** → `frontend/components/career-workspace.tsx`。这是工作台主页面，导入材料、看画像、问问题都从这里发起。它不装业务规则，只负责把用户动作变成 API 请求、把结果显示出来。
 
 **API 层** → `backend/app/api/router.py`。打开它你会看到一长串 `include_router`：
 

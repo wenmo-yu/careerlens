@@ -1,5 +1,8 @@
 "use client";
 
+import { siteHref } from "@/lib/workspace-routes";
+import { WorkspaceTabs } from "@/components/site-sidebar";
+
 import { AgentMessageBody } from "@/components/agent-message-body";
 import { SiteFooter } from "@/components/site-chrome";
 import {
@@ -120,6 +123,7 @@ async function submissionSlot(userId: string, sessionId: string, text: string) {
 }
 
 export default function AgentPage() {
+  const caseActive = useDemoMode();
   const [identity, setIdentity] = useState("");
   const [demo, setDemo] = useState(false);
   const demoUser = useLocalWorkspaceUser();
@@ -156,11 +160,12 @@ export default function AgentPage() {
 
   const userId = identity || (demo ? demoUser.trim() : "");
   return <main className="site-page workspace-page">
+    <WorkspaceTabs pane="agent" canOperate={false} caseMode={caseActive} />
     <section className="workspace agent-workspace" aria-label="Agent 工作台">
       <div className="section-heading light">
         <div><h2>职业 Agent</h2></div>
       </div>
-      {error && <p role="alert">{error} <a href="/workspace">打开工作台</a></p>}
+      {error && <p role="alert">{error} <a href={siteHref("/workspace")}>打开工作台</a></p>}
       {!userId && !error && !demo && <p role="status">正在确认工作区身份…</p>}
       {userId && <Workbench key={revision + ":" + userId} userId={userId} />}
     </section>
@@ -599,28 +604,28 @@ function Workbench({ userId }: { userId: string }) {
   return <>
     {error && <p className="agent-feedback" role="alert">{error}</p>}
     {notice && <p className="agent-feedback" role="status">{notice}</p>}
-    <AgentTabs
+    {!caseActive && <AgentTabs
       active={agentTab}
       sessions={sessions.length}
       unread={unreadCount}
       tasks={activeTaskCount}
       files={pendingFileEffects?.length ?? 0}
       onSelect={setAgentTab}
-    />
+    />}
     <div className="agent-workbench" data-tab={agentTab}>
       <div className="agent-pane" data-pane="chat" hidden={agentTab !== "chat"}>
         <aside className="input-panel agent-rail" aria-label="会话列表">
           <h3>会话</h3>
           <div className="agent-shortcuts">
-            <a href="/workspace#profile">导入资料与查看画像</a>
-            <a href="/workspace#matching">手动分析岗位</a>
-            <a href="/workspace?demo=1#profile">体验完整示例</a>
+            <a href={siteHref("/workspace#profile")}>导入资料与查看画像</a>
+            <a href={siteHref("/workspace#matching")}>手动分析岗位</a>
+            <a href={siteHref("/workspace?demo=1#profile")}>体验完整示例</a>
           </div>
-          <form className="agent-form" onSubmit={create}>
+          {!caseActive && <form className="agent-form" onSubmit={create}>
             <label>会话标题<input value={title} onChange={(event) => setTitle(event.target.value)}
               maxLength={200} placeholder="例如，准备数据分析岗位" /></label>
             <button type="submit" disabled={busy}>新建会话</button>
-          </form>
+          </form>}
           <ul className="agent-list">
             {sessions.map((session) => <li key={session.id}>
               <button type="button" className="secondary" aria-pressed={selected === session.id}
@@ -660,7 +665,8 @@ function Workbench({ userId }: { userId: string }) {
               <strong>正在生成</strong><AgentMessageBody text={current.draft} />
             </article>}
           </div>}
-          {selected && <form className="agent-form" onSubmit={send}>
+          {caseActive && <p>可以回看示例会话并核对引用。提交新对话和导入附件需要自己的工作区。</p>}
+          {selected && !caseActive && <form className="agent-form" onSubmit={send}>
             {!input && <div className="agent-shortcuts" aria-label="常用任务">
               <button type="button" className="secondary" onClick={() =>
                 setInput("从我的经历中找出适合写进简历的项目证据，并列出需要补充的细节。")
@@ -686,8 +692,7 @@ function Workbench({ userId }: { userId: string }) {
               <button type="button" className="secondary" disabled={!attachment || busy}
                 onClick={() => void importAttachment()}>导入到资料库</button>
             </details>
-            {!runtime.ready && <small>{caseActive ? "案例会话可回看。回到自己的工作区后可以提交新对话。"
-              : "后台调度器暂不可用。检查客户端连接或服务器状态后再提交。"}</small>}
+            {!runtime.ready && <small>后台调度器暂不可用。检查客户端连接或服务器状态后再提交。</small>}
           </form>}
         </section>
       </div>
@@ -760,7 +765,7 @@ function Workbench({ userId }: { userId: string }) {
             {current?.run?.error_code && !waitingForExperts && <p role="status">{errors[current.run.error_code] ?? "任务未完成，可查看执行步骤。"}</p>}
             {!!current?.run?.result?.saved_outputs?.length && <ul className="agent-list">
               {current.run.result.saved_outputs.map((output) => <li key={output.id}>
-                <a href={`/workspace?${output.kind}=${encodeURIComponent(output.id)}#${outputLinks[output.kind].section}`}>
+                <a href={siteHref(`/workspace?${output.kind}=${encodeURIComponent(output.id)}#${outputLinks[output.kind].section}`)}>
                   {outputLinks[output.kind].label}{output.title && ` · ${output.title}`}
                 </a>
               </li>)}

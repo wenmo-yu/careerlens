@@ -115,7 +115,7 @@ export function SkillMatrix({ profile }: { profile: Profile | null }) {
   return (
     <div className="insight-block">
       <h4>技能矩阵 · 等级 × 可信度 × 证据</h4>
-      <div className="matrix-grid">
+      <div className="matrix-grid" tabIndex={0} role="region" aria-label="技能矩阵明细">
         {rows.map((row) => (
           <article key={row.name}>
             <div><strong>{row.name}</strong><span className={`pill ${row.status}`}>{STATUS_LABEL[row.status] ?? row.status}</span></div>

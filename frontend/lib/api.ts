@@ -6,6 +6,11 @@ import {
 } from "./desktop";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
+
+export function workspaceServiceIdentity() {
+  return desktopServer() ?? API_URL;
+}
+
 export const SESSION_CHANGE = "careerlens-session-change";
 const SESSION_STORAGE_KEY = "careerlens_access_token";
 let requestScope = new AbortController();
@@ -110,7 +115,9 @@ export type JobAnalysis = {
     self_assessment?: JobSelfAssessment;
     unresolved_required?: boolean;
     unplanned_gaps?: string[];
-    group_results?: Array<Pick<Match, "priority" | "status"> & { id: string; scorable: boolean }>;
+    group_results?: Array<Pick<Match, "priority" | "status"> & {
+      id: string; scorable: boolean; representative?: Pick<Match, "name">;
+    }>;
     match_coverage?: {
       assessed_groups: number;
       total_skill_groups: number;
@@ -145,6 +152,8 @@ export type CareerReport = {
     job_matching: Match[];
     skill_gaps: Match[];
     learning_path: JobAnalysis["learning_path"];
+    learning_schedule_version_id?: string | null;
+    learning_schedule_version?: number;
     action_plan: string[];
     user_note?: string;
     self_exploration?: Array<{ instrument: string; version: string; scores: Record<string, unknown> }>;
@@ -355,7 +364,7 @@ export type RunRequest =
   | { operation: "job_analysis"; input: {
     title: string; jd_text: string; weekly_hours: number; self_assessment?: JobSelfAssessment;
   } }
-  | { operation: "report"; input: { job_analysis_id: string; assessment_result_ids?: string[] } }
+  | { operation: "report"; input: { job_analysis_id: string; assessment_result_ids?: string[]; schedule_version_id?: string | null } }
   | { operation: "wiki_compile"; input: {
       slug: string; title: string; evidence_ids: string[]; base_version?: number;
     }; requires_confirmation?: boolean };
@@ -498,6 +507,7 @@ async function scopedFetch(path: string, init: RequestInit = {}) {
     if (mocked === undefined) {
       throw new ApiError(409, "此操作在林澈案例中暂不可用。请返回自己的工作区后再试。", true);
     }
+    if (mocked instanceof Response) return mocked;
     return typeof mocked === "string"
       ? new Response(mocked, {
         headers: { "Content-Type": path.endsWith("/download?format=doc")
@@ -866,10 +876,42 @@ export type LearningProgressEntry = {
 export type ProgressChanges = Partial<Pick<LearningProgressEntry,
   "status" | "evidence_ids" | "estimated_hours_override" | "actual_hours" | "note">>;
 
+export type LearningSchedule = {
+  id: string | null; version: number; weekly_hours: number | null; algorithm: string;
+  stages: LearningPlanStep[]; created_at: string | null;
+};
+export type ScheduleDraft = {
+  base_revision: number; fingerprint: string; weekly_hours: number;
+  algorithm: string; stages: LearningPlanStep[];
+};
+export type LearningPlan = {
+  plan_id: string; items: LearningProgressEntry[];
+  original_schedule: LearningSchedule; effective_schedule: LearningSchedule;
+};
+
+function schedulePath(planId: string, userId: string, suffix = "", extra = {}) {
+  return `/learning/plans/${encodeURIComponent(planId)}${suffix}?${new URLSearchParams({ user_id: userId, ...extra })}`;
+}
+
 export function getLearningPlan(planId: string, userId: string) {
-  const query = new URLSearchParams({ user_id: userId });
-  return request<{ plan_id: string; items: LearningProgressEntry[] }>(
-    `/learning/plans/${encodeURIComponent(planId)}?${query}`,
+  return request<LearningPlan>(schedulePath(planId, userId));
+}
+export function previewLearningSchedule(planId: string, userId: string, weeklyHours: number) {
+  return request<ScheduleDraft>(schedulePath(planId, userId, "/schedule/preview"), {
+    method: "POST", body: JSON.stringify({ weekly_hours: weeklyHours }),
+  });
+}
+export function saveLearningSchedule(planId: string, userId: string, preview: ScheduleDraft, requestKey: string) {
+  return request<LearningSchedule>(schedulePath(planId, userId, "/schedule/commit"), {
+    method: "POST", body: JSON.stringify({
+      weekly_hours: preview.weekly_hours, expected_revision: preview.base_revision,
+      fingerprint: preview.fingerprint, request_key: requestKey,
+    }),
+  });
+}
+export function listLearningSchedules(planId: string, userId: string, offset: number) {
+  return request<{ original_schedule: LearningSchedule; items: LearningSchedule[]; has_more: boolean }>(
+    schedulePath(planId, userId, "/schedule/versions", { offset: String(offset) }),
   );
 }
 export function updateLearningProgress(planId: string, userId: string, payload:
@@ -1618,6 +1660,9 @@ export type GoalFields = {
 
 export type ApplicationStage =
   | "待评估" | "准备投递" | "已投递" | "笔试/面试" | "Offer" | "已结束";
+
+export const APPLICATION_STAGES: readonly ApplicationStage[] =
+  ["待评估", "准备投递", "已投递", "笔试/面试", "Offer", "已结束"];
 
 export type JobApplication = {
   id: string; company: string; role_title: string; stage: ApplicationStage;

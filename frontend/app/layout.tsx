@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { SiteSidebar } from "@/components/site-sidebar";
 import "./globals.css";
 
 // Fonts are resolved by the local CSS stacks in styles/tokens.css and
@@ -14,8 +13,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="zh-CN">
       <body>
-        <SiteSidebar />
-        <div className="site-main">{children}</div>
+        {children}
       </body>
     </html>
   );
