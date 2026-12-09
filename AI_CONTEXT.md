@@ -1,6 +1,6 @@
 # CareerLens AI 上下文导航（AI 专用）
 
-> 更新时间：2026-12-03。这个文件是给 AI 查阅用的代码与公开文档索引。
+> 更新时间：2026-12-08。这个文件是给 AI 查阅用的代码与公开文档索引。
 > 目标：让 AI 在回答「某个功能在哪、以前怎么做、现在怎么做、改它要读什么」时，不必重新遍历整个仓库。
 > 入口规则见 [`AGENTS.md`](AGENTS.md)；仓库外的本地管理文档见 [`../AI查阅导航.md`](../AI查阅导航.md)。
 
@@ -86,11 +86,11 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `contracts/` | V4 版本化机器可读契约：OpenAPI、API 基线、Runtime JSONL v1、daemon、agent runtime/multi/schedule/role/inbox/mcp-connector/wake/file broker | 改跨端/跨进程接口前先读；不要把 JSONL 日志当业务事实 |
 | `agent-runtime/` | 自研 Agent Core M0 原型：ScriptedModel、内存端口、JSONL 双向 RPC | 只用于验证状态机/协议；不要当生产运行时或安全边界 |
 | `desktop/` | Tauri 2 Host：daemon 自动启动、命名管道控制、托盘、关窗后台、NSIS 构建脚本 | 桌面壳与进程边界；不直连业务库、不替代 daemon |
-| `frontend/app/agent/page.tsx` | Agent 工作台：会话、对话、任务进度、审批预览、证据以及专家任务 | 通过持久 API 与 SSE 恢复；窄窗口重排 |
+| `frontend/components/agent-workspace.tsx` | Agent 工作台：会话、对话、任务进度、审批预览、证据以及专家任务 | 通过持久 API 与 SSE 恢复；窄窗口重排 |
 | `frontend/components/agent-message-body.tsx` | Agent 结果中的安全 Markdown 子集，支持标题、表格、代码块及链接 |
 | `frontend/lib/local-workspace.ts` | 本地访客在同一浏览器会话跨页面保留工作区选择 |
 | `frontend/e2e/agent-history.spec.ts` | 在隔离 SQLite 上测试 151 条消息的向前和增量分页，以及安全排版 |
-| `frontend/app/settings/page.tsx` | 桌面连接、本机模型、自启和托盘设置 | 服务器连接使用 HTTPS 和该服务的令牌 |
+| `frontend/components/desktop-settings.tsx` | 桌面连接、本机模型、自启和托盘设置 | 服务器连接使用 HTTPS 和该服务的令牌 |
 | `frontend/lib/desktop.ts` | Tauri 本机身份桥接、连接选择、自启和通知 | `desktop_session` 只授予内嵌前端 |
 | `backend/app/runtime/daemon/` | 用户级 daemon：单实例、进程监督、Job Object、管道控制面 | 只管进程；不持业务事实，不跑 Agent Loop |
 | `backend/app/runtime/agent/` | M3–M8 agent plane：会话、capability、CLI、预热池、调度器、模型网关、工具账本、任务树、计划 | 不生成业务事实；Run/事件/审批的唯一权威仍是数据库 |
@@ -168,7 +168,9 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `backend/app/models/wake.py` | `AgentWakeReport`：M8 唤醒对账诊断证据（窗口/错过/触发/跳过），不是业务事实 |
 | `backend/app/models/wiki.py` | `WikiPage` / `WikiRevision`：页面、版本、引用、链接关系 |
 | `backend/app/models/access_token.py` / `audit.py` / `evaluation.py` / `account_deletion.py` | 令牌、不含原文的审计、评测记录、账号删除回执 |
-| `backend/app/models/learning.py` | 画像推荐 `SavedJob` / `LearningProgress`：用户保存的 JD 与学习计划进度 |
+| `backend/app/models/learning.py` | 用户保存的 JD、学习进度与排期版本 |
+| `backend/app/services/learning_schedule.py` | 原任务顺序下的预览、版本保存和历史读取；复用用户级写入锁 |
+| `backend/migrations/versions/e8f9a0b1c2d3_learning_schedule_versions.py` | 新增排期版本表，历史分析读取原始排期 |
 | `backend/app/models/assessment.py` | 画像推荐 `AssessmentResult` / `UserConstraint`：自陈测评与约束，独立于事实画像 |
 | `backend/app/models/profile_extension.py` | 画像推荐 `DimensionDefinition` / `ProfileExtension`：用户可选画像维度 |
 | `backend/app/schemas/*.py` | Pydantic 请求/响应契约：auth、chat、evidence、job、profile、report、run、wiki、evaluation、privacy；画像推荐新增 catalog、profile_overview、assessment（快测/量表/约束/维度/画像模式/故事） |
@@ -315,20 +317,22 @@ HTTP/MCP 请求
 | --- | --- |
 | `frontend/package.json` | Next.js 16 / React 19 / TypeScript 依赖与脚本 |
 | `frontend/next.config.*` / `tsconfig.json` / `eslint.config.*` | 构建、类型与 lint 配置 |
-| `frontend/app/layout.tsx` | 根布局、全局样式与站点壳 |
-| `frontend/app/page.tsx` | 公开首页：左侧文案 + 右侧证据链卡片的两栏 Hero + 真实产品截图主视觉；暖白编辑风的入口 |
-| `frontend/app/globals.css` | 只做 `@import` 入口，按层引入 `app/styles/` 下五个文件；不要再往这里加规则 |
-| `frontend/app/styles/tokens.css` | **唯一**设计令牌层：暖纸 `--bg #f1ede1`、墨 `--ink #1b1912`、赤陶 `--brand #a3441d`、深青 `--pine #1d4f45`、字号阶、圆角（4–13px）、阴影、`--shell:1200px`。`--sans/--serif` 在 `base.css` 的 `body` 上重新声明，因为 next/font 把 `--font-*` 挂在 body，`:root` 里引用会解析成空值 |
+| `frontend/app/layout.tsx` | 根元数据和全局样式 |
+| `frontend/app/(marketing)/` | 官网、案例入口和六步引导、系统设计、本地启动及开发学习中心 |
+| `frontend/app/(product)/` | 职业工作区、旧 Agent 和设置入口；工作区共享服务会话，按目标挂载当前领域 |
+| `frontend/app/globals.css` / `styles/experience.css` | 分层样式入口、官网和工作区布局及作用域内的产品令牌 |
+| `frontend/app/styles/tokens.css` | 站点基础令牌：主题、字号、圆角、色板和动效 |
 | `frontend/app/styles/base.css` / `shell.css` / `landing.css` / `workspace.css` | 基础排版与控件、站点外壳、营销页、工作台；新增样式按归属放进对应层 |
-| `frontend/app/start/page.tsx` | 新手开始页 |
-| `frontend/app/demo/page.tsx` | 演示页 |
-| `frontend/app/architecture/page.tsx` | 公开架构展示页 |
-| `frontend/app/workspace/page.tsx` | 工作台分区、案例入口、报告预览及任务结果导航。业务状态由 `use-workspace.ts` 管理 |
+| `frontend/components/career-workspace.tsx` | 工作台分区、案例入口、报告预览及任务结果导航。业务状态由 `use-workspace.ts` 管理 |
+| `frontend/lib/workspace-routes.ts` | 工作区路由与导航注册、旧分区锚点、静态站前缀和六步案例 |
+| `frontend/components/workspace-home.tsx` / `career-tracking.tsx` | 职业首页、版本排期、目标与投递的并发合并表单 |
+| `frontend/components/career-copilot.tsx` | 职业助手问答、引用与高级 Wiki 操作 |
+| `frontend/lib/demo-guide.ts` | 案例引导回执、跳过及重置 |
 | `frontend/e2e/happy-path.spec.ts` | Playwright 端到端：导入证据 → 画像 → 岗位匹配（真实确认 + worker）→ 报告；另有首页跳转与 404。`PW_CHANNEL=msedge` 可复用本机浏览器 |
 | `frontend/lib/use-workspace.ts` | 工作台全部状态与副作用（约 520 行）：32 个 state、26 个 handler、挂载时恢复已保存画像；改交互先看这里 |
 | `frontend/app/error.tsx` / `loading.tsx` / `not-found.tsx` | 路由级错误、加载与 404 状态页；样式在 `styles/shell.css` 的 `state-*` 段 |
 | `frontend/components/site-sidebar.tsx` | 共享侧栏、工作台分区高亮与导航展开偏好 |
-| `frontend/components/site-chrome.tsx` | 共享顶部面包屑条与页脚 |
+| `frontend/components/site-chrome.tsx` | 共享页脚 |
 | `frontend/components/run-center.tsx` | 后台任务中心：进度、审批、取消、打开结果；消费 Run 事件；运行时补充轮 步名映射含 `profile_cartographer`/`role_scout`/`curriculum_planner` 与 `step.failed` |
 | `frontend/components/import-result-card.tsx` | 导入结果卡 导入结果卡：可读/待 OCR/重复数、告警、证据定位与删除 |
 | `frontend/components/profile-insights.tsx` | 画像概览 画像分布、技能矩阵、证据时间线、覆盖度，均带文字表格降级 |
@@ -349,7 +353,7 @@ HTTP/MCP 请求
 | `frontend/lib/run-events.ts` | Run 事件解析与状态归并 |
 | `frontend/lib/profile-views.ts` | 画像概览 纯函数：技能矩阵、能力卡、证据时间线、分数拆解、类别分布聚合 |
 | `frontend/lib/browser-capture.ts` | 浏览器采集页通信 |
-| `frontend/lib/demo-story.ts` | 工作台预填的虚构案例数据 |
+| `frontend/lib/demo-story.ts` / `demo-tracking.ts` | 案例角色、JD、要求组计分及目标和投递的隔离模拟 |
 | `frontend/lib/demo-case.ts` | 林澈练习数据及传输层拦截，案例状态保存在当前浏览器会话。退出由 `local-workspace.ts` 清理 |
 | `frontend/lib/*.test.mjs` | 浏览器采集与 Run 事件的小范围回归 |
 | `frontend/public/images/workspace-preview.jpg` | 首页真实产品截图主视觉（新版界面） |
@@ -394,6 +398,7 @@ HTTP/MCP 请求
 | `docs/integrations-and-security.md` | 导入、MCP、用户隔离、权限、公网边界 |
 | `docs/evaluation-and-operations.md` | 评测口径、本地验收、故障定位 |
 | `docs/api-and-configuration.md` | 完整接口、非 Docker 启动、迁移、真实模型与生产配置 |
+| `docs/assets/workbench-overview-ui.jpg` | 新版公开案例工作台截图，使用林澈的虚构资料 |
 | `docs/showcase.md` | 页面截图展示 |
 | `docs/assets/desktop-home.jpg` / `desktop-workspace.jpg` / `desktop-agent.jpg` / `desktop-settings.jpg` | 新版共享界面的合成案例截图 |
 | `docs/adr/README.md` | V4 决策索引：进程拓扑、API 基线、JSONL 协议、M0 原型边界 |
@@ -539,7 +544,7 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 | 新增/修改 API | `api/router.py` → 对应 `api/routes/*.py` → `schemas/*.py` → `services/*.py` | `tests/` 对应测试、`docs/api-and-configuration.md` |
 | 证据导入与去重 | `services/source_ingestion.py` → `services/evidence.py` → `models/evidence.py` → `ingestion/files.py` | `tests/test_source_dedup.py`、`tests/test_multiformat_parsing.py` |
 | 档案、画像新鲜度、简介、简历与 STAR | `backend/app/api/routes/career_documents.py` → `services/career_documents.py` / `profile_state.py` → `models/career_documents.py`；STAR 草稿复用 `api/routes/profile_extensions.py` | `frontend/components/career-documents.tsx`、`backend/tests/test_career_documents.py`、`docs/product-capabilities.md` |
-| 岗位收藏与分析历史 | `backend/app/api/routes/learning.py`、`api/routes/jobs.py`、`services/jobs.py` | `frontend/lib/use-workspace.ts`、`frontend/app/workspace/page.tsx`、`backend/tests/test_learning_progress.py` |
+| 岗位收藏与分析历史 | `backend/app/api/routes/learning.py`、`api/routes/jobs.py`、`services/jobs.py` | `frontend/lib/use-workspace.ts`、`frontend/components/career-workspace.tsx`、`backend/tests/test_learning_progress.py` |
 | Agent 外链 | `frontend/components/agent-message-body.tsx`、`frontend/lib/desktop.ts`、`desktop/src-tauri/src/main.rs` | `desktop/src-tauri/tauri.conf.json`、`desktop/scripts/test-install.ps1` |
 | 画像与长期记忆 | `services/profile.py` → `profile_updates.py` → `graph/career.py` → `models/profile*.py` | `tests/test_atomic_profile_update.py`、`test_profile_correction_heuristics.py` |
 | JD 匹配与排期 | `services/jobs.py` → `job_requirements.py` → `learning_path.py` → `models/job_analysis.py` | `docs/job-matching-and-planning.md`、`tests/test_job_intelligence.py` |
@@ -557,7 +562,7 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 | 角色-计划联动 / 唤醒对账 | `runtime/agent/schedule.py` + `wake.py` → `api/routes/agent_multi.py` + `agent_wake.py` | ADR 0023/0024、`contracts/agent-wake-v1.json`、`tests/test_agent_role_schedule.py`、`tests/test_agent_wake.py` |
 | 工作区文件 broker | `runtime/agent/file_broker.py` → `tools.py` → `contracts/agent-file-broker-v1.json` | ADR 0017、`tests/test_agent_file_broker.py` |
 | 后台健康语义 | `runtime/heartbeat.py` → `worker.py` / `scheduler.py` → `api/routes/agent.py` | ADR 0018、`tests/test_runtime_heartbeat.py` |
-| Agent 工作台 | `frontend/app/agent/page.tsx` → `frontend/lib/api.ts` → `/api/v1/agent/*` + `/runs/{id}/stream` | ADR 0019/0028 |
+| Agent 工作台 | `frontend/components/agent-workspace.tsx` → `frontend/lib/api.ts` → `/api/v1/agent/*` + `/runs/{id}/stream` | ADR 0019/0028 |
 | 桌面自启 / 唤醒 | `desktop/src-tauri/src/autostart.rs` → `/settings` → `lib/desktop.ts`；`runtime/windows_tasks.py` | ADR 0025、`tests/test_windows_tasks.py` |
 | 本地日志 / 备份 | `runtime/logs.py` → `worker.py`/`scheduler.py`；`runtime/backup.py` → CLI | ADR 0027、`tests/test_runtime_ops.py` |
 | 模型一致性验证 | `tools/openai_conformance_server.py` → `tests/test_agent_model_conformance.py` | ADR 0026 |

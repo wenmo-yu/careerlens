@@ -31,6 +31,7 @@ from app.schemas.run import (
     RunDecision,
     RunRead,
     StartJob,
+    StartReport,
     StartWiki,
     StepRead,
 )
@@ -84,7 +85,7 @@ async def start_run(
     return await _submit(
         session, user_id=payload.user_id, token_id=principal.token_id,
         request_key=idempotency_key or str(uuid4()), operation=payload.operation,
-        payload=payload.input.model_dump(exclude_none=isinstance(payload, StartJob)),
+        payload=payload.input.model_dump(exclude_none=isinstance(payload, (StartJob, StartReport))),
         confirmation=payload.requires_confirmation,
         target=target,
     )

@@ -15,7 +15,7 @@ from app.models.career_tracking import CareerGoal, JobApplication
 from app.models.conversation import ConversationMessage, ConversationThread
 from app.models.evidence import Evidence
 from app.models.job_analysis import JobAnalysis
-from app.models.learning import LearningProgress, SavedJob
+from app.models.learning import LearningProgress, LearningScheduleVersion, SavedJob
 from app.models.parsed_block import ParsedBlock
 from app.models.profile import ProfileBuildState, ProfileItem
 from app.models.profile_extension import DimensionDefinition, ProfileExtension
@@ -88,6 +88,12 @@ async def _redact_derived_data(session: AsyncSession, record: Evidence) -> set[s
         item.matches, item.gaps, item.learning_path = [], [], []
         item.score = 0.0  # Database placeholder, unavailable at every public reader.
         item.report = {"privacy_redacted": True}
+
+    if affected_analyses:
+        await session.execute(delete(LearningScheduleVersion).where(
+            LearningScheduleVersion.user_id == user_id,
+            LearningScheduleVersion.plan_id.in_(affected_analyses),
+        ))
 
     for item in await session.scalars(
         select(LearningProgress).where(LearningProgress.user_id == user_id)
@@ -212,6 +218,9 @@ async def export_user_data(
     learning_progress = list(
         await session.scalars(select(LearningProgress).where(LearningProgress.user_id == user_id))
     )
+    learning_schedules = list(await session.scalars(
+        select(LearningScheduleVersion).where(LearningScheduleVersion.user_id == user_id)
+    ))
     career_goals = list(
         await session.scalars(select(CareerGoal).where(CareerGoal.user_id == user_id))
     )
@@ -460,6 +469,14 @@ async def export_user_data(
                 ),
             )
             for item in saved_jobs
+        ],
+        "learning_schedules": [
+            {
+                "id": item.id, "plan_id": item.plan_id, "version": item.version,
+                "weekly_hours": item.weekly_hours, "algorithm": item.algorithm,
+                "stages": item.stages, "created_at": item.created_at.isoformat(),
+            }
+            for item in learning_schedules
         ],
         "learning_progress": [
             _serialize(
@@ -791,6 +808,7 @@ async def delete_user_account(
         "wiki_revisions": await _count_user_records(session, WikiRevision, user_id),
         "saved_jobs": await _count_user_records(session, SavedJob, user_id),
         "learning_progress": await _count_user_records(session, LearningProgress, user_id),
+        "learning_schedules": await _count_user_records(session, LearningScheduleVersion, user_id),
         "career_goals": await _count_user_records(session, CareerGoal, user_id),
         "job_applications": await _count_user_records(session, JobApplication, user_id),
         "assessment_results": await _count_user_records(session, AssessmentResult, user_id),
@@ -837,6 +855,7 @@ async def delete_user_account(
         WikiPage,
         SavedJob,
         LearningProgress,
+        LearningScheduleVersion,
         CareerGoal,
         JobApplication,
         AssessmentResult,

@@ -7,6 +7,7 @@ Evidence IDs; it never creates a new capability fact.
 import hashlib
 import json
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -15,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.models.job_analysis import JobAnalysis
-from app.models.learning import SavedJob
+from app.models.learning import LearningScheduleVersion, SavedJob
 from app.runtime.store import check_write_scope
 from app.security import authorize_user
 from app.services.jobs import job_analysis_is_current, job_comparison_fields, job_inputs
@@ -27,6 +28,14 @@ from app.services.learning_progress import (
     progress_item,
     read_progress,
     save_progress,
+)
+from app.services.learning_schedule import (
+    analysis_versions,
+    commit_schedule,
+    effective_schedule,
+    original_schedule,
+    preview_schedule,
+    version_data,
 )
 from app.services.profile_state import read_build_status
 
@@ -257,7 +266,12 @@ async def get_learning_plan(
         session, user_id=user_id, authorization=authorization, required_scope="read"
     )
     try:
-        return await read_progress(session, user_id, plan_id)
+        plan = await owned_plan(session, user_id, plan_id)
+        return {
+            **await read_progress(session, user_id, plan_id),
+            "original_schedule": original_schedule(plan),
+            "effective_schedule": await effective_schedule(session, plan),
+        }
     except LearningPlanNotFound as exc:
         raise HTTPException(404, str(exc)) from exc
 
@@ -289,3 +303,76 @@ async def upsert_progress(
         None,
     )
     return progress_item(existing, plan_estimate=estimate)
+
+class ScheduleInput(BaseModel):
+    weekly_hours: int = Field(ge=1, le=80)
+
+
+class ScheduleCommit(ScheduleInput):
+    expected_revision: int = Field(ge=0)
+    fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
+    request_key: UUID
+
+
+@router.post("/learning/plans/{plan_id}/schedule/preview")
+async def preview_learning_schedule(
+    plan_id: str, payload: ScheduleInput, user_id: str, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="read",
+    )
+    try:
+        return await preview_schedule(
+            session, await owned_plan(session, user_id, plan_id), payload.weekly_hours,
+        )
+    except LearningPlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.post("/learning/plans/{plan_id}/schedule/commit")
+async def save_learning_schedule(
+    plan_id: str, payload: ScheduleCommit, user_id: str, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="write",
+    )
+    try:
+        result = await commit_schedule(
+            session, user_id, plan_id, weekly_hours=payload.weekly_hours,
+            expected_revision=payload.expected_revision, fingerprint=payload.fingerprint,
+            request_key=str(payload.request_key),
+        )
+    except LearningPlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except ProgressConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    await session.commit()
+    return result
+
+
+@router.get("/learning/plans/{plan_id}/schedule/versions")
+async def list_learning_schedules(
+    plan_id: str, user_id: str, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=50)] = 15,
+) -> dict:
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="read",
+    )
+    try:
+        plan = await owned_plan(session, user_id, plan_id)
+    except LearningPlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    rows = (await session.scalars(analysis_versions(user_id, plan.id)
+        .order_by(LearningScheduleVersion.version.desc()).offset(offset).limit(limit + 1))).all()
+    return {
+        "original_schedule": original_schedule(plan),
+        "items": [version_data(row, plan) for row in rows[:limit]], "has_more": len(rows) > limit,
+    }

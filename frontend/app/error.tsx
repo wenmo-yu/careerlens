@@ -1,5 +1,7 @@
 "use client";
 
+import { siteHref } from "@/lib/workspace-routes";
+
 
 export default function ErrorBoundary({
   error,
@@ -18,8 +20,7 @@ export default function ErrorBoundary({
         </p>
         <div className="state-actions">
           <button type="button" onClick={reset}>重试</button>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Static desktop navigation has no RSC server. */}
-          <a className="site-button site-button-outline" href="/">回到首页</a>
+          <a className="site-button site-button-outline" href={siteHref("/")}>回到首页</a>
         </div>
         {error.digest && <code className="state-code">错误编号 {error.digest}</code>}
       </div>

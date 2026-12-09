@@ -8,7 +8,7 @@ Web 与桌面共享业务服务。入口接收请求，后台运行时负责耗�
 
 | 层 | 职责 | 代码入口 |
 | --- | --- | --- |
-| Web | 资料导入、画像、档案、岗位分析、产出与会话入口 | [`frontend/app/workspace/page.tsx`](../frontend/app/workspace/page.tsx) |
+| Web | 资料导入、画像、档案、岗位分析、产出与会话入口 | [`frontend/components/career-workspace.tsx`](../frontend/components/career-workspace.tsx) |
 | API | 请求校验、鉴权、响应与 HTTP 路由 | [`backend/app/api/`](../backend/app/api/) |
 | Domain Services | 证据、画像新鲜度、岗位、学习进度、档案、产出版本与隐私操作 | [`backend/app/services/`](../backend/app/services/) |
 | Copilot | 同步对话按意图分流，支持证据问答、岗位缺口与画像修正提示 | [`backend/app/graph/career.py`](../backend/app/graph/career.py) |

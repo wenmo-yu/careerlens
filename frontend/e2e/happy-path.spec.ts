@@ -38,8 +38,21 @@ async function completeRun(page: Page, label: string) {
 }
 
 async function openPane(page: Page, name: string) {
-  await page.getByRole("complementary", { name: "站点导航" })
-    .getByRole("link", { name, exact: true }).click();
+  const match = {
+    "导入与画像": ["个人档案"],
+    "岗位匹配": ["求职与岗位"],
+    "档案与产出": ["简历与面试"],
+    "职业报告": ["简历与面试", "职业报告"],
+    "自我探索": ["个人档案", "自我探索"],
+    "后台任务": ["设置与管理"],
+  } as Record<string, [string, string?]>;
+  const [area, tab] = match[name];
+  if (name === "后台任务" && await page.getByRole("button", { name: "查看后台任务", exact: true }).isVisible()) {
+    await page.getByRole("button", { name: "查看后台任务", exact: true }).click();
+    return;
+  }
+  await page.getByRole("navigation", { name: "职业工作区" }).getByRole("link", { name: area, exact: true }).click();
+  if (tab) await page.getByRole("navigation", { name: area, exact: true }).getByRole("link", { name: tab, exact: true }).click();
 }
 
 test.describe("workbench happy path", () => {
@@ -57,6 +70,7 @@ test.describe("workbench happy path", () => {
   test("evidence becomes a profile, a match score and a report", async ({ page }) => {
     await page.goto("/workspace");
     await expect(page.getByRole("heading", { name: "职业工作台" })).toBeVisible();
+    await openPane(page, "导入与画像");
 
     await expect(page.getByLabel("个人经历与自述")).toHaveValue("");
     await page.getByLabel("个人经历与自述").fill(STATEMENT);
@@ -90,7 +104,7 @@ test.describe("workbench happy path", () => {
     await page.getByRole("button", { name: "保存收藏修改", exact: true }).click();
     await expect(page.getByText("收藏用的岗位名称", { exact: true })).toBeVisible();
     await page.getByText("岗位分析历史", { exact: true }).click();
-    await expect(page.locator("#matching").getByRole("link", { name: "AI Agent 开发实习生" })).toBeVisible();
+    await expect(page.locator("#matching").getByRole("button", { name: "AI Agent 开发实习生", exact: true })).toBeVisible();
     await page.getByLabel("每周学习小时").fill("5");
     await expect(page.locator(".score-card")).toContainText("岗位输入已变化");
     await openPane(page, "职业报告");
@@ -107,10 +121,27 @@ test.describe("workbench happy path", () => {
     await expect(page.locator(".report-meta")).toContainText("VERSION");
     await expect(page.locator(".report-preview article")).toHaveCount(8);
     await expect(page.locator(".report-preview")).toContainText("个人职业画像");
+    const oldReport = page.url();
+    await openPane(page, "岗位匹配");
+    await page.getByRole("button", { name: "查看学习与成长" }).click();
+    const plan = page.getByRole("region", { name: "已保存的学习计划" });
+    const before = new URL(page.url()).searchParams.get("analysis");
+    expect(before).toBeTruthy();
+    await page.getByLabel("每周学习小时").fill("12");
+    await page.getByRole("button", { name: "预览新排期" }).click();
+    await page.getByRole("button", { name: "保存新排期" }).click();
+    await expect(plan).toContainText("每周 12 小时 · 排期 v1");
+    expect(new URL(page.url()).searchParams.get("analysis")).toBe(before);
+    await page.reload();
+    await expect(plan).toContainText("每周 12 小时 · 排期 v1");
+    await page.goto(oldReport);
+    await expect(page.locator(".report-preview article")).toHaveCount(8);
   });
 
   test("opens the result of a completed document upload", async ({ page }) => {
-    await page.goto("/workspace");
+    await page.goto("/workspace#profile");
+    await expect(page.locator("#profile")).toBeVisible();
+    await page.getByText("上传文件或补充其他来源", { exact: true }).click();
     await page.locator('input[accept=".html,.htm,.zip"]').setInputFiles({
       name: "hy4-upload.html",
       mimeType: "text/html",
@@ -143,7 +174,7 @@ test.describe("workbench happy path", () => {
     await dossier.getByRole("button", { name: "确认并保存档案" }).click();
     await expect(dossier).toContainText("档案已保存");
     await page.evaluate(() => sessionStorage.setItem("careerlens-local-workspace", `e2e-${crypto.randomUUID()}`));
-    await page.goto("/workspace");
+    await page.goto("/workspace#profile");
     await expect(result).toHaveCount(0);
     await expect(page.locator(".skill-list")).toHaveCount(0);
   });
@@ -188,6 +219,57 @@ test.describe("workbench happy path", () => {
     await expect(page.getByPlaceholder("询问你的职业画像…")).toHaveValue(/Agent/);
   });
 
+  test("real goal and application changes persist, and a stale edit keeps its draft", async ({ page }) => {
+    await page.goto("/workspace/growth");
+    await page.getByRole("button", { name: "新建目标", exact: true }).click();
+    await page.getByLabel("目标名称").fill("整理一份项目作品");
+    await page.getByRole("button", { name: "保存目标", exact: true }).click();
+    await expect(page.getByText("整理一份项目作品", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "编辑目标", exact: true }).click();
+    await page.getByLabel("目标名称").fill("并发中的本地草稿");
+    page.once("dialog", (dialog) => dialog.dismiss());
+    await page.getByRole("navigation", { name: "职业工作区" }).getByRole("link", { name: "个人档案" }).click();
+    await expect(page.getByLabel("目标名称")).toHaveValue("并发中的本地草稿");
+    const owner = await page.evaluate(() => sessionStorage.getItem("careerlens-local-workspace"));
+    const other = await page.context().newPage();
+    try {
+      await other.addInitScript((id) => sessionStorage.setItem("careerlens-local-workspace", id!), owner);
+      await other.goto("/workspace/growth");
+      await other.getByRole("button", { name: "编辑目标", exact: true }).click();
+      await other.getByLabel("目标名称").fill("另一窗口已保存");
+      await other.getByLabel("下一步或备注").fill("另一窗口的备注");
+      await other.getByRole("button", { name: "保存目标", exact: true }).click();
+      await expect(other.getByText("另一窗口已保存", { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "保存目标", exact: true }).click();
+      await expect(page.getByRole("region", { name: "长期职业目标" }).getByRole("alert")).toContainText("其他窗口已修改这条目标");
+      await expect(page.getByLabel("目标名称")).toHaveValue("并发中的本地草稿");
+      await page.getByRole("button", { name: "读取最新目标", exact: true }).click();
+      await expect(page.getByText("另一窗口已保存", { exact: true })).toBeVisible();
+      const merge = page.getByRole("region", { name: "合并编辑冲突" });
+      await expect(merge.getByRole("button", { name: "保存合并结果" })).toBeDisabled();
+      await merge.getByLabel("目标名称").selectOption("mine");
+      await merge.getByRole("button", { name: "保存合并结果" }).click();
+      await expect(page.getByText("并发中的本地草稿", { exact: true })).toBeVisible();
+      await expect(page.getByText("另一窗口的备注", { exact: true })).toBeVisible();
+    } finally { await other.close(); }
+    await page.goto("/workspace/jobs?tab=applications");
+    await page.getByRole("button", { name: "新建投递记录", exact: true }).click();
+    await page.getByLabel("公司", { exact: true }).fill("合成项目团队");
+    await page.getByLabel("投递岗位", { exact: true }).fill("研发实习");
+    await page.getByRole("button", { name: "保存投递", exact: true }).click();
+    const card = page.locator(".application-card").filter({ hasText: "合成项目团队" });
+    await card.getByRole("combobox", { name: "阶段", exact: true }).selectOption("已投递");
+    await expect(card.getByText("阶段记录（2）")).toBeVisible();
+    await card.getByRole("button", { name: "编辑投递", exact: true }).click();
+    await page.getByLabel("下次跟进日期").fill("2027-01-12");
+    await page.getByLabel("备注", { exact: true }).fill("准备携带作品演示");
+    await page.getByRole("button", { name: "保存投递", exact: true }).click();
+    await page.reload();
+    await expect(card).toContainText("2027-01-12");
+    await expect(card).toContainText("准备携带作品演示");
+    await expect(card.getByRole("combobox", { name: "阶段", exact: true })).toHaveValue("已投递");
+  });
+
   test("case exports stay in the case and exiting restores the original workspace", async ({ page }) => {
     const writes: string[] = [];
     page.on("request", (request) => {
@@ -202,7 +284,7 @@ test.describe("workbench happy path", () => {
     const original = await identity.innerText();
     await page.getByRole("button", { name: "体验虚拟案例" }).click();
     await page.getByRole("button", { name: "进入林澈案例" }).click();
-    await expect(identity).toHaveText(/^demo-[0-9a-f]{8}$/);
+    await expect(identity).toHaveText("林澈 · 虚构案例");
     await openPane(page, "档案与产出");
     const downloadWord = page.getByRole("button", { name: "下载 Word（.doc）", exact: true });
     await expect(downloadWord).toBeVisible();
@@ -216,10 +298,11 @@ test.describe("workbench happy path", () => {
     expect(body).toContain("<h2>");
 
     await openPane(page, "岗位匹配");
+    await page.getByRole("button", { name: "查看学习与成长", exact: true }).click();
     await page.getByLabel("每周学习小时").fill("12");
-    await page.getByRole("button", { name: "更新学习排期", exact: true }).click();
-    await completeRun(page, "岗位分析");
-    await expect(page.locator(".path-card")).toContainText("当前排期约 3 周");
+    await page.getByRole("button", { name: "预览新排期" }).click();
+    await page.getByRole("button", { name: "保存新排期" }).click();
+    await expect(page.getByRole("region", { name: "已保存的学习计划" })).toContainText("排期 v1");
     await openPane(page, "职业报告");
     await page.getByRole("button", { name: /生成职业报告|生成新版本/ }).click();
     await completeRun(page, "职业报告");
@@ -241,7 +324,9 @@ test.describe("workbench happy path", () => {
     await expect(reflection.getByRole("heading", { name: "画像里多了这些自陈维度" })).toBeVisible();
     await expect(reflection.getByText("只作方向与回看，不参与技能匹配分")).toBeVisible();
 
-    await sidebar.getByRole("link", { name: "持久 Agent" }).click();
+    await sidebar.getByRole("link", { name: "职业助手", exact: true }).click();
+    await page.getByRole("navigation", { name: "职业助手", exact: true })
+      .getByRole("link", { name: "任务与审批", exact: true }).click();
     await expect(page.getByRole("heading", { name: "职业 Agent" })).toBeVisible();
     await page.getByRole("button", { name: "准备 AI Agent 岗位" }).click();
     await expect(page.getByText(/可写进简历的证据有两条/)).toBeVisible();
@@ -259,8 +344,8 @@ test.describe("workbench happy path", () => {
 
 test("marketing pages reach the workbench", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("职业选择");
-  await page.getByRole("link", { name: /进入工作台/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("职业成长");
+  await page.getByRole("link", { name: /进入工作台/ }).click();
   await expect(page).toHaveURL(/\/workspace$/);
 });
 

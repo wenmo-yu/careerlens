@@ -1,3 +1,4 @@
+import { siteHref } from "@/lib/workspace-routes";
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/site-chrome";
 
@@ -16,7 +17,7 @@ const layers = [
 export default function ArchitecturePage() {
   return (
     <main className="site-page detail-page architecture-page">
-      <section className="detail-hero architecture-hero"><div><span className="site-kicker">SYSTEM DESIGN / BUILT TO BE INSPECTED</span><h1>一个清晰的系统，<br /><em>胜过一个黑箱。</em></h1><p>CareerLens 把“个人证据”作为整个应用的基座。页面、服务、检索与模型可以各司其职，结论始终能回到原始资料。</p><div className="detail-hero-actions"><a className="site-button site-button-dark" href="https://github.com/wenmo-yu/careerlens/tree/main/docs" target="_blank" rel="noreferrer">阅读技术文档 <span>↗</span></a><a className="text-link" href="/demo">从案例理解系统 →</a></div></div><aside className="architecture-hero-aside"><span>DESIGN PRINCIPLE</span><strong>Evidence<br />before<br />Inference.</strong><small>个人数据 → 证据 → 决策</small></aside></section>
+      <section className="detail-hero architecture-hero"><div><span className="site-kicker">SYSTEM DESIGN / BUILT TO BE INSPECTED</span><h1>一个清晰的系统，<br /><em>胜过一个黑箱。</em></h1><p>CareerLens 把“个人证据”作为整个应用的基座。页面、服务、检索与模型可以各司其职，结论始终能回到原始资料。</p><div className="detail-hero-actions"><a className="site-button site-button-dark" href="https://github.com/wenmo-yu/careerlens/tree/main/docs" target="_blank" rel="noreferrer">阅读技术文档 <span>↗</span></a><a className="text-link" href={siteHref("/demo")}>从案例理解系统 →</a></div></div><aside className="architecture-hero-aside"><span>DESIGN PRINCIPLE</span><strong>Evidence<br />before<br />Inference.</strong><small>个人数据 → 证据 → 决策</small></aside></section>
 
       <section className="detail-section architecture-layer-section"><div className="site-section-heading"><div><span className="site-kicker">THE STACK / 01</span><h2>四层结构，<br />职责分明。</h2></div><p>从浏览器到数据库，每一层都有明确边界。</p></div><div className="architecture-layers">{layers.map((layer) => <article className={`architecture-layer ${layer.tone}`} key={layer.index}><span>{layer.index} / {layer.label}</span><h3>{layer.title}</h3><p>{layer.detail}</p><b>↙</b></article>)}</div></section>
 
@@ -26,7 +27,7 @@ export default function ArchitecturePage() {
 
       <section className="detail-section architecture-boundary-section"><div className="site-section-heading"><div><span className="site-kicker">TRUST BOUNDARIES / 04</span><h2>数据可控，<br />输出可核验。</h2></div><p>本地演示与对公网部署是不同的安全场景。</p></div><div className="boundary-grid"><article><span>01 / OWNERSHIP</span><h3>按用户隔离</h3><p>检索按 `user_id` 过滤，HTTP/MCP 令牌限制资源归属与 Scope。</p></article><article><span>02 / CORRECTION</span><h3>人工确认变更</h3><p>长期画像修正先生成草案，再由用户批准写入。</p></article><article><span>03 / PORTABILITY</span><h3>导出与删除</h3><p>提供账号数据导出、单条 Evidence 删除、账号清理和审计记录。</p></article><article><span>04 / HONESTY</span><h3>清楚标注基线</h3><p>默认 Hash Embedding 与 Demo Provider 便于复现；合成评测不代表真实业务准确率。</p></article></div></section>
 
-      <section className="detail-end"><div><span className="site-kicker">FROM ARCHITECTURE TO ACTION</span><h2>看完设计，<br />亲自跑一遍。</h2><p>所有关键流程都可以在本地工作台体验，接口与代码路径在 GitHub 文档中可查。</p></div><a className="site-button site-button-lime" href="/workspace">打开工作台 <span>↗</span></a></section>
+      <section className="detail-end"><div><span className="site-kicker">FROM ARCHITECTURE TO ACTION</span><h2>看完设计，<br />亲自跑一遍。</h2><p>所有关键流程都可以在本地工作台体验，接口与代码路径在 GitHub 文档中可查。</p></div><a className="site-button site-button-lime" href={siteHref("/workspace")}>打开工作台 <span>↗</span></a></section>
       <SiteFooter />
     </main>
   );

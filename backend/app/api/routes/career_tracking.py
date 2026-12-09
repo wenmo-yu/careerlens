@@ -415,6 +415,11 @@ async def update_application(
         fields = payload.fields.normalized()
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    # Omitted references retain an existing link, including one whose source
+    # was deleted. A supplied null is the user's explicit unlink action.
+    for key in ("saved_job_id", "analysis_id", "resume_document_id"):
+        if key not in payload.fields.model_fields_set:
+            fields.pop(key)
     await _check_app_refs(session, payload.user_id, fields)
     duplicate = await session.scalar(select(JobApplication.id).where(
         JobApplication.user_id == payload.user_id, JobApplication.company == fields["company"],

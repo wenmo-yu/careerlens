@@ -1,7 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { publicDemoForced, resetDemoStore } from "./demo-case";
+import { activeDemoUserId, publicDemoForced, resetDemoStore } from "./demo-case";
+import { resetCaseGuide } from "./demo-guide";
+import { siteHref } from "./workspace-routes";
 
 const storageKey = "careerlens-local-workspace";
 const demoKey = "careerlens-demo-mode";
@@ -11,6 +13,7 @@ const listeners = new Set<() => void>();
 let currentUser = initialUser;
 
 function current() {
+  if (publicDemoForced()) return "public-case";
   try {
     return window.sessionStorage.getItem(storageKey) ?? currentUser;
   } catch {
@@ -34,10 +37,11 @@ export function setLocalWorkspaceUser(value: string) {
 }
 
 export function useLocalWorkspaceUser() {
-  return useSyncExternalStore(subscribe, current, () => initialUser);
+  return useSyncExternalStore(subscribe, current, () => publicDemoForced() ? "public-case" : initialUser);
 }
 
 function currentDemo() {
+  if (publicDemoForced()) return true;
   try {
     return window.sessionStorage.getItem(demoKey) === "1";
   } catch {
@@ -56,7 +60,7 @@ export function setDemoMode(active: boolean) {
 }
 
 export function useDemoMode() {
-  return useSyncExternalStore(subscribe, currentDemo, () => false);
+  return useSyncExternalStore(subscribe, currentDemo, publicDemoForced);
 }
 
 export function enterDemoCase() {
@@ -69,6 +73,7 @@ export function enterDemoCase() {
 }
 
 export function exitDemoCase(pane = "profile") {
+  resetCaseGuide(activeDemoUserId());
   // Public static site: "exit" means reset the fictional case and return to
   // its landing page, never a real work area. demoCaseActive() stays forced
   // true by NEXT_PUBLIC_PUBLIC_DEMO, so no real backend is reachable either way.
@@ -76,10 +81,7 @@ export function exitDemoCase(pane = "profile") {
     resetDemoStore();
     window.sessionStorage.removeItem(DEMO_INTRO_KEY);
     window.sessionStorage.removeItem("careerlens-demo-user");
-    const here = window.location;
-    const base = new URL(here.href);
-    const prefix = process.env.NEXT_PUBLIC_DEMO_BASE_PATH || "";
-    window.location.assign(`${base.origin}${prefix}/demo`);
+    window.location.assign(siteHref("/demo"));
     return;
   }
   const current = window.location;

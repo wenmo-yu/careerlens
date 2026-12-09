@@ -27,7 +27,7 @@ from app.models.evidence import Evidence
 from app.models.heartbeat import RuntimeHeartbeat
 from app.models.index_generation import IndexGeneration
 from app.models.job_analysis import JobAnalysis
-from app.models.learning import LearningProgress, SavedJob
+from app.models.learning import LearningProgress, LearningScheduleVersion, SavedJob
 from app.models.mcp_connector import AgentMcpConnector
 from app.models.multi import AgentTask, AgentTaskBudgetUse, AgentTeamMessage
 from app.models.notification import AgentNotificationRead
@@ -73,6 +73,7 @@ __all__ = [
     "IndexGeneration",
     "JobAnalysis",
     "LearningProgress",
+    "LearningScheduleVersion",
     "SavedJob",
     "AgentSchedule",
     "AgentScheduleOccurrence",

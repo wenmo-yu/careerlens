@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="t d">
   <title id="t">CareerLens 社交预览图</title>
-  <desc id="d">开源职业成长 Agent，证据画像、岗位匹配、学习规划与 18+58 节 Agent 实战课程。</desc>
+  <desc id="d">面向 AI Agent 实习与校招的开源工程实战项目：18+58 节课程、源码精读、8 类改造任务与面试准备。</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FBF8F1"/><stop offset="1" stop-color="#EFE7D9"/>
@@ -19,7 +19,7 @@
 
   <text x="72" y="96" class="tag">OPEN SOURCE · 中文 AGENT 实战</text>
   <text x="72" y="188" class="h">CareerLens</text>
-  <text x="72" y="248" class="s">开源职业成长 Agent · 从零学习 · 打造个人作品</text>
+  <text x="72" y="248" class="s">面向 Agent 实习与校招 · 18+58 课 · 源码精读 · 8 类改造</text>
   <rect x="72" y="282" width="96" height="4" fill="#B4553A"/>
 
   <g>

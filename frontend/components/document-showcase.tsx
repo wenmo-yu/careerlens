@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { recordGuideStep } from "@/lib/demo-guide";
 import { getCareerDocuments, type CareerDocumentVersion } from "@/lib/api";
 
 /** 展示已经生成的简历/自我介绍，让案例用户直接看到产出效果。 */
@@ -41,7 +42,12 @@ export function DocumentShowcase({ userId, demo }: { userId: string; demo?: bool
         {docs.map((doc) => (
           <button key={doc.document_id} type="button"
             className={open === doc.document_id ? "active" : ""}
-            onClick={() => setOpen(doc.document_id)}>
+            onClick={() => {
+              setOpen(doc.document_id);
+              if (doc.kind === "resume" && doc.content.sections.some((section) => section.visible && section.lines.length)) {
+                recordGuideStep("resume", doc.id);
+              }
+            }}>
             {doc.kind === "resume" ? "个人简历" : doc.kind === "interview_intro" ? "面试自我介绍" : "个人简介"}
             <small>v{doc.version}</small>
           </button>

@@ -15,6 +15,7 @@ from app.models.job_analysis import JobAnalysis
 from app.runtime.store import check_write_scope, read_scope
 from app.services.citations import validated_citations
 from app.services.jobs import job_analysis_is_current, supported_skills
+from app.services.learning_schedule import schedule_for_report
 from app.services.profile import read_profile
 from app.services.profile_state import read_build_status
 
@@ -202,11 +203,12 @@ def _render_markdown(title: str, version: int, content: dict[str, Any]) -> str:
 async def generate_report(
     session: AsyncSession, *, user_id: str, job_analysis_id: str,
     assessment_result_ids: list[str] | None = None,
+    schedule_version_id: str | None = None,
 ) -> CareerReport:
     generation = await read_scope(session, user_id)
     content, title, diagnostics = await draft_report(
         session, user_id=user_id, job_analysis_id=job_analysis_id,
-        assessment_result_ids=assessment_result_ids,
+        assessment_result_ids=assessment_result_ids, schedule_version_id=schedule_version_id,
     )
     await check_write_scope(session, user_id, expected=generation)
     record = await persist_report(
@@ -222,10 +224,11 @@ async def draft_report(
     session: AsyncSession, *, user_id: str, job_analysis_id: str, provider=None,
     inputs: tuple[dict, dict, str] | None = None,
     assessment_result_ids: list[str] | None = None,
+    schedule_version_id: str | None = None,
 ) -> tuple[dict, str, dict]:
     context, content, title = inputs or await report_inputs(
         session, user_id=user_id, job_analysis_id=job_analysis_id,
-        assessment_result_ids=assessment_result_ids,
+        assessment_result_ids=assessment_result_ids, schedule_version_id=schedule_version_id,
     )
     narrative, diagnostics = await _generate_narrative(
         context, set(context["evidence_ids"]), provider=provider,
@@ -236,6 +239,7 @@ async def draft_report(
 async def report_inputs(
     session: AsyncSession, *, user_id: str, job_analysis_id: str,
     assessment_result_ids: list[str] | None = None,
+    schedule_version_id: str | None = None,
 ) -> tuple[dict, dict, str]:
     analysis = await session.get(JobAnalysis, job_analysis_id)
     if analysis is None or analysis.user_id != user_id:
@@ -264,6 +268,7 @@ async def report_inputs(
         grouped[item.category].append(item.name)
 
     actions = _deterministic_actions(analysis)
+    schedule = await schedule_for_report(session, analysis, schedule_version_id)
     context = {
         "target_role": analysis.title,
         "score": analysis.report.get("skill_match_score"),
@@ -272,7 +277,7 @@ async def report_inputs(
         "matches": analysis.matches,
         "gaps": analysis.gaps,
         "verification": analysis.report.get("verification_items", analysis.gaps),
-        "learning_path": analysis.learning_path,
+        "learning_path": schedule["stages"],
         "actions": actions,
         "qualification_checks": analysis.report["match_coverage"]["qualification_checks"],
         "evidence_ids": sorted(evidence_by_id),
@@ -326,7 +331,9 @@ async def report_inputs(
         ),
         "skill_gaps": analysis.gaps,
         "verification_items": analysis.report.get("verification_items", analysis.gaps),
-        "learning_path": analysis.learning_path,
+        "learning_path": schedule["stages"],
+        "learning_schedule_version_id": schedule["id"],
+        "learning_schedule_version": schedule["version"],
         "claim_policy": analysis.report["claim_policy"],
     }
     return context, content, f"{analysis.title} · 个人职业报告"[:255]
