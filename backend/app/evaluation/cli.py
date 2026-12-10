@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import sys
 from collections.abc import Sequence
@@ -32,9 +33,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     minimums = RegressionThresholds.model_validate(baseline["minimums"])
     metrics, _ = run_evaluation(dataset)
     status, failures = evaluate_regression(metrics, minimums)
+    # Fingerprint the exact dataset bytes so compare_runs.py can reject two
+    # runs that merely share a dataset *name* but used different contents.
+    dataset_sha256 = hashlib.sha256(args.dataset.read_bytes()).hexdigest()
     result = {
         "status": status,
         "dataset": dataset.name,
+        "dataset_sha256": dataset_sha256,
+        "evaluation_params": {
+            "recall_k": dataset.recall_k,
+            "case_count": len(dataset.cases),
+            "minimums": minimums.model_dump(),
+            "baseline_file": args.baseline.name,
+        },
         "metrics": metrics,
         "minimums": minimums.model_dump(),
         "failures": failures,

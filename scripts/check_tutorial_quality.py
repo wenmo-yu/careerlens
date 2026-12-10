@@ -245,6 +245,30 @@ def check_mcp_tool_count() -> list[str]:
     return problems
 
 
+def check_chat_evidence_field() -> list[str]:
+    """POST /api/v1/chat returns retrieved_evidence items keyed by evidence_id,
+    not id (the import API's EvidenceRead uses id). Tutorial 26 once printed
+    '证据 ID: None' by calling item.get('id') on chat evidence."""
+    problems: list[str] = []
+    chat_route = ROOT / "backend/app/api/routes/chat.py"
+    if not chat_route.exists() or "retrieved_evidence" not in chat_route.read_text(
+        encoding="utf-8"
+    ):
+        problems.append("chat.py retrieved_evidence contract changed; recheck docs")
+    lesson26 = ROOT / "tutorials/26-从空目录写一个证据助手.md"
+    if not lesson26.exists():
+        return problems
+    text = lesson26.read_text(encoding="utf-8")
+    # Only the chat-evidence rendering line matters; an explicit statement that
+    # id is wrong is allowed.
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if "证据 ID" in line and "item.get('id')" in line:
+            problems.append(f"lesson 26 chat evidence uses id instead of evidence_id:{lineno}")
+    if "item.get('evidence_id')" not in text:
+        problems.append("lesson 26 no longer demonstrates evidence_id field")
+    return problems
+
+
 def main() -> int:
     files = collect_markdown()
     problems: list[str] = []
@@ -255,6 +279,7 @@ def main() -> int:
     problems += check_state_contract()
     problems += check_retrieval_contract()
     problems += check_mcp_tool_count()
+    problems += check_chat_evidence_field()
     if problems:
         print(f"FAIL: {len(problems)} tutorial quality problem(s)")
         for item in problems[:80]:
