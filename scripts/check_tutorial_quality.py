@@ -211,6 +211,40 @@ def check_retrieval_contract() -> list[str]:
     return problems
 
 
+def check_mcp_tool_count() -> list[str]:
+    """MCP server tool count is statically countable via @mcp.tool() decorators.
+    Tutorials that assert the current contract's tool count must match source.
+    Teaching selections ('5 representative tools') are exempt."""
+    problems: list[str] = []
+    server = ROOT / "backend/app/mcp/server.py"
+    if not server.exists():
+        return [f"missing {rel(server)}"]
+    actual = len(re.findall(
+        r"@mcp\.tool\(\)", server.read_text(encoding="utf-8")
+    ))
+    if not actual:
+        return ["cannot count @mcp.tool() decorators in server.py"]
+    # Strong assertions about the current/complete MCP contract.
+    strong = re.compile(
+        r"(?:当前源码|完整.{0,4}合约|一共|共)\s*\*{0,2}(\d{1,3})\s*个\*{0,2}\s*工具"
+    )
+    for path in collect_markdown():
+        relpath = path.relative_to(ROOT).as_posix()
+        if relpath.startswith("tutorials/旧版/"):
+            continue
+        for lineno, line in enumerate(
+            path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
+        ):
+            for match in strong.finditer(line):
+                stated = int(match.group(1))
+                if stated != actual:
+                    problems.append(
+                        f"MCP tool count in {relpath}:{lineno} says {stated}, "
+                        f"source has {actual} @mcp.tool()"
+                    )
+    return problems
+
+
 def main() -> int:
     files = collect_markdown()
     problems: list[str] = []
@@ -220,6 +254,7 @@ def main() -> int:
     problems += check_index_consistency()
     problems += check_state_contract()
     problems += check_retrieval_contract()
+    problems += check_mcp_tool_count()
     if problems:
         print(f"FAIL: {len(problems)} tutorial quality problem(s)")
         for item in problems[:80]:

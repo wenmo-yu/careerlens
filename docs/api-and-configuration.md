@@ -144,7 +144,7 @@ python -m app.runtime.agent.scheduler
 **报告与对话**
 - `POST /api/v1/reports`、`GET /api/v1/reports?user_id=...`、`GET /api/v1/reports/{id}/markdown`：生成、列出、下载版本化报告。
 - `POST /api/v1/reports/{id}/revision` 保存更新后的行动建议与备注，已保存的分析事实保持在报告快照中。
-- `POST /api/v1/chat` 使用 LangGraph 编排本次对话。下一轮传入服务端返回的 `thread_id`，`messages` 最多返回最近 80 条消息。
+- `POST /api/v1/chat` 使用 LangGraph 编排本次对话。下一轮传入服务端返回的 `thread_id`；历史消息读取端点 `GET /api/v1/agent/sessions/{id}/messages` 的 `limit` 范围为 1–100、默认 100。
 
 **后台任务（Run / Worker）**
 - `POST /api/v1/runs`、`POST /api/v1/runs/uploads`：提交 JSON 或文件上传任务。
@@ -265,7 +265,7 @@ $env:AGENT_SANDBOX_RUNTIME = "$env:LOCALAPPDATA\CareerLens\agent-runtime"
 
 1. 使用拥有 `manage` 权限的会话调用 `POST /api/v1/agent/mcp/connectors`。填写对应工作区、命名空间、`allowed_tools`、`required_scope: "read"`，以及审过的 `launch_command` 和可选 `launch_cwd`。
 2. 用返回的 connector ID 调用 `POST /api/v1/agent/mcp/connectors/{id}/state`，把 `state` 设为 `enabled`。用 `/admit` 可先核对 `namespace.tool` 和配置指纹。
-3. 配置支持工具调用的 Agent 模型。在同用户、同工作区打开一个普通会话，按所选工具的文档说明参数。模型网关会提供最多 20 项已启用的只读工具并转发调用。角色会话继续使用已冻结的工具清单。
+3. 配置支持工具调用的 Agent 模型。在同用户、同工作区打开一个普通会话，按所选工具的文档说明参数。模型网关提供当前注册表里已启用的只读工具（经角色白名单裁剪，数量随版本变化，不固定为某个数）并转发调用。角色会话继续使用已冻结的工具清单。
 
 在 API 进程的环境中可设置 `AGENT_MCP_TIMEOUT_SECONDS`，默认 30 秒，握手与调用共用。`tool_timeout` 表示预算耗尽，`tool_protocol_error` 表示 stdio 协议不匹配，`sandbox_unavailable` 表示执行环境不可用。结果以文本按大小截断。可在 `backend/` 用 `python tools/mcp_sandbox_e2e.py --confirm` 复跑项目样例。 [ADR 0033](adr/0033-mcp-execution-in-appcontainer.md)
 
