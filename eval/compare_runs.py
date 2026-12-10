@@ -2,8 +2,15 @@
 
 This script does not run evaluations and does not invent numbers. Feed it the
 JSON files produced by `backend/app/evaluation/cli.py` (one for the upstream
-baseline, one for your modified implementation). It checks that both runs used
-the same dataset and then renders the metric deltas for your report.
+baseline, one for your modified implementation). It verifies that both runs
+used the *same dataset content* (by SHA256), then renders the metric deltas.
+
+Two categories of metadata are treated differently:
+
+- Controlled variables (must be identical): dataset SHA256, recall_k, case
+  count, evaluation thresholds. If these differ, the comparison is invalid.
+- Experiment variables (expected to differ, only recorded): git SHA and model
+  config. The baseline and the modified run naturally come from different code.
 
 Usage (PowerShell, from repository root):
     python eval/compare_runs.py \
@@ -11,9 +18,9 @@ Usage (PowerShell, from repository root):
       --improved eval/results/improved.json \
       --output eval/results/comparison.md
 
-Each input JSON must contain at least: dataset, metrics, and a top-level
-`environment` object (git SHA, dataset version, model config, dependency
-versions). Missing environment fields are reported as warnings, not filled in.
+Each input should contain dataset, dataset_sha256, evaluation_params, metrics,
+and an optional `environment` object. Missing fields are reported as warnings,
+never filled in.
 """
 
 from __future__ import annotations
@@ -60,17 +67,62 @@ def _metric_rows(
     return rows, warnings
 
 
+def _controlled_checks(
+    baseline: dict[str, Any], improved: dict[str, Any]
+) -> tuple[list[str], list[str]]:
+    """Check variables that must be identical for a valid comparison.
+
+    Returns (summary lines, warnings). A warning containing 'not valid' makes
+    the command exit non-zero so an invalid report cannot be passed off.
+    """
+    lines: list[str] = []
+    warnings: list[str] = []
+
+    b_sha = baseline.get("dataset_sha256")
+    i_sha = improved.get("dataset_sha256")
+    b_name = baseline.get("dataset")
+    i_name = improved.get("dataset")
+
+    if b_name != i_name:
+        warnings.append(
+            f"dataset name mismatch: baseline={b_name!r}, improved={i_name!r}; "
+            "comparison is not valid"
+        )
+    if not b_sha or not i_sha:
+        warnings.append(
+            "dataset_sha256 missing in one or both runs; regenerate results "
+            "with the updated evaluation CLI so dataset identity can be verified"
+        )
+    elif b_sha != i_sha:
+        warnings.append(
+            f"dataset_sha256 mismatch ({str(b_sha)[:12]} vs {str(i_sha)[:12]}); "
+            "same dataset name but different contents: comparison is not valid"
+        )
+    else:
+        lines.append(f"- 数据集指纹（SHA256，须一致）：`{b_sha}`")
+
+    for key in ("recall_k", "case_count", "minimums", "baseline_file"):
+        b_params = baseline.get("evaluation_params") or {}
+        i_params = improved.get("evaluation_params") or {}
+        bv, iv = b_params.get(key), i_params.get(key)
+        if bv is None or iv is None:
+            warnings.append(f"evaluation_params.{key} missing in one or both runs")
+        elif bv != iv:
+            warnings.append(
+                f"controlled variable evaluation_params.{key} differs "
+                f"({bv!r} vs {iv!r}); comparison is not valid"
+            )
+        else:
+            lines.append(f"- 控制变量 {key}（须一致）：{bv}")
+    return lines, warnings
+
+
 def build_report(
     baseline: dict[str, Any], improved: dict[str, Any]
 ) -> tuple[str, list[str]]:
     warnings: list[str] = []
-    b_name = baseline.get("dataset")
-    i_name = improved.get("dataset")
-    if b_name != i_name:
-        warnings.append(
-            f"dataset mismatch: baseline={b_name!r}, improved={i_name!r}; "
-            "comparison is not valid"
-        )
+    control_lines, control_warnings = _controlled_checks(baseline, improved)
+    warnings.extend(control_warnings)
 
     b_metrics = baseline.get("metrics")
     i_metrics = improved.get("metrics")
@@ -82,19 +134,32 @@ def build_report(
 
     b_env = baseline.get("environment") or {}
     i_env = improved.get("environment") or {}
-    if not b_env or not i_env:
+    # Code SHA / model config are experiment variables: they SHOULD differ.
+    # We never require them to match, only record them for the report.
+    b_sha_code = b_env.get("git_sha", "<填写>")
+    i_sha_code = i_env.get("git_sha", "<填写>")
+    if b_sha_code == i_sha_code and b_sha_code != "<填写>":
         warnings.append(
-            "environment block missing in one or both runs; "
-            "add git SHA / dataset version / model config / dependency versions"
+            "baseline and improved git_sha are identical; if a code change was "
+            "made, confirm the recorded commit is correct"
         )
 
     lines = [
-        "## 实验：<你的改造点>",
+        "## 实验：<你的改造点 / 受控变量是什么>",
         "",
-        f"- 基线版本：{b_env.get('git_sha', '<填写>')}，数据集：{b_name or '<填写>'}",
-        f"- 改造版本：{i_env.get('git_sha', '<填写>')}，数据集：{i_name or '<填写>'}",
-        f"- 环境（基线）：{json.dumps(b_env, ensure_ascii=False) if b_env else '<填写>'}",
-        f"- 环境（改造）：{json.dumps(i_env, ensure_ascii=False) if i_env else '<填写>'}",
+        "### 受控变量（基线与改造须一致）",
+        "",
+        *control_lines,
+        "",
+        "### 实验变量（预期不同，如实记录）",
+        "",
+        f"- 基线代码 SHA：{b_sha_code}",
+        f"- 改造代码 SHA：{i_sha_code}",
+        f"- 基线模型/环境：{json.dumps(b_env, ensure_ascii=False) if b_env else '<填写>'}",
+        f"- 改造模型/环境：{json.dumps(i_env, ensure_ascii=False) if i_env else '<填写>'}",
+        "- 本次只改变的因素：<填写，例如分块长度 800 → 1200，其余不变>",
+        "",
+        "### 指标对照（由真实运行输出生成，不要手填）",
         "",
         "| 指标 | 基线 | 改造后 | 变化 |",
         "| --- | --- | --- | --- |",
@@ -107,7 +172,8 @@ def build_report(
         "- 失败案例：列出至少一个基线对、改造错的样例。",
         "",
         "> 本表由 `eval/compare_runs.py` 根据两份真实运行输出生成。"
-        "不要手工填入未实际测得的数据；合成集指标不等于真实业务准确率。",
+        "数据集指纹或评测参数不一致时命令返回非零退出码；"
+        "合成集指标不等于真实业务准确率。",
         "",
     ]
     return "\n".join(lines), warnings
