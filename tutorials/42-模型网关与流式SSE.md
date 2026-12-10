@@ -65,7 +65,7 @@ flowchart TB
 
 `agent_internal.py::model/complete` 接收 CLI 传来的 messages 与 tools 定义，其中：
 
-- tools 来自 `tools.definitions()`（第 28 课的 5 个工具）；
+- tools 来自 `tools.definitions()`（第 28 课讲的注册表，当前 34 个，按角色白名单裁剪前是全量）；
 - 网关按角色白名单裁剪（第 43 课）；
 - 模型返回的 tool_call 分片要正确拼接（一致性服务器测过这个，第 32 课）。
 
