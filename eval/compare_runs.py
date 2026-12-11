@@ -69,14 +69,18 @@ def _metric_rows(
 
 def _controlled_checks(
     baseline: dict[str, Any], improved: dict[str, Any]
-) -> tuple[list[str], list[str]]:
+) -> tuple[list[str], list[str], bool]:
     """Check variables that must be identical for a valid comparison.
 
-    Returns (summary lines, warnings). A warning containing 'not valid' makes
-    the command exit non-zero so an invalid report cannot be passed off.
+    Returns (summary lines, warnings, verified). ``verified`` is True only when
+    every controlled variable is present and identical. A warning containing
+    'not valid' makes the command exit non-zero so an invalid report cannot be
+    passed off; missing metadata is also unverified and exits non-zero rather
+    than being silently treated as a usable comparison.
     """
     lines: list[str] = []
     warnings: list[str] = []
+    verified = True
 
     b_sha = baseline.get("dataset_sha256")
     i_sha = improved.get("dataset_sha256")
@@ -88,16 +92,20 @@ def _controlled_checks(
             f"dataset name mismatch: baseline={b_name!r}, improved={i_name!r}; "
             "comparison is not valid"
         )
+        verified = False
     if not b_sha or not i_sha:
         warnings.append(
             "dataset_sha256 missing in one or both runs; regenerate results "
-            "with the updated evaluation CLI so dataset identity can be verified"
+            "with the updated evaluation CLI — comparison is not verified "
+            "(historical data only, not a valid experiment conclusion)"
         )
+        verified = False
     elif b_sha != i_sha:
         warnings.append(
             f"dataset_sha256 mismatch ({str(b_sha)[:12]} vs {str(i_sha)[:12]}); "
             "same dataset name but different contents: comparison is not valid"
         )
+        verified = False
     else:
         lines.append(f"- 数据集指纹（SHA256，须一致）：`{b_sha}`")
 
@@ -106,22 +114,27 @@ def _controlled_checks(
         i_params = improved.get("evaluation_params") or {}
         bv, iv = b_params.get(key), i_params.get(key)
         if bv is None or iv is None:
-            warnings.append(f"evaluation_params.{key} missing in one or both runs")
+            warnings.append(
+                f"evaluation_params.{key} missing in one or both runs; "
+                "comparison is not verified (historical data only)"
+            )
+            verified = False
         elif bv != iv:
             warnings.append(
                 f"controlled variable evaluation_params.{key} differs "
                 f"({bv!r} vs {iv!r}); comparison is not valid"
             )
+            verified = False
         else:
             lines.append(f"- 控制变量 {key}（须一致）：{bv}")
-    return lines, warnings
+    return lines, warnings, verified
 
 
 def build_report(
     baseline: dict[str, Any], improved: dict[str, Any]
-) -> tuple[str, list[str]]:
+) -> tuple[str, list[str], bool]:
     warnings: list[str] = []
-    control_lines, control_warnings = _controlled_checks(baseline, improved)
+    control_lines, control_warnings, verified = _controlled_checks(baseline, improved)
     warnings.extend(control_warnings)
 
     b_metrics = baseline.get("metrics")
@@ -146,6 +159,14 @@ def build_report(
 
     lines = [
         "## 实验：<你的改造点 / 受控变量是什么>",
+        "",
+        "**对照状态：**"
+        + (
+            "✅ 有效对照 — 受控变量一致，可作为实验结论依据。"
+            if verified
+            else "⚠️ 未验证对照 — 数据集指纹或受控参数缺失/不一致，"
+            "仅供查看历史数据，不能作为有效实验结论。"
+        ),
         "",
         "### 受控变量（基线与改造须一致）",
         "",
@@ -176,7 +197,7 @@ def build_report(
         "合成集指标不等于真实业务准确率。",
         "",
     ]
-    return "\n".join(lines), warnings
+    return "\n".join(lines), warnings, verified
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -188,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
 
     baseline = _load(args.baseline)
     improved = _load(args.improved)
-    report, warnings = build_report(baseline, improved)
+    report, warnings, verified = build_report(baseline, improved)
 
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -199,7 +220,9 @@ def main(argv: list[str] | None = None) -> int:
 
     for warning in warnings:
         print(f"WARNING: {warning}", file=sys.stderr)
-    return 1 if any("not valid" in w for w in warnings) else 0
+    # Both an invalid and an unverified comparison must exit non-zero so a
+    # report without a verified dataset fingerprint cannot be cited as a result.
+    return 0 if verified else 1
 
 
 if __name__ == "__main__":

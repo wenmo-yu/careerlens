@@ -60,7 +60,7 @@ Invoke-RestMethod -Method Post http://localhost:8000/api/v1/evaluation/run `
   -ContentType application/json -InFile .\eval\datasets\my-experiment.json
 ```
 
-**自动生成对照表**：把两次 CLI 输出分别存为 `baseline.json` 和 `improved.json`，用仓库自带脚本生成对照 Markdown（它会检查两次数据集是否一致，缺环境留痕会告警，但不会替你填数据）：
+**自动生成对照表**：把两次 CLI 输出分别存为 `baseline.json` 和 `improved.json`，用仓库自带脚本生成对照 Markdown（它会核对数据集 SHA256 与受控参数，判定「有效对照 / 未验证对照」，但不会替你填数据）：
 
 ```powershell
 python eval/compare_runs.py `
@@ -69,7 +69,7 @@ python eval/compare_runs.py `
   --output eval/results/comparison.md
 ```
 
-输入 JSON 的 `environment` 字段请自己补齐 `git_sha`、`dataset_version`、`model_config`、`dependency_versions` 等；脚本只做对照，不运行评测、不编造指标。数据集不一致时返回退出码 `1`，防止把不同集合的结果误当成对照。
+输入 JSON 的 `environment` 字段请自己补齐 `git_sha`、`dataset_version`、`model_config`、`dependency_versions` 等；脚本只做对照，不运行评测、不编造指标。报告顶部会显式标注对照状态：只有数据集 SHA256 与受控参数全部齐全且一致，才是「有效对照」，可作为实验结论依据；缺指纹或参数不一致会标为「未验证对照」并返回退出码 `1`，只能当历史数据查看，不能当成有效实验结论。旧版结果若没有 `dataset_sha256`，需用更新后的评测 CLI 重跑。
 
 ## 结果模板（写进你的改造仓库）
 

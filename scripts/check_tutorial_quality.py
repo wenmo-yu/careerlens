@@ -168,19 +168,43 @@ def check_index_consistency() -> list[str]:
 
 
 def check_state_contract() -> list[str]:
-    """Every state key listed in the course README has a producer step file or
-    is documented as learner-produced through a tutorial."""
+    """Every state key in the course README names real producer/consumer lessons.
+
+    A broken chain is one of the easiest drifts to miss: a lesson gets renamed or
+    removed, but the contract table still points at it. Check that each row has
+    a producer, at least one consumer, and that every numbered lesson in either
+    column resolves to a real `NN-*.md` file. We deliberately do NOT require the
+    key string to appear verbatim in that lesson's prose — some keys are written
+    as `state.write(...)` variants — so this check cannot produce false drift.
+    """
+    problems: list[str] = []
     readme = ROOT / "examples/tutorials/course/README.md"
     if not readme.exists():
         return [f"missing {rel(readme)}"]
     text = readme.read_text(encoding="utf-8")
-    keys = set(re.findall(r"\|\s*`([a-z0-9_]+)\.json`\s*\|", text))
-    if not keys:
+    rows = re.findall(
+        r"\|\s*`([a-z0-9_]+\.json)`\s*\|\s*([^|]+?)\s*\|\s*[^|]*?\|\s*([^|]+?)\s*\|",
+        text,
+    )
+    if not rows:
         return ["course README state contract table not found"]
     state_py = ROOT / "examples/tutorials/course/state.py"
     if not state_py.exists():
-        return [f"missing {rel(state_py)}"]
-    return []
+        problems.append(f"missing {rel(state_py)}")
+    lesson_files = {int(p.name[:2]) for p in ROOT.glob("tutorials/[0-9][0-9]-*.md")}
+    for key, producer, consumer in rows:
+        prod_nums = re.findall(r"\b\d{1,2}\b", producer)
+        cons_nums = re.findall(r"\b\d{1,2}\b", consumer)
+        if not prod_nums:
+            problems.append(f"state contract {key} has no producer lesson")
+        if not cons_nums and "全书自检" not in consumer:
+            problems.append(f"state contract {key} has no consumer lesson")
+        for num in prod_nums + cons_nums:
+            if int(num) not in lesson_files:
+                problems.append(
+                    f"state contract {key} references missing lesson {num}"
+                )
+    return problems
 
 
 def check_retrieval_contract() -> list[str]:
