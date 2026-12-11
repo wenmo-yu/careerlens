@@ -8,6 +8,7 @@ import json
 import os
 import urllib.error
 import urllib.request
+from collections import deque
 from typing import Protocol
 
 
@@ -18,21 +19,84 @@ class Model(Protocol):
         ...
 
 
+def to_provider_messages(messages: list[dict]) -> list[dict]:
+    """把内部消息翻译成 Chat Completions 协议。
+
+    agent.py 内部只用 name 关联工具调用；标准接口要求 assistant.tool_calls
+    带 id，tool 结果用 tool_call_id 指回同一次调用，且 content 必须是字符串。
+    这里按消息顺序分配确定性 id，让每次请求自洽——协议差异被挡在适配层，
+    Agent Loop 的教学结构不用改。
+    """
+    result: list[dict] = []
+    pending: dict[str, deque[str]] = {}
+    for index, message in enumerate(messages):
+        role = message.get("role")
+        if role == "assistant" and message.get("tool_calls"):
+            calls = []
+            for offset, call in enumerate(message["tool_calls"]):
+                call_id = f"call_{index}_{offset}"
+                calls.append(
+                    {
+                        "id": call_id,
+                        "type": "function",
+                        "function": {
+                            "name": call["name"],
+                            "arguments": json.dumps(
+                                call.get("arguments") or {}, ensure_ascii=False
+                            ),
+                        },
+                    }
+                )
+                pending.setdefault(call["name"], deque()).append(call_id)
+            result.append(
+                {
+                    "role": "assistant",
+                    "content": message.get("content") or None,
+                    "tool_calls": calls,
+                }
+            )
+        elif role == "tool":
+            ids = pending.get(message.get("name", ""), deque())
+            call_id = ids.popleft() if ids else f"call_unmatched_{index}"
+            content = message.get("content")
+            result.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": call_id,
+                    "content": content
+                    if isinstance(content, str)
+                    else json.dumps(content, ensure_ascii=False),
+                }
+            )
+        else:
+            result.append({"role": role, "content": message.get("content")})
+    return result
+
+
 class EchoModel:
     """确定性教学模型：按最后一条用户消息决定是否请求工具。
 
     - 含「证据/Python/检索」等词 → 请求 search_evidence 工具；
-    - 工具结果回来后 → 直接给出带证据的回答；
+    - 本轮工具结果回来后 → 直接给出带证据的回答；
     - 从不产生非法工具名，也不无限循环。
     它不调用任何外部服务，适合空白环境与离线课堂。
     """
 
     def complete(self, messages: list[dict], tools: list[dict]) -> dict:
         tool_names = {t["name"] for t in tools}
-        last = next(
-            (m for m in reversed(messages) if m.get("role") == "user"), {}
-        ).get("content", "")
-        has_tool_result = any(m.get("role") == "tool" for m in messages)
+        last_user_index = max(
+            (i for i, m in enumerate(messages) if m.get("role") == "user"),
+            default=-1,
+        )
+        last = (
+            messages[last_user_index].get("content", "")
+            if last_user_index >= 0
+            else ""
+        )
+        # 只看本轮用户消息之后的工具结果：上一轮的 tool 记录不能让本轮跳过检索。
+        has_tool_result = any(
+            m.get("role") == "tool" for m in messages[last_user_index + 1 :]
+        )
 
         if not has_tool_result and any(
             kw in last for kw in ("证据", "Python", "检索", "查", "找")
@@ -73,7 +137,7 @@ class OpenAICompatModel:
     def complete(self, messages: list[dict], tools: list[dict]) -> dict:
         payload = {
             "model": self.name,
-            "messages": messages,
+            "messages": to_provider_messages(messages),
             "tools": [
                 {
                     "type": "function",
