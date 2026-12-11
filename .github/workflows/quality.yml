@@ -23,6 +23,8 @@ jobs:
           python-version: "3.12"
       - name: Check tutorial/source consistency
         run: python scripts/check_tutorial_quality.py
+      - name: Run mini_agent teaching unit tests
+        run: python -m unittest discover -s examples/tutorials/course/mini_agent/tests -v
       - name: Build docs site (broken links, anchors, denied files)
         run: python docs-site/build.py _site-tutorial-check "${GITHUB_SHA::12}"
 
