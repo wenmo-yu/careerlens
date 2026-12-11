@@ -6,7 +6,7 @@
 
 从零理解 RAG、Agent、MCP 与 Agent Harness，学习完整的工程设计，并通过独立改造打造能展示、能讲解的个人项目。
 
-[**免安装体验案例**](https://wenmo-yu.github.io/careerlens/demo-case/) · [开始学习](#教程目录) · [源码精读 S01–S10](docs/source-reading-guide.md) · [项目改造](#打造属于你的项目) · [面试准备](tutorials/附/面试问答参考.md)
+[**免安装体验案例**](https://wenmo-yu.github.io/careerlens/demo-case/) · [开始学习](#教程目录) · [跑通最小 Agent](examples/tutorials/course/mini_agent/README.md) · [源码精读 S01–S10](docs/source-reading-guide.md) · [项目改造](#打造属于你的项目) · [面试准备](tutorials/附/面试问答参考.md)
 
 `Python` · `LangGraph` · `RAG` · `MCP` · `FastAPI` · `Next.js` · `Tauri` · `MIT`
 
@@ -14,13 +14,21 @@
 [![GitHub Releases](https://img.shields.io/github/v/release/wenmo-yu/careerlens)](https://github.com/wenmo-yu/careerlens/releases)
 [![MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-| **18+58** | **9** | **8** |
-| --- | --- | --- |
-| 概念与实战课程 | 工程学习里程碑 | 自主改造方向 |
+| **18+58** | **9** | **8** | **15** |
+| --- | --- | --- | --- |
+| 概念与实战课程 | 工程学习里程碑 | 自主改造方向 | 可跑测试的最小 Agent |
 
 </div>
 
 **CareerLens 以职业成长为真实业务场景，提供从 Agent 基础学习、完整源码精读到独立项目改造的工程实战路线。** 职业规划是贯穿全书的业务载体，Agent 工程是你要掌握的技术，个人项目改造是你最终要拿出的成果。你能否读懂一个完整 Agent 应用、独立改造、并把它讲到源码级，是这套资源最关心的结果。
+
+**三级递进，每级都有能拿出手的产物**：概念与实战课（18+58 节）带你跟做 `my-careerlens` → [最小 Agent](examples/tutorials/course/mini_agent/README.md) 用 5 个文件和 15 项测试证明「离开原作者代码你也能写出 Agent」→ [源码精读 S01–S10](docs/source-reading-guide.md) 与 [A1–A8 改造](tutorials/个人作品/改造任务库.md) 形成能讲清、能复跑的简历作品。最小 Agent 一行命令即可离线跑通，无需密钥和后端：
+
+```bash
+python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Python 证据" --mock
+```
+
+<div align="center">
 
 **你能学到什么**
 
@@ -35,7 +43,11 @@
 | 桌面 Agent Harness | daemon、CLI、IPC、进程监督 |
 | 评测与完整工程交付 | 合成评测集、质量门禁、复跑实验 |
 
+</div>
+
 **根据你的基础选路线**（[完整路线说明](tutorials/学习路线选择.md)）
+
+<div align="center">
 
 | 你的情况 | 从哪进 |
 | --- | --- |
@@ -43,6 +55,8 @@
 | 准备实习面试（3–4 周） | [面试冲刺路线](tutorials/学习路线选择.md#路线-b-·-面试冲刺（有-python-与基础开发经验，34-周）)：核心机制 → 源码走查 → 一项改造 |
 | 已有项目基础 | [项目实战路线](tutorials/学习路线选择.md#路线-c-·-项目实战（已有项目基础-想做作品集）)：A1–A8 选一项，做真实增量 |
 | 只想用产品、不学源码 | [功能一览](#功能一览) → [快速开始](#快速开始)，不需要读源码 |
+
+</div>
 
 **先体验再安装。** 打开[林澈案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/)，可以按六步引导核对证据、判断岗位、调整排期、下载报告和简历，最后试记一次投递跟进。每一步可以操作或跳过，结束页会列出实际体验进度。电脑浏览器即可运行，练习资料保存在当前窗口。
 
