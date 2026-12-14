@@ -36,6 +36,14 @@
 
 系统教程 + 可运行源码 + 架构精读 + 独立改造 + 评测实验 + 面试准备，这六件事在同一个仓库里互相指向，不是拼凑的资源清单。
 
+**适合谁，不适合谁**——先把预期说清楚，比堆功能更有用：
+
+| 适合 | 不适合 |
+| --- | --- |
+| 准备 AI Agent / LLM 应用方向实习或校招，需要一个能讲清源码的项目 | 想找一键生成简历、岗位推荐的工具（这里是工程学习项目，不是求职产品） |
+| 已经会调 API，想补齐检索、运行时、权限与评测能力 | 只想要 prompt 模板，不愿跑代码或读源码 |
+| 愿意按固定基线做改造，接受"先有证据，再写简历" | 期待学完就保证面试或录用 |
+
 ## 六个能直接用上的学习价值
 
 | 亮点 | 你能得到什么 |
@@ -133,7 +141,7 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 58 课结课后，教程不再给你下一课——接下来的问题是：**你想用它解决什么自己的问题？**
 
-[个人作品路线](tutorials/个人作品/README.md)给出一条完整链路：选题 → 建立个人项目与基线 → 设计开发 → 测试验收与效果对比 → 交付展示 → 写进简历。A1–A8 是八类开放式方向，每项都分**教学项目路线**（在 `my-careerlens` 上重建机制）与**完整源码路线**（在 CareerLens 上做真实增量），并按 L1 基础实践 / L2 工程改造 / L3 进阶研究分三档深度。
+[个人作品路线](tutorials/个人作品/README.md)给出一条完整链路：选题 → 建立个人项目与基线 → 设计开发 → 测试验收与效果对比 → 交付展示 → 写进简历。 想先看完整过程，可以读[个性化学习排期改造示范](tutorials/个人作品/示范-个性化学习排期.md)——它是示范而不是可抄的成品。A1–A8 是八类开放式方向，每项都分**教学项目路线**（在 `my-careerlens` 上重建机制）与**完整源码路线**（在 CareerLens 上做真实增量），并按 L1 基础实践 / L2 工程改造 / L3 进阶研究分三档深度。
 
 | 方向 | 可以做成什么 | 交付物 |
 | --- | --- | --- |
@@ -170,18 +178,68 @@ my-agent-project/
 
 想验证"我是否真的读懂了"，用 [54 道面试问答参考](tutorials/附/面试问答参考.md)：每题给出回答框架、源码依据与诚实边界，按 A/B/C 档映射到现行课程，不要求全背。
 
-## 产品功能（不读源码也能用）
+## 功能一览（不读源码也能用）
 
-- **资料与档案**：导入文本、PDF、DOCX、XLSX、Markdown、CSV 等，保留可读块与来源位置；从证据重建画像，技能矩阵和经历时间线都能打开原文。
-- **岗位与学习**：收藏、搜索、对比两到三份岗位，区分"待核实"与"确认缺口"；按每周可投入时间生成排期，在学习看板记录实际工时与可回查成果。
-- **产出与助手**：起草简介、自我介绍、STAR 故事和简历，可导出 Markdown 或 DOCX；Copilot 带引用回答，持久 Agent 支持后台任务、审批与结果回看。
-- **数据边界**：默认使用合成案例；真实资料只保存在你自己的工作区，删除与审计入口在工作台内。
+### 资料导入、档案与画像
 
-完整能力清单见[产品能力与数据格式](docs/product-capabilities.md)，界面分区见[界面导览](docs/showcase.md)。
+- **导入后能找到原文。** 支持文本自述、PDF、DOCX、XLSX、TXT、Markdown、CSV、TSV、另存 HTML 和支持的导出 ZIP。工作台列出可读块和来源位置，也会提示扫描件待 OCR；图片 OCR 和音视频 ASR 可单独配置。
+- **开源项目和平台记录也能整理。** 用只读 GitHub 令牌预览仓库并勾选项目，查看 README 摘录、重复项和导入诊断；也支持 B 站和微博导出、手动浏览器采集和公开链接证据卡。 [GitHub 导入指南](docs/github-token-import.md)
+- **自己维护档案，再从证据重建画像。** 教育、工作、项目、奖项等经历可以手填，也可以把资料中的名称、职责或成果逐字段合并。画像提供技能矩阵、经历时间线和可展开的证据；导入新材料后会提示是否需要更新画像。
+
+### 比较岗位并跟踪学习
+
+- 收藏、搜索、编辑或移除岗位描述，按原文打开历史分析。选择两到三份有当前分析的岗位并排核对技能组、招聘资格、待核实项与已确认缺口；只核对资格的分析不显示技能分。
+- 用每周可投入时间安排练习。可以预览并保存新排期、回看历史版本；学习看板记录实际工时、备注、状态和可回查的成果，重新排期沿用同一份分析和学习记录。 [岗位评分与学习路线](docs/job-matching-and-planning.md)
+
+### 准备面试、简历和报告
+
+- 从已确认经历起草个人简介、自我介绍、STAR 故事和简历。可以调整经历顺序、重写段落、隐藏区块并保存具体版本；简介和自我介绍支持复制或下载 Markdown，简历另外支持可编辑 DOCX。
+- 需要时可请求模型建议措辞，再逐条核对是否采用。职业报告把岗位分析、证据来源和下一步行动集中起来，行动建议和备注可以另存版本；工作风格、RIASEC 和大五量表用于自我探索，可自行选择是否附进报告。 [产出与下载](docs/product-capabilities.md#保存与下载)
+
+### 带出处的问答与可恢复 Agent
+
+- **Copilot 与 Wiki。** 可以问「这段经历能证明我做过什么？」并打开答复里的原文，也能把已确认资料整理成可引用的 Wiki 页。
+- **持久 Agent。** 继续查看会话和后台任务结果，查已保存的岗位分析、安排专家任务，或让助手起草报告和求职材料。需要写入时先看审批预览。 [桌面与持久 Agent](docs/desktop-and-agent.md)
+
+### 数据边界与导出
+
+- 工作台提供数据导出、删除与审计入口。删除账号返回匿名回执，审计不包含原文；默认案例使用虚构资料，真实资料只保存在你自己的工作区。
+
+完整能力清单见 [产品能力与数据格式](docs/product-capabilities.md)，界面分区见 [界面导览](docs/showcase.md)。
+
+## 仓库结构
+
+```text
+careerlens/
+├── backend/          FastAPI 业务 API、领域服务、运行时、Agent CLI、MCP
+├── frontend/         Next.js 工作台（Web 与 Windows 桌面共用）
+├── agent-runtime/    自研 Agent Core：Runner 与 Runtime JSONL v1 协议
+├── desktop/          Tauri 2 宿主：托盘、daemon 监督、NSIS 安装包
+├── contracts/        机器可读契约：OpenAPI、Runtime、daemon、Agent
+├── docs/             技术文档、架构 ADR 与源码精读索引 S01–S10
+├── tutorials/        18 节概念课 + 58 节项目课 + 个人作品路线
+├── examples/         最小 Agent 与课程练习脚本
+├── eval/             合成评测集、基线与对照实验
+└── scripts/          冒烟检查、依赖审计与质量门禁
+```
+
+`docs/assets/` 只放公开示意图与截图；计划、台账类本地管理文档不在这个仓库里。
 
 ## 本地部署
 
-**Web 工作台**（需要 Git、Docker Desktop 或 Docker Engine + Compose v2）：
+按需要选一种方式，前两种不需要改代码：
+
+| 方式 | 需要什么 | 适合 |
+| --- | --- | --- |
+| [免安装公开案例](https://wenmo-yu.github.io/careerlens/demo-case/) | 浏览器 | 先看产品怎么用，不装任何东西 |
+| Docker Compose | Git + Docker Desktop / Engine + Compose v2 | 完整 Web 工作台与 API |
+| Windows 安装预览 | Windows x64 | 桌面宿主、托盘与后台任务 |
+| 源码构建 | Python 3.11+、Node 22、pnpm 10 | 改代码、跑测试、做二次开发 |
+
+
+### Web 工作台
+
+准备 Git、Docker Desktop，或 Docker Engine 与 Compose v2。第一次下载项目后，在仓库根目录启动：
 
 ```powershell
 git clone https://github.com/wenmo-yu/careerlens.git
@@ -191,13 +249,26 @@ docker compose up -d --build
 
 启动后打开 [本机首页](http://localhost:3000/) 进入虚构案例，或直接进[职业工作台](http://localhost:3000/workspace)；接口调试用 [Swagger](http://localhost:8000/docs)。零容器启动、持久 Agent 与模型配置见 [API 与配置](docs/api-and-configuration.md#本地启动)。
 
-**Windows 桌面**：可下载 x64 安装预览（未签名，功能以对应发行标签为准），或用 `main` 源码构建。安装预览随包携带本机服务、Python 与 SQLite，设置里可以切换本机模型或连接已有服务。见 [安装与源码指南](desktop/README.md) 与 [Releases](https://github.com/wenmo-yu/careerlens/releases)。
+### Windows 桌面
+
+可以下载 Windows x64 安装预览，或使用 `main` 源码构建。安装预览随包携带本机服务、Python 和 SQLite，下载后可核对 SHA256；桌面设置可切换本机模型或连接已有的 CareerLens HTTPS 服务。安装包的功能以对应发行标签为准。 [安装与源码指南](desktop/README.md) · [GitHub Releases](https://github.com/wenmo-yu/careerlens/releases)
 
 ## 版本与验证
 
-- 最近一次源码发行为 [v0.5.0](https://github.com/wenmo-yu/careerlens/releases/tag/v0.5.0)（2026-12-02）；其后的教程修订、`mini_agent` 协议修正与首页改版已合入 `main`，尚未另发版本。变更记录见 [CHANGELOG](CHANGELOG.md)。
+- 最近一次源码发行为 [v0.5.0](https://github.com/wenmo-yu/careerlens/releases/tag/v0.5.0)（2026-12-02）；其后的教程修订、`mini_agent` 协议修正与首页改版已合入 `main`，尚未另发版本。变更记录见 [CHANGELOG](CHANGELOG.md)，后续计划见 [ROADMAP](ROADMAP.md)。
 - CI 覆盖 API、前端、Agent 运行时、教程门禁、浏览器测试与 Docker 全栈；桌面工作流另验 NSIS 安装、简历导出与重装恢复。[Quality Gate](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml) · [Desktop Host](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml) · [Docsify Pages](https://github.com/wenmo-yu/careerlens/actions/workflows/docs-pages.yml)
 - **诚实边界**：仓库内的测试与门禁证明代码基线稳定，不代表真人独立试学、真实模型回答质量或 OCR/ASR 效果已经验收；这些项目在文档中标注为待验证，而不是写成已完成。
+
+## 常见问题
+
+| 问题 | 回答 |
+| --- | --- |
+| 需要什么基础？ | 概念篇只用浏览器就能读；项目主线建议会 Python 基础与命令行。环境准备集中在[环境与编号表](tutorials/旧版/上手/11-环境与编号.md)，每课也标注前置。 |
+| 一定要 API Key 吗？ | 不需要。最小 Agent 与本地 Demo 模式使用确定性模型，无网络也能跑；接真实模型是可选进阶，见 [API 与配置](docs/api-and-configuration.md)。 |
+| 课程和这个仓库是什么关系？ | 58 课用标准库重建一套教学简化版 `my-careerlens`，讲清机制；完整产品源码（运行时、MCP、桌面、评测）另外精读。课程复现不等于独立开发。 |
+| 学完能写进简历吗？ | 可以，但要求真实增量、固定基线与可复跑证据；只读教程、Fork 改名字不算贡献，边界写在[个人作品路线](tutorials/个人作品/README.md)。 |
+| 和普通 RAG demo 的区别？ | 三条执行路径、可靠运行时、受控工具执行与可复跑评测，而不是只有一次检索加生成。见[核心架构](#核心技术架构)。 |
+| 在哪里提问或反馈？ | 学习卡点用 [Discussions](https://github.com/wenmo-yu/careerlens/discussions)，可复现的缺陷用 Issue 模板；都想先看[常见问题文档](tutorials/附/常见问题.md)。 |
 
 ## 参与贡献
 
@@ -211,6 +282,10 @@ docker compose up -d --build
 | [练习与作品展示](https://github.com/wenmo-yu/careerlens/issues/new?template=project-showcase.yml) | 已完成改造，愿意公开 |
 | [Good First Issue](https://github.com/wenmo-yu/careerlens/contribute) | 想获得开源贡献经历 |
 | [贡献指南](CONTRIBUTING.md) · [安全问题](SECURITY.md) | 提交 PR 或报告漏洞 |
+
+## 致谢
+
+课程编排参考了 [ai-agents-from-zero](https://github.com/didilili/ai-agents-from-zero) 的「教程 + 源码 + 实战一条线」结构（见[教程总览](tutorials/README.md)）；产品与工程的取舍记录在[架构决策 ADR](docs/adr/README.md)。界面、教程与案例中的人物、岗位和数据均为合成的教学样例。
 
 ## 许可
 
