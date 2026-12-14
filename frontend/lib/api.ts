@@ -84,6 +84,26 @@ export type JobSelfAssessment = {
   education: "" | "associate" | "bachelor" | "master" | "doctorate" | null;
 };
 
+export type RequirementReviewCandidate = {
+  evidence_id: string;
+  source_name?: string;
+  quote: string;
+  reference_check: "exact_quote" | "reference_only";
+  semantic_review: "not_reviewed" | "partial" | "supported" | "unsupported" | "conflicting";
+  confirmation: "unconfirmed" | "confirmed" | "rejected";
+  review_method?: string;
+};
+
+export type RequirementReview = {
+  requirement_id?: string | null;
+  requirement_name?: string | null;
+  priority?: "required" | "preferred";
+  baseline_status: Match["status"];
+  review_status: "not_checked" | "candidates_found" | "no_candidate" | "degraded" | "conflicting";
+  candidates: RequirementReviewCandidate[];
+  diagnostics?: { reason?: string | null; backend?: string; candidate_count?: number };
+};
+
 export type JobAnalysis = {
   id: string;
   user_id: string;
@@ -92,6 +112,9 @@ export type JobAnalysis = {
   score: number;
   score_applicable?: boolean | null;
   skill_match_score?: number | null;
+  // 1 = written before requirement review; old payloads omit both fields.
+  analysis_schema_version?: number;
+  review_status?: "not_checked" | "candidates_found" | "no_candidate" | "degraded" | "conflicting";
   matches: Match[];
   gaps: Match[];
   learning_path: Array<{
@@ -115,6 +138,17 @@ export type JobAnalysis = {
     self_assessment?: JobSelfAssessment;
     unresolved_required?: boolean;
     unplanned_gaps?: string[];
+    analysis_schema_version?: number;
+    requirement_reviews?: RequirementReview[];
+    review_diagnostics?: {
+      status: string;
+      reason?: string | null;
+      requirements_checked?: number;
+      requirements_pending?: number;
+      candidates?: number;
+      degraded_requirements?: number;
+      truncated?: boolean;
+    };
     group_results?: Array<Pick<Match, "priority" | "status"> & {
       id: string; scorable: boolean; representative?: Pick<Match, "name">;
     }>;

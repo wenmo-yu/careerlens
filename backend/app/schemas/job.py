@@ -49,6 +49,18 @@ class JobAnalysisRead(BaseModel):
     def skill_match_score(self) -> float | None:
         return self.report.get("skill_match_score")
 
+    @computed_field
+    @property
+    def analysis_schema_version(self) -> int:
+        return self.report.get("analysis_schema_version", 1)
+
+    @computed_field
+    @property
+    def review_status(self) -> str:
+        """`not_checked` for records written before W03a."""
+        diagnostics = self.report.get("review_diagnostics") or {}
+        return str(diagnostics.get("status") or "not_checked")
+
 
 class RequirementV2(BaseModel):
     id: str

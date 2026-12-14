@@ -255,7 +255,9 @@ async def report_inputs(
     )
     evidence_by_id = {item.id: item for item in evidence_records}
     freshness = await read_build_status(session, user_id) if profile_dependency else None
-    if not job_analysis_is_current(analysis, profile, set(evidence_by_id), freshness):
+    if not job_analysis_is_current(
+        analysis, profile, set(evidence_by_id), freshness, set(evidence_by_id),
+    ):
         raise StaleJobAnalysisError("Job analysis is out of date. Analyze the JD again.")
     skills = list(supported_skills(profile, set(evidence_by_id)).values())
     grounded_experience = [

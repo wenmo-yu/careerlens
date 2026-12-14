@@ -1,12 +1,16 @@
+import hashlib
+import json
 import re
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.models.evidence import Evidence
 from app.models.job_analysis import JobAnalysis
 from app.models.profile import ProfileItem
-from app.runtime.store import check_write_scope, read_scope
+from app.retrieval.providers import embedding_fingerprint
+from app.runtime.store import DELETION, check_write_scope, read_scope
 from app.schemas.job import JobSelfAssessment, MatchCoverage
 from app.services.job_requirements import (
     extract_requirements_with_fallback,
@@ -15,9 +19,26 @@ from app.services.job_requirements import (
 from app.services.learning_path import build_learning_path
 from app.services.profile import read_profile
 from app.services.profile_state import read_build_status
+from app.services.requirement_review import (
+    REVIEW_POLICY_VERSION,
+    candidate_evidence_ids,
+    review_requirements,
+)
 
 MATCH_METHOD = "weighted_requirements_v4"
+# Report structure version, not the scoring version. 1 = before W03a.
+ANALYSIS_SCHEMA_VERSION = 2
 STATUS_ORDER = {"gap": 0, "unknown": 1, "partial": 2, "strong": 3}
+# Inputs that can change the deterministic match result. Retrieval config and
+# review policy are recorded in the snapshot for comparability, but they do not
+# invalidate a score (ADR 0034).
+FRESHNESS_INPUT_KEYS = (
+    "jd_digest",
+    "evidence_revision",
+    "profile_revision",
+    "built_from_evidence_revision",
+    "self_assessment_digest",
+)
 
 
 def classify_match(level: int, evidence_ids: list[str], minimum_level: int = 3) -> str:
@@ -109,20 +130,71 @@ def aggregate_groups(matches: list[dict]) -> list[dict]:
     return groups
 
 
+def _digest(value) -> str:
+    payload = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def referenced_evidence_ids(matches: list[dict], reviews: list[dict] | None = None) -> list[str]:
+    """Every Evidence id this analysis depends on, for privacy redaction."""
+    ids: set[str] = set()
+    for row in matches or []:
+        for key in ("evidence_ids", "conflicting_evidence_ids"):
+            values = row.get(key)
+            if isinstance(values, list):
+                ids.update(item for item in values if isinstance(item, str))
+    ids.update(candidate_evidence_ids(reviews or []))
+    return sorted(ids)
+
+
+def snapshot_disagreements(snapshot, analysis: JobAnalysis, freshness: dict | None) -> list[str]:
+    """Which inputs changed since the analysis was written.
+
+    Only facts that can change the deterministic match are compared. An empty
+    list means the saved snapshot still describes the current inputs.
+    """
+    if not isinstance(snapshot, dict):
+        return []
+    if freshness is None:
+        return ["profile_freshness"]
+    assessment = JobSelfAssessment.model_validate(
+        (analysis.report or {}).get("self_assessment") or {}
+    )
+    current = {
+        "jd_digest": _digest(analysis.jd_text),
+        "evidence_revision": freshness.get("evidence_revision", 0),
+        "profile_revision": freshness.get("profile_revision", 0),
+        "built_from_evidence_revision": freshness.get("built_from_evidence_revision"),
+        "self_assessment_digest": _digest(assessment.model_dump()),
+    }
+    return [key for key in FRESHNESS_INPUT_KEYS if snapshot.get(key) != current[key]]
+
+
 def job_analysis_is_current(
     analysis: JobAnalysis, profile: list[ProfileItem], valid_ids: set[str],
-    freshness: dict | None = None,
+    freshness: dict | None = None, live_ids: set[str] | None = None,
 ) -> bool:
-    method = analysis.report.get("match_method")
+    report = analysis.report if isinstance(analysis.report, dict) else {}
+    method = report.get("match_method")
     if analysis.privacy_redacted or method != MATCH_METHOD:
         return False
-    if not analysis.report.get("profile_dependency", True):
+    if not report.get("profile_dependency", True):
         return True
     if freshness is None or freshness["status"] != "current":
         return False
-    if analysis.report.get("profile_snapshot") != freshness:
+    if report.get("profile_snapshot") != freshness:
         return False
-    assessment = JobSelfAssessment.model_validate(analysis.report.get("self_assessment") or {})
+    if snapshot_disagreements(report.get("input_snapshot"), analysis, freshness):
+        return False
+    refs = report.get("referenced_evidence_ids")
+    if isinstance(refs, list):
+        if any(not isinstance(ref, str) for ref in refs):
+            return False
+        # `live_ids` is optional so sync readers keep working; callers with a
+        # session should pass the user's live Evidence ids (ADR 0034).
+        if live_ids is not None and any(ref not in live_ids for ref in refs):
+            return False
+    assessment = JobSelfAssessment.model_validate(report.get("self_assessment") or {})
     matches, score = match_requirements(
         analysis.requirements, profile, valid_ids, _confirmed_names(assessment),
     )
@@ -182,14 +254,65 @@ async def analyze_job(
 
 
 async def prepare_job_analysis(session: AsyncSession, user_id: str, **kwargs) -> dict:
+    if "requirements" not in kwargs or "extraction" not in kwargs:
+        requirements, extraction = await extract_requirements_with_fallback(
+            kwargs.get("jd_text", "")
+        )
+        kwargs["requirements"] = kwargs.get("requirements", requirements)
+        kwargs["extraction"] = kwargs.get("extraction", extraction)
     freshness = await read_build_status(session, user_id)
     profile, valid_ids = await job_inputs(session, user_id, require_profile=False)
-    values = prepare_analysis(profile, valid_ids, **kwargs)
+    snapshot = await input_snapshot(
+        session, user_id, jd_text=kwargs.get("jd_text", ""),
+        self_assessment=kwargs.get("self_assessment"), freshness=freshness,
+    )
+    values = prepare_analysis(profile, valid_ids, snapshot=snapshot, **kwargs)
     if values["report"]["profile_dependency"]:
         if freshness["status"] != "current":
             raise ValueError("profile_rebuild_required: 先根据已导入的证据生成或更新画像。")
         values["report"]["profile_snapshot"] = freshness
+    assessment = JobSelfAssessment.model_validate(kwargs.get("self_assessment") or {})
+    reviews, diagnostics = await review_requirements(
+        session, user_id, requirements=values["requirements"], matches=values["matches"],
+        confirmed_gaps=_confirmed_names(assessment),
+    )
+    values["report"]["requirement_reviews"] = reviews
+    values["report"]["review_diagnostics"] = diagnostics
+    values["report"]["referenced_evidence_ids"] = referenced_evidence_ids(
+        values["matches"], reviews,
+    )
     return values
+
+
+async def input_snapshot(
+    session: AsyncSession, user_id: str, *, jd_text: str,
+    self_assessment: dict | None, freshness: dict,
+) -> dict:
+    """Fingerprints of the inputs this analysis was generated from (ADR 0034)."""
+    assessment = JobSelfAssessment.model_validate(self_assessment or {})
+    return {
+        "jd_digest": _digest(jd_text),
+        "evidence_revision": freshness.get("evidence_revision", 0),
+        "profile_revision": freshness.get("profile_revision", 0),
+        "built_from_evidence_revision": freshness.get("built_from_evidence_revision"),
+        "deletion_epoch": await read_scope(session, user_id, DELETION),
+        "retrieval_config_fingerprint": embedding_fingerprint(get_settings()),
+        "review_policy_version": REVIEW_POLICY_VERSION,
+        "self_assessment_digest": _digest(assessment.model_dump()),
+    }
+
+
+async def live_evidence_ids(
+    session: AsyncSession, user_id: str, ids: set[str] | None = None,
+    *, limit: int = 5000,
+) -> set[str]:
+    """Existing Evidence ids for one user, optionally narrowed to `ids`."""
+    query = select(Evidence.id).where(Evidence.user_id == user_id)
+    if ids is not None:
+        if not ids:
+            return set()
+        query = query.where(Evidence.id.in_(ids))
+    return set(await session.scalars(query.limit(limit)))
 
 
 async def job_inputs(
@@ -249,7 +372,7 @@ def _qualification(row: dict, education: str | None) -> dict:
 def prepare_analysis(
     profile: list[ProfileItem], valid_ids: set[str], title: str, jd_text: str, weekly_hours: int,
     requirements: list[dict], extraction: dict,
-    self_assessment: dict | None = None,
+    self_assessment: dict | None = None, *, snapshot: dict | None = None,
 ) -> dict:
     assessment = JobSelfAssessment.model_validate(self_assessment or {})
     matches, score = match_requirements(
@@ -311,6 +434,7 @@ def prepare_analysis(
         "claim_policy": "匹配分反映材料能够支持的能力。无证据项待核实，明确缺口来自用户确认。",
         "requirement_extraction": extraction,
         "match_method": MATCH_METHOD,
+        "analysis_schema_version": ANALYSIS_SCHEMA_VERSION,
         "profile_dependency": profile_dependency,
         "score_applicable": score_applicable,
         "skill_match_score": score if score_applicable else None,
@@ -329,7 +453,15 @@ def prepare_analysis(
         "unplanned_gaps": unplanned,
         "unplanned_count": len(unplanned),
         "learning_path_method": "prerequisite_practice_v3",
+        "referenced_evidence_ids": referenced_evidence_ids(matches),
+        "requirement_reviews": [],
+        "review_diagnostics": {
+            "status": "not_checked", "reason": "not_run",
+            "policy_version": REVIEW_POLICY_VERSION,
+        },
     }
+    if snapshot is not None:
+        report["input_snapshot"] = snapshot
     return {
         "title": title, "jd_text": jd_text, "score": score, "requirements": requirements,
         "matches": matches, "gaps": gaps, "learning_path": learning_path, "report": report,

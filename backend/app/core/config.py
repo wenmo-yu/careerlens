@@ -61,6 +61,14 @@ class Settings(BaseSettings):
     retrieval_query_instruction: str = (
         "Retrieve personal career evidence that supports the user's claim or job requirement."
     )
+    # W03a requirement-level evidence review. Off by default: it adds retrieval
+    # calls to job analysis, and the privacy regression for the new reference
+    # fields must be signed off before real users get it (see ADR 0034).
+    requirement_review_enabled: bool = False
+    requirement_review_max_requirements: int = Field(default=5, ge=0, le=20)
+    requirement_review_top_k: int = Field(default=3, ge=1, le=10)
+    requirement_review_max_candidates: int = Field(default=12, ge=0, le=50)
+    requirement_review_timeout_seconds: float = Field(default=6.0, gt=0, le=60)
     ai_provider: str = "demo"
     ai_failure_policy: str = "allow_fallback"
     ai_base_url: str = "https://api.deepseek.com"
