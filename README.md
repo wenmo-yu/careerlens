@@ -67,6 +67,8 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 这一步的意义是：**离开原作者的完整代码，你能不能自己写出一个基本的 Agent？** 能跑通它，再进 58 节主线，你知道每一层在解决什么问题。
 
+想继续把它变成能启动的小应用，走[教学工程桥接](examples/tutorials/course/bridge/README.md)：同一个 Loop 依次加 HTTP、SQLite、检索、SSE、只读 MCP 与容器，B1–B6 每阶段都能单独运行。
+
 ## 真实产品长什么样
 
 ![CareerLens 职业工作台：当前目标、建议下一步、投递跟进与已整理材料](docs/assets/workbench-overview-ui.jpg)

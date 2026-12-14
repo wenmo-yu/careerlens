@@ -293,6 +293,57 @@ def check_chat_evidence_field() -> list[str]:
     return problems
 
 
+
+def check_bridge_contract() -> list[str]:
+    """B1–B6 教学桥接：文件齐、边界写在文档里、不 import 生产后端。"""
+    bridge = ROOT / "examples/tutorials/course/bridge"
+    required = [
+        "README.md",
+        "app.py",
+        "core.py",
+        "store.py",
+        "mcp_server.py",
+        "mcp_client.py",
+        "requirements.txt",
+        "Dockerfile",
+        "static/index.html",
+        "tests/test_app.py",
+        "tests/test_core.py",
+        "tests/test_mcp.py",
+        "tests/test_store.py",
+    ]
+    problems: list[str] = []
+    for name in required:
+        if not (bridge / name).exists():
+            problems.append(f"bridge missing {name}")
+    readme = bridge / "README.md"
+    if readme.exists():
+        text = readme.read_text(encoding="utf-8")
+        for stage in ("B1", "B2", "B3", "B4", "B5", "B6"):
+            if f"| {stage} |" not in text:
+                problems.append(f"bridge README missing stage row {stage}")
+        if "不是生产服务" not in text:
+            problems.append("bridge README lost the non-production boundary")
+        if "B6" in text and "未在本机构建验证" not in text:
+            problems.append("bridge Docker build status must stay honest")
+    ignore = bridge / ".gitignore"
+    if not ignore.exists() or ".data/" not in ignore.read_text(encoding="utf-8"):
+        problems.append("bridge/.gitignore must ignore the teaching database")
+    if (bridge / ".data").exists():
+        problems.append("bridge/.data exists; teaching DB must not be committed")
+    requirements = bridge / "requirements.txt"
+    if requirements.exists():
+        text = requirements.read_text(encoding="utf-8")
+        for pin in ("fastapi==", "uvicorn=="):
+            if pin not in text:
+                problems.append(f"bridge requirements missing pinned {pin}")
+    for path in bridge.rglob("*.py"):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for pattern in ("from app.", "import app."):
+            if pattern in text and "tests" not in path.parts:
+                problems.append(f"bridge imports production backend: {rel(path)}")
+    return problems
+
 def main() -> int:
     files = collect_markdown()
     problems: list[str] = []
@@ -304,6 +355,7 @@ def main() -> int:
     problems += check_retrieval_contract()
     problems += check_mcp_tool_count()
     problems += check_chat_evidence_field()
+    problems += check_bridge_contract()
     if problems:
         print(f"FAIL: {len(problems)} tutorial quality problem(s)")
         for item in problems[:80]:

@@ -97,8 +97,9 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `backend/app/runtime/agent/` | M3–M8 agent plane：会话、capability、CLI、预热池、调度器、模型网关、工具账本、任务树、计划 | 不生成业务事实；Run/事件/审批的唯一权威仍是数据库 |
 | `tutorials/` | 零基础课程正文与练习 | 教学、概念解释、源码导读 |
 | `examples/` | 跟做脚本和合成夹具 | 验证课程练习是否可复跑 |
+| `examples/tutorials/course/bridge/` | B1–B6 教学桥接：FastAPI、SQLite、检索适配、SSE、只读 MCP、Docker；复用 mini_agent 的 Loop 与夹具 | 教学参考实现，不是生产服务；独立 `.data/` 库，不读真实工作区；B6 镜像未在本机构建验证 |
 | `eval/` | 评测数据集与基线 | 评测口径、回归基线 |
-| `scripts/` | `docker-smoke.ps1`、`verify_agent_runtime_dependencies.py`（T27） | 本地验收、CI 复现、依赖边界审计 |
+| `scripts/` | `docker-smoke.ps1`、`verify_agent_runtime_dependencies.py`（T27）、`check_tutorial_quality.py`（含 bridge 契约） | 本地验收、CI 复现、依赖边界审计 |
 | `browser-helper/` | 浏览器采集扩展 | 授权采集流程、采集脚本 |
 | `.github/` | Issue/PR 模板、dependabot、Actions | CI、发布、Pages、社区模板 |
 
