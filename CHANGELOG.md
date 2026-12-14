@@ -9,7 +9,7 @@ All notable changes to CareerLens are documented here.
 - 新增品牌首图 `docs/assets/readme-banner.svg` 与方形 Logo `docs/assets/logo.svg`；README 首屏改为「品牌图 + 一句话定位 + 六个入口 + 五项指标」。
 - 新增 `learning-roadmap.svg`（概念预备 → 项目主线 → 源码精读 → 独立改造）与 `architecture-overview.svg`（同步问答 / 结构化后台任务 / 持久 Agent 三条执行路径共用业务库）。
 - 重做 `social-preview.svg` 并导出 1280×640 PNG，新增 `readme-banner.png` 供站外分享；移除重复的总览宣传图。
-- README 按求职者视角重组为 15 节：价值主张、六个学习亮点、可离线跑通的最小 Agent、真实工作台界面、学习路线、核心架构、58 课里程碑、个人作品方向、源码精读与面试、产品功能、部署、版本与验证、社区入口、许可。
+- README 按求职者视角重组：价值主张与「适合谁」、六个学习亮点、可离线跑通的最小 Agent、真实工作台界面、学习路线、核心架构、58 课里程碑、个人作品方向与作品结构、源码精读与面试、功能一览（导入/画像、岗位与排期、简历与报告、Copilot 与持久 Agent、数据边界）、仓库结构、四种部署方式、版本与验证、常见问题、社区入口与致谢。
 - 未提供真实录屏/GIF 与真人试学数据；文档继续标注这些为待验证项，不以图片或截图代替验收。
 
 ### 职业工作区重设计
