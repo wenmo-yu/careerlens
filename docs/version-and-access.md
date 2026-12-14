@@ -21,7 +21,7 @@
 | --- | --- | --- |
 | **免安装先看案例** | [公开静态 Demo](https://wenmo-yu.github.io/careerlens/demo-case/) → 「用虚构资料走一遍」 | 浏览器即可：无需 Git、Docker、账号或密钥；虚构数据只在本地会话，刷新/返回/重置正确。合并 `main` 后由 Pages 工作流发布 |
 | **本地完整工作台** | 本地启动后点工作台右上角「案例实操」；或读[界面展示](showcase.md)的真实截图与步骤 | 需要 Git + Docker；可用虚构案例，也可切换真实数据与兼容 API |
-| **用自己的材料** | [快速开始](../README.md#快速开始) → Docker Compose → 工作台导入与岗位分析 | Docker；不需要模型密钥即可用规则示例 |
+| **用自己的材料** | [快速开始](../README.md#本地部署) → Docker Compose → 工作台导入与岗位分析 | Docker；不需要模型密钥即可用规则示例 |
 | **Windows 桌面** | [安装预览与源码启动](../desktop/README.md) → 核对 SHA256 → 首启检查 | Windows 10/11 x64 + WebView2；预览未签名，按发行页说明核对校验值，不要关闭系统安全保护 |
 
 安装、升级、旧数据迁移、卸载再安装、恢复与首启失败提示的验收范围见 [Desktop Host 工作流](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml)；**工作流通过不等于所有 Windows 设备实测通过**。

@@ -1,6 +1,6 @@
 # CareerLens 界面导览
 
-第一次打开可以从「案例体验」开始。林澈的案例带你核对项目原文、看懂岗位要求、调整学习时间、下载材料，最后记下一条投递跟进。也可以直接进工作台自由探索。 [公开案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/) · [本地启动](../README.md#快速开始)
+第一次打开可以从「案例体验」开始。林澈的案例带你核对项目原文、看懂岗位要求、调整学习时间、下载材料，最后记下一条投递跟进。也可以直接进工作台自由探索。 [公开案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/) · [本地启动](../README.md#本地部署)
 
 ![林澈案例的职业工作台，显示下一项学习任务、当前目标、投递跟进和已整理的材料](assets/workbench-overview-ui.jpg)
 
