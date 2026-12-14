@@ -43,6 +43,20 @@ Agent 每轮结束后，`citations` 里的每条记录都写成同一个结构�
 
 旧消息里只有 `support`，读取时按 `reference_only` 之外的语义照旧显示；缺字段一律视为 `not_reviewed`，不会默认成"已支持"。
 
+## 已配置、实际启用与本次降级是三件事
+
+`RETRIEVAL_BACKEND=auto`、`RETRIEVAL_PROVIDER=hash` 是最容易误读的一组默认值：
+
+| 说法 | 事实 |
+| --- | --- |
+| 「配了向量库」 | `auto` 会尝试 Qdrant；不健康时回落到进程内词法，响应里带 `fallback` |
+| 「语义检索」 | `provider=hash` 是确定性词法近似，**不是**语义向量；只有 `qwen` 才是 |
+| 「开了精排」 | `RERANK_STAGES_ENABLED=true` 但 provider 不是 qwen 时，fine 阶段仍是词法 |
+
+`GET /api/v1/runtime/status` 的 `runtime_profile` 给出配置自检（`profile`、`semantic_embeddings`、`fingerprint`、`warnings`、`key_present` 布尔），桌面设置页直接显示。它只看配置；**本次调用是否降级**仍以每轮响应里的 `retrieval.backend/fusion/fallback` 与 `model.fallback` 为准。
+
+换 Embedding 模型、revision、维度或查询前缀都会改变指纹，旧集合不可混用：用新的 `QDRANT_COLLECTION` 重建后再切，健康检查会报 `index_incompatible` 而不是静默错配。
+
 ## Evidence 混合检索
 
 [`retrieval/qdrant_store.py`](../backend/app/retrieval/qdrant_store.py) 将每条 Evidence 建成 Dense 与 Sparse 两个表示：

@@ -4,6 +4,15 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 运行组合、配置自检与检索消融（W05）
+
+- 新增 `deploy/profiles/`：demo / learning / full 三份组合示例，只组合现有环境变量，默认 Compose 行为不变；写明配置优先级与「换 Embedding 必须换集合并重建」。
+- 新增 `services/runtime_profile.py`：区分配置、实际启用与本次降级。返回 `profile`、`semantic_embeddings`（Hash 明确为词法近似，不叫语义）、索引指纹、`key_present` 布尔与配置警告；`/api/v1/runtime/status` 增加 `runtime_profile`，桌面设置页显示运行组合与警告。不含密钥、Prompt 或模型响应。
+- `retrieval/hybrid.py` 增加受控 `strategies` 参数（默认行为不变）；新增 `app/evaluation/retrieval_ablation.py`，对同一合成开发集跑 dense / sparse / exact / hybrid 的 Recall@K 与 MRR，输出固定标注「Hash/词法、非语义、非 CrossEncoder」与数据集指纹。
+- 文档：`api-and-configuration` 增加三档组合；`agent-and-retrieval` 增加「已配置 ≠ 实际启用」；`evaluation-experiments` 增加可直接运行的消融命令；README 部署段指向 `deploy/profiles`。
+- 未执行：真实 Qwen Embedding / Reranker 与 Qdrant 规模下的检索对照（本机无权重与 Key），文档已标注未验证。
+- 验证：后端全部测试通过（新增 13 项：运行组合、警告、密钥不外泄、指纹、消融范围与非法策略）；前端 tsc/ESLint；docs-site 链接检查。
+
 ### 引用的确定性回查（W04a）
 
 - `services/citations.py` 的引用记录改为可版本化结构：保留 `support` 兼容键，新增 `claim_id`、`evidence_refs[{evidence_id, quote, start, end}]`、`reference_check`、`semantic_review`、`review_method`、`confirmation`、`policy_version`。

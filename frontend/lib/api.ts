@@ -1473,6 +1473,30 @@ export type RuntimeCapabilities = {
   limits: Record<string, number>;
 };
 
+export type RuntimeProfile = {
+  profile: "demo" | "learning" | "full" | "custom";
+  label: string;
+  retrieval: {
+    configured_backend: string;
+    embedding: string;
+    semantic_embeddings: boolean;
+    sparse: string;
+    fusion: string;
+    rerank_stages: boolean;
+    fingerprint: string;
+    requires_model_download: boolean;
+  };
+  model: {
+    configured_provider: string;
+    requires_key: boolean;
+    key_present: boolean;
+    failure_policy: string;
+    agent_provider: string;
+    agent_requires_key: boolean;
+  };
+  warnings: Array<{ code: string; message: string }>;
+};
+
 export type RuntimeStatus = {
   protocol: number;
   slots: Record<string, number>;
@@ -1484,6 +1508,7 @@ export type RuntimeStatus = {
     state: "ok" | "stale" | "not_started" | "degraded";
     age_seconds: number | null;
   }>;
+  runtime_profile?: RuntimeProfile;
   generated_at: string;
 };
 

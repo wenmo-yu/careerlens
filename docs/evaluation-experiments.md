@@ -39,6 +39,23 @@
 
 **不要提前填数据**：上表只给"跑什么、比什么"。真实指标必须由你的实现产生。
 
+## 本地检索信号消融（可直接运行）
+
+不接 Qwen 也能先跑一组**受控**消融：同一份数据、同一批查询、同一 TopK，只切换融合信号。
+
+```bash
+cd backend
+DATABASE_URL="sqlite+aiosqlite:///:memory:" python -m app.evaluation.retrieval_ablation --dataset app/evaluation/dev_benchmark_v3.json --k 5
+```
+
+输出每种信号的 `recall_at_k`、`mrr`、查询数与 `retrieval_fingerprint`，并固定写明：
+
+- 这是 **Hash/词法** 的消融，不是 Qwen 语义向量，也不是 CrossEncoder 精排；
+- 数据集是仓库自带的**合成开发集**，分数接近上限不代表真实检索质量；
+- `exact` 只统计整句字面命中，召回天然低，用来观察融合带来的增益。
+
+记录进改造仓库时，必须同时带上 `dataset_sha256`、`k`、`fingerprint`，否则两次结果不可比。真实 Qwen / Qdrant 的对照需要权重与容器，未执行就写「未执行」。
+
 ## 运行示例（RAG 对照）
 
 基线（原版）：

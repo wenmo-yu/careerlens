@@ -187,6 +187,7 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `source_ingestion.py` | 标准化导入流程，把 SourceDocument/ParsedBlock 转成 Evidence |
 | `profile.py` / `profile_updates.py` | 画像重建、条目抽取、修正提案的原子确认 |
 | `jobs.py` / `job_requirements.py` / `learning_path.py` | JD 逐条匹配、权重评分、按每周小时排学习路线；`jobs.py` 另负责输入快照与「当前/历史」判定（ADR 0034） |
+| `runtime_profile.py` | 运行组合自检（demo/learning/full/custom）、语义向量判定、索引指纹与配置警告；只读脱敏，供 `/runtime/status` 与桌面设置页 |
 | `requirement_review.py` | 待核实要求的**有界**补证检索：候选、引文回查与诊断；只展示不评分、不写画像；默认关闭 |
 | `evidence_dependencies.py` | 所有产物「引用了哪些证据」的唯一提取器；隐私清理用它，未知结构按依赖处理 |
 | `reports.py` | 八章节报告生成、版本分配、过期标记 |
