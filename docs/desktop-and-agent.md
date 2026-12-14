@@ -2,6 +2,8 @@
 
 网页和桌面共享 Next.js 工作台。Windows 预览可以使用自带的本机服务，或在「设置」连接启用了鉴权的 HTTPS 服务。网页与连接同一服务器的客户端可使用同一个账号和历史。Windows 桌面还负责本机进程监督、托盘、开机自启和系统通知。
 
+> 执行路径（Copilot / Worker / Scheduler + CLI / mini_agent / TS M0）的责任对照见[系统架构](architecture.md#执行路径与责任)；本文只讲桌面宿主与持久 Agent。
+
 | 需求 | 入口 | 能看到什么 |
 | --- | --- | --- |
 | 在 Windows 安装预览或运行源码 | [桌面安装与源码指南](../desktop/README.md) | Tauri 窗口、本机私有工作区、模型设置及日志 |

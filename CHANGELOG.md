@@ -4,6 +4,14 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 文档与教学纠偏（W01）
+
+- 架构说明新增「执行路径与责任」表：Copilot、Worker、Scheduler + Agent CLI、mini_agent、TypeScript M0 原型分别给出真实入口、职责与「不是什么」；README、桌面/检索文档、源码精读索引和 `agent-runtime/README.md` 统一指向该表，避免把协议原型当生产运行时。
+- 按源码修正上下文窗口描述：`compose_answer` 实际取最近 6 条消息、每条 700 字（原文档写 12 条）。`docs/agent-and-retrieval.md` 与 C03/C06、旧版 02/05/19/20、面试问答同步。
+- `mini_agent` 的参数语义改为明确互斥：默认离线（等价 `--mock`），`--no-mock` 才用真实模型；同时传入直接报错并以 2 退出，不再静默采用 `--no-mock`。新增 `tests/test_cli.py` 5 项，单测 15→20；README、品牌首图、社交预览与首页统计同步为 20。
+- 纠正过期状态：`ROADMAP.md` 改用新锚点、公开 Demo 记为已发布、投递日期/跟进/备注/关联编辑记为已实现并补主线提交；`docs/business-growth-design.md` 与 `docs/version-and-access.md` 同步复核结论和基线 `00b1256`。
+- 验证：`mini_agent` 20 项单测、教程门禁 159 文件 0 问题、docs-site 280 文件 575 链接 0 坏链。未改后端业务逻辑、数据库与 `contracts/`。
+
 ### 开源展示与 README 重构
 
 - 新增品牌首图 `docs/assets/readme-banner.svg` 与方形 Logo `docs/assets/logo.svg`；README 首屏改为「品牌图 + 一句话定位 + 六个入口 + 五项指标」。

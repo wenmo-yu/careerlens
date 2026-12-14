@@ -18,13 +18,13 @@ python3 examples/tutorials/course/mini_agent/main.py \
   --question "查一下 Python 证据" --mock
 ```
 
-默认 `--mock` 用确定性模型 `EchoModel`，无网络、无密钥、结果可复现。它按问题关键词决定是否请求检索工具，工具结果回来后给出答复——足够演示完整回路。
+默认（等价于显式 `--mock`）用确定性模型 `EchoModel`，无网络、无密钥、结果可复现。它按问题关键词决定是否请求检索工具，工具结果回来后给出答复——足够演示完整回路。
 
 选项：
 
 - `--max-turns N`：最多工具轮数（默认 5），到上限会明确以 `stopped_by=max_turns` 结束，不会死循环；
 - `--state-dir examples/tutorials/course/state`：改为读你在 06–08 课产出的 `evidence*.json`，接上自己的课程产物；不传则用自带的两条夹具证据；
-- 不带 `--question` 进入交互模式；`--no-mock` 走真实模型（见下）。
+- 不带 `--question` 进入交互模式；`--no-mock` 切到真实模型（见下）；`--mock` 与 `--no-mock` 互斥，同时传会报错并以退出码 2 结束。
 
 ## 文件与职责
 
@@ -35,7 +35,7 @@ mini_agent/
 ├── tools.py      工具注册表 + 参数 schema + 白名单 + 非法调用拒绝
 ├── agent.py      Agent Loop：模型 → 工具 → 结果回灌 → 再模型 → 终止
 ├── main.py       CLI 入口
-└── tests/        unittest：回路、回灌、多轮、非法工具、终止、空问题
+└── tests/        unittest（20 项）：回路、回灌、多轮、非法工具、终止、CLI 互斥参数
 ```
 
 跑测试：
@@ -56,7 +56,7 @@ python3 -m unittest discover -s examples/tutorials/course/mini_agent/tests -v
 
 ## 可选：接真实模型
 
-去掉 `--mock`，并设置环境变量（密钥只从环境读，不写进任何文件）：
+改用 `--no-mock`（默认模式下不加任何参数仍是 mock），并设置环境变量（密钥只从环境读，不写进任何文件）：
 
 ```bash
 export AGENT_MODEL_URL="https://your-endpoint/v1/chat/completions"
