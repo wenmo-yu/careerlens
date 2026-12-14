@@ -82,7 +82,8 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `docs-site/` | Docsify 教程站壳、侧栏、构建脚本 | 改教程站、发布 Pages、链接/锚点 |
 | `docs/` | 公开技术文档 | 架构、数据、Agent/检索、运维口径；`docs/adr/` 是 V4 决策记录 |
 | `docs/product-capabilities.md` | 工作台输入、处理和导出格式 | 改入口、README 或产品功能时核对 |
-| `docs/assets/saved-job-comparison.jpg` / `docs/assets/resume-workbench.jpg` | 当前工作台的岗位对比与简历版本截图 | README 和界面展示复用，使用虚构资料重拍 |
+| `docs/assets/saved-job-comparison.jpg` / `docs/assets/resume-workbench.jpg` | 历史岗位对比与简历版本截图（旧暖白界面） | 仅作历史展示，改 README 首选 `workbench-overview-ui.jpg` |
+| `docs/assets/readme-banner.svg` · `logo.svg` · `learning-roadmap.svg` · `architecture-overview.svg` · `social-preview.svg` | README 展示体系：品牌首图、Logo、学习路线、三条执行路径架构总览、1280×640 社交预览（另有 `readme-banner.png`、`social-preview.png`） | 改首屏或品牌视觉只动这一组，不新增重复宣传图；生成脚本在仓库外 `tools/gen_brand_assets.py` |
 | `contracts/` | V4 版本化机器可读契约：OpenAPI、API 基线、Runtime JSONL v1、daemon、agent runtime/multi/schedule/role/inbox/mcp-connector/wake/file broker | 改跨端/跨进程接口前先读；不要把 JSONL 日志当业务事实 |
 | `agent-runtime/` | 自研 Agent Core M0 原型：ScriptedModel、内存端口、JSONL 双向 RPC | 只用于验证状态机/协议；不要当生产运行时或安全边界 |
 | `desktop/` | Tauri 2 Host：daemon 自动启动、命名管道控制、托盘、关窗后台、NSIS 构建脚本 | 桌面壳与进程边界；不直连业务库、不替代 daemon |

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700" role="img" aria-labelledby="t d">
+  <title id="t">CareerLens 核心工程架构</title>
+  <desc id="d">Web 与 Windows 共用 FastAPI 业务服务；同步 Copilot、结构化后台任务与持久 Agent 三条执行路径共享业务库，Qdrant 索引可重建，MCP 工具受控执行。</desc>
+  <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#070E18"/><stop offset="0.55" stop-color="#0C1728"/><stop offset="1" stop-color="#0A1524"/>
+  </linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#4FD8EA"/><stop offset="1" stop-color="#7C93FF"/>
+  </linearGradient>
+  <linearGradient id="fadeLine" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#4FD8EA" stop-opacity="0.9"/><stop offset="1" stop-color="#7C93FF" stop-opacity="0.15"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#4FD8EA" stop-opacity="0.18"/><stop offset="1" stop-color="#4FD8EA" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+    <path d="M64 0H0V64" fill="none" stroke="#1B2C42" stroke-width="1" opacity="0.55"/>
+  </pattern>
+  <marker id="arrowhead" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#2E4560"/>
+  </marker>
+  <marker id="arrowCyan" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto">
+    <path d="M0,0 L0,6.4 L8.5,3.2 z" fill="#4FD8EA"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1000" height="700" rx="0" fill="url(#bg)" stroke="none" stroke-width="1"/>
+  <rect x="0" y="0" width="1000" height="700" rx="0" fill="url(#grid)" stroke="none" stroke-width="1" opacity="0.45"/>
+  <rect x="0" y="0" width="5" height="700" rx="0" fill="url(#accent)" stroke="none" stroke-width="1"/>
+  <text x="28" y="50" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="25" font-weight="700" fill="#EEF3FA" text-anchor="start">CareerLens 核心工程架构</text>
+  <text x="28" y="74" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="12.5" font-weight="400" fill="#AABBD2" text-anchor="start">同一个业务库之上有三条不同的执行路径：同步问答、结构化后台任务、持久 Agent</text>
+  <rect x="28" y="88" width="88" height="3" rx="2" fill="url(#accent)" stroke="none" stroke-width="1"/>
+  <text x="28" y="120" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#7B8DA6" text-anchor="start" letter-spacing="1.6">入口</text>
+  <rect x="28" y="130" width="168" height="54" rx="9" fill="#0F1D31" stroke="#22344D" stroke-width="1.1"/>
+  <text x="44" y="154" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13.5" font-weight="400" fill="#EEF3FA" text-anchor="start">浏览器 · Web 工作台</text>
+  <text x="44" y="172" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#7B8DA6" text-anchor="start">Next.js / React</text>
+  <rect x="206" y="130" width="190" height="54" rx="9" fill="#0F1D31" stroke="#22344D" stroke-width="1.1"/>
+  <text x="222" y="154" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13.5" font-weight="400" fill="#EEF3FA" text-anchor="start">Windows 桌面</text>
+  <text x="222" y="172" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#7B8DA6" text-anchor="start">Tauri 2 · WebView2</text>
+  <path d="M402,157 H432" stroke="#2E4560" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+  <rect x="440" y="118" width="532" height="78" rx="10" fill="#0E1E33" stroke="#2A4A68" stroke-width="1.2"/>
+  <text x="458" y="144" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14.5" font-weight="600" fill="#EEF3FA" text-anchor="start">共享业务 API · FastAPI</text>
+  <text x="458" y="164" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">鉴权 · 请求校验 · 领域服务 · MCP Server</text>
+  <text x="458" y="182" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#7B8DA6" text-anchor="start">同步与异步请求都从这里进入</text>
+  <text x="28" y="250" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#7B8DA6" text-anchor="start" letter-spacing="1.6">数据与执行底座</text>
+  <rect x="28" y="262" width="300" height="82" rx="10" fill="#0F1D31" stroke="#2A4A68" stroke-width="1.2"/>
+  <text x="46" y="286" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13.5" font-weight="600" fill="#EEF3FA" text-anchor="start">业务库 · PostgreSQL / SQLite</text>
+  <text x="46" y="306" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#AABBD2" text-anchor="start">唯一事实源：证据原文 · 画像 · 分析 · Run</text>
+  <text x="46" y="324" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#7B8DA6" text-anchor="start">审批 · 审计 · 版本；桌面版用 SQLite</text>
+  <rect x="342" y="262" width="300" height="82" rx="10" fill="#0F1D31" stroke="#22344D" stroke-width="1.1"/>
+  <text x="360" y="286" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13.5" font-weight="600" fill="#EEF3FA" text-anchor="start">向量索引 · Qdrant</text>
+  <text x="360" y="306" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#AABBD2" text-anchor="start">Dense + Sparse 检索索引</text>
+  <text x="360" y="324" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#7B8DA6" text-anchor="start">可从证据重建；异常时降级本地检索</text>
+  <rect x="656" y="262" width="316" height="82" rx="10" fill="#0F1D31" stroke="#22344D" stroke-width="1.1"/>
+  <text x="674" y="286" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13.5" font-weight="600" fill="#EEF3FA" text-anchor="start">受控执行 · MCP · 沙箱</text>
+  <text x="674" y="306" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#AABBD2" text-anchor="start">工具白名单 · 审批账本 · 独立 Bearer</text>
+  <text x="674" y="324" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#7B8DA6" text-anchor="start">Windows AppContainer 内启动 MCP 服务</text>
+  <text x="28" y="368" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11" font-weight="400" fill="#7B8DA6" text-anchor="start" letter-spacing="1.6">三条执行路径</text>
+  <rect x="28" y="380" width="300" height="200" rx="10" fill="#0F1D31" stroke="#22344D" stroke-width="1.2"/>
+  <rect x="28" y="380" width="300" height="3" rx="2" fill="url(#accent)" stroke="none" stroke-width="1" opacity="0.9"/>
+  <text x="44" y="408" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="700" fill="#EEF3FA" text-anchor="start">A · 同步问答</text>
+  <text x="312" y="407" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="10" font-weight="400" fill="#7C93FF" text-anchor="end">Copilot</text>
+  <rect x="44" y="416" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="54" y="433" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">POST /chat</text>
+  <rect x="44" y="446" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="54" y="463" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">LangGraph 意图路由</text>
+  <rect x="44" y="476" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="54" y="493" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">Dense + Sparse / RRF</text>
+  <rect x="44" y="506" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="54" y="523" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">引用校验与降级标注</text>
+  <text x="44" y="566" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="10.5" font-weight="400" fill="#7B8DA6" text-anchor="start">一次请求内完成，不做长任务</text>
+  <rect x="342" y="380" width="300" height="200" rx="10" fill="#0F1D31" stroke="#22344D" stroke-width="1.2"/>
+  <rect x="342" y="380" width="300" height="3" rx="2" fill="url(#accent)" stroke="none" stroke-width="1" opacity="0.7"/>
+  <text x="358" y="408" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="700" fill="#EEF3FA" text-anchor="start">B · 结构化后台任务</text>
+  <text x="626" y="407" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="10" font-weight="400" fill="#7C93FF" text-anchor="end">Run / Step / Event</text>
+  <rect x="358" y="416" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="368" y="433" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">POST /runs 建 Run</text>
+  <rect x="358" y="446" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="368" y="463" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">Worker 领取租约</text>
+  <rect x="358" y="476" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="368" y="493" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">fencing 与幂等提交</text>
+  <rect x="358" y="506" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="368" y="523" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">SSE 事件流与恢复</text>
+  <text x="358" y="566" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="10.5" font-weight="400" fill="#7B8DA6" text-anchor="start">提交即终态，断线可续看</text>
+  <rect x="656" y="380" width="300" height="200" rx="10" fill="#0F1D31" stroke="#22344D" stroke-width="1.2"/>
+  <rect x="656" y="380" width="300" height="3" rx="2" fill="url(#accent)" stroke="none" stroke-width="1" opacity="0.5"/>
+  <text x="672" y="408" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="700" fill="#EEF3FA" text-anchor="start">C · 持久 Agent</text>
+  <text x="940" y="407" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="10" font-weight="400" fill="#7C93FF" text-anchor="end">Agent Harness</text>
+  <rect x="672" y="416" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="682" y="433" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">消息 + Idempotency-Key</text>
+  <rect x="672" y="446" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="682" y="463" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">Scheduler 绑定会话</text>
+  <rect x="672" y="476" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="682" y="493" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">Agent CLI（Runtime JSONL）</text>
+  <rect x="672" y="506" width="268" height="25" rx="5" fill="#0B1727" stroke="#1E3049" stroke-width="1"/>
+  <text x="682" y="523" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="11.5" font-weight="400" fill="#AABBD2" text-anchor="start">受信网关：模型 / 工具 / MCP</text>
+  <text x="672" y="566" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="10.5" font-weight="400" fill="#7B8DA6" text-anchor="start">写工具先审批，会话可恢复</text>
+  <text x="28" y="682" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="10.5" font-weight="400" fill="#7B8DA6" text-anchor="start">宣传用简化图：三条路径共享业务库与领域服务，不代表同一个 Agent 运行时；细节以 docs/architecture.md 与源码为准。</text>
+</svg>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" width="1600" height="600" role="img" aria-labelledby="t d">
+  <title id="t">CareerLens 品牌首图</title>
+  <desc id="d">CareerLens：从零构建 AI Agent 项目的开源工程实战教程。18+58 节课程、10 个源码专题、8 类改造方向、15 项可跑测试。</desc>
+  <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#070E18"/><stop offset="0.55" stop-color="#0C1728"/><stop offset="1" stop-color="#0A1524"/>
+  </linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#4FD8EA"/><stop offset="1" stop-color="#7C93FF"/>
+  </linearGradient>
+  <linearGradient id="fadeLine" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#4FD8EA" stop-opacity="0.9"/><stop offset="1" stop-color="#7C93FF" stop-opacity="0.15"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#4FD8EA" stop-opacity="0.18"/><stop offset="1" stop-color="#4FD8EA" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+    <path d="M64 0H0V64" fill="none" stroke="#1B2C42" stroke-width="1" opacity="0.55"/>
+  </pattern>
+  <marker id="arrowhead" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#2E4560"/>
+  </marker>
+  <marker id="arrowCyan" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto">
+    <path d="M0,0 L0,6.4 L8.5,3.2 z" fill="#4FD8EA"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1600" height="600" rx="0" fill="url(#bg)" stroke="none" stroke-width="1"/>
+  <rect x="0" y="0" width="1600" height="600" rx="0" fill="url(#grid)" stroke="none" stroke-width="1" opacity="0.5"/>
+  <ellipse cx="1210" cy="250" rx="430" ry="340" fill="url(#glow)"/>
+  <rect x="0" y="0" width="7" height="600" rx="0" fill="url(#accent)" stroke="none" stroke-width="1"/>
+  <circle cx="1235" cy="292" r="248" fill="none" stroke="#162A40" stroke-width="1.2" stroke-dasharray="2 9"/>
+  <circle cx="1235" cy="292" r="206" fill="none" stroke="#223A55" stroke-width="1.3"/>
+  <circle cx="1235" cy="292" r="168" fill="none" stroke="#1B3149" stroke-width="1"/>
+  <line x1="1441.0" y1="292.0" x2="1454.0" y2="292.0" stroke="#2C4866" stroke-width="1.2"/>
+  <line x1="1433.980720215548" y1="345.3167232911193" x2="1439.7762751732826" y2="346.8696375617344" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1413.4012331795943" y1="395.0" x2="1418.597385602301" y2="398.0" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1380.6639969244288" y1="437.66399692442883" x2="1384.9066376115481" y2="441.9066376115481" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1338.0" y1="470.4012331795943" x2="1341.0" y2="475.59738560230096" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1288.3167232911192" y1="490.9807202155481" x2="1289.8696375617344" y2="496.77627517328244" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1235.0" y1="498.0" x2="1235.0" y2="511.0" stroke="#2C4866" stroke-width="1.2"/>
+  <line x1="1181.6832767088806" y1="490.9807202155481" x2="1180.1303624382656" y2="496.77627517328244" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1132.0" y1="470.4012331795944" x2="1129.0" y2="475.597385602301" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1089.3360030755712" y1="437.66399692442883" x2="1085.0933623884519" y2="441.9066376115481" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1056.5987668204057" y1="395.0" x2="1051.402614397699" y2="398.0" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1036.019279784452" y1="345.31672329111933" x2="1030.2237248267174" y2="346.86963756173446" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1029.0" y1="292.0" x2="1016.0" y2="292.0" stroke="#2C4866" stroke-width="1.2"/>
+  <line x1="1036.019279784452" y1="238.68327670888073" x2="1030.2237248267174" y2="237.1303624382656" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1056.5987668204057" y1="188.99999999999997" x2="1051.402614397699" y2="185.99999999999997" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1089.3360030755712" y1="146.33600307557123" x2="1085.0933623884519" y2="142.09336238845194" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1132.0" y1="113.59876682040567" x2="1129.0" y2="108.40261439769904" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1181.6832767088808" y1="93.01927978445192" x2="1180.1303624382656" y2="87.22372482671753" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1235.0" y1="86.0" x2="1235.0" y2="73.0" stroke="#2C4866" stroke-width="1.2"/>
+  <line x1="1288.3167232911192" y1="93.0192797844519" x2="1289.8696375617344" y2="87.2237248267175" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1338.0" y1="113.59876682040564" x2="1341.0" y2="108.40261439769901" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1380.6639969244288" y1="146.33600307557117" x2="1384.906637611548" y2="142.09336238845188" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1413.4012331795943" y1="188.99999999999991" x2="1418.5973856023008" y2="185.9999999999999" stroke="#1E3349" stroke-width="1.2"/>
+  <line x1="1433.980720215548" y1="238.68327670888073" x2="1439.7762751732826" y2="237.13036243826562" stroke="#1E3349" stroke-width="1.2"/>
+  <path d="M1138.29,110.11 A206,206 0 0 1 1361.83,454.33" fill="none" stroke="#4FD8EA" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/>
+  <path d="M1312.80,211.43 A112,112 0 1 1 1157.20,211.43" fill="none" stroke="url(#accent)" stroke-width="30" stroke-linecap="round" opacity="1.0"/><circle cx="1235" cy="292" r="51.52" fill="none" stroke="url(#accent)" stroke-width="6.6" opacity="0.42"/>
+  <circle cx="1138.2888580661065" cy="110.11279587106105" r="4.5" fill="#4FD8EA" stroke="none" stroke-width="1"/>
+  <circle cx="1361.8262639170857" cy="454.33021524298476" r="4.5" fill="#4FD8EA" stroke="none" stroke-width="1"/>
+  <text x="96" y="104" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="600" fill="#4FD8EA" text-anchor="start" letter-spacing="3.2">OPEN SOURCE  ·  AI AGENT ENGINEERING</text>
+  <text x="96" y="212" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="98" font-weight="800" fill="#EEF3FA" text-anchor="start" letter-spacing="-1">CareerLens</text>
+  <text x="96" y="272" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="36" font-weight="600" fill="#D6E2F2" text-anchor="start">从零构建你的 AI Agent 项目</text>
+  <rect x="96" y="302" width="65.2" height="36" rx="18" fill="#0D1B2D" stroke="#27405B" stroke-width="1"/>
+  <text x="128.6" y="326" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="15" font-weight="400" fill="#AABBD2" text-anchor="middle">RAG</text>
+  <rect x="173.2" y="302" width="127.60000000000001" height="36" rx="18" fill="#0D1B2D" stroke="#27405B" stroke-width="1"/>
+  <text x="237.0" y="326" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="15" font-weight="400" fill="#AABBD2" text-anchor="middle">LangGraph</text>
+  <rect x="312.8" y="302" width="65.2" height="36" rx="18" fill="#0D1B2D" stroke="#27405B" stroke-width="1"/>
+  <text x="345.40000000000003" y="326" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="15" font-weight="400" fill="#AABBD2" text-anchor="middle">MCP</text>
+  <rect x="390.0" y="302" width="169.20000000000002" height="36" rx="18" fill="#0D1B2D" stroke="#27405B" stroke-width="1"/>
+  <text x="474.6" y="326" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="15" font-weight="400" fill="#AABBD2" text-anchor="middle">Agent Harness</text>
+  <text x="96" y="430" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="42" font-weight="700" fill="#4FD8EA" text-anchor="start">18+58</text>
+  <text x="96" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#7B8DA6" text-anchor="start" letter-spacing="1.2">系统课程</text>
+  <text x="268" y="430" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="42" font-weight="700" fill="#7C93FF" text-anchor="start">10</text>
+  <text x="268" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#7B8DA6" text-anchor="start" letter-spacing="1.2">源码专题</text>
+  <line x1="234" y1="398" x2="234" y2="452" stroke="#233650" stroke-width="1"/>
+  <text x="440" y="430" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="42" font-weight="700" fill="#4FD8EA" text-anchor="start">8</text>
+  <text x="440" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#7B8DA6" text-anchor="start" letter-spacing="1.2">改造方向</text>
+  <line x1="406" y1="398" x2="406" y2="452" stroke="#233650" stroke-width="1"/>
+  <text x="612" y="430" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="42" font-weight="700" fill="#7C93FF" text-anchor="start">15</text>
+  <text x="612" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#7B8DA6" text-anchor="start" letter-spacing="1.2">可跑测试</text>
+  <line x1="578" y1="398" x2="578" y2="452" stroke="#233650" stroke-width="1"/>
+  <line x1="96" y1="496" x2="1504" y2="496" stroke="#1B2C42" stroke-width="1"/>
+  <text x="96" y="536" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="19" font-weight="400" fill="#AABBD2" text-anchor="start">面向 AI Agent 实习与校招的开源工程实战项目</text>
+  <text x="96" y="570" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="15" font-weight="400" fill="#7B8DA6" text-anchor="start">MIT · github.com/wenmo-yu/careerlens</text>
+</svg>

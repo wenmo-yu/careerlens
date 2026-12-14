@@ -4,6 +4,14 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 开源展示与 README 重构
+
+- 新增品牌首图 `docs/assets/readme-banner.svg` 与方形 Logo `docs/assets/logo.svg`；README 首屏改为「品牌图 + 一句话定位 + 六个入口 + 五项指标」。
+- 新增 `learning-roadmap.svg`（概念预备 → 项目主线 → 源码精读 → 独立改造）与 `architecture-overview.svg`（同步问答 / 结构化后台任务 / 持久 Agent 三条执行路径共用业务库）。
+- 重做 `social-preview.svg` 并导出 1280×640 PNG，新增 `readme-banner.png` 供站外分享；移除重复的总览宣传图。
+- README 按求职者视角重组为 15 节：价值主张、六个学习亮点、可离线跑通的最小 Agent、真实工作台界面、学习路线、核心架构、58 课里程碑、个人作品方向、源码精读与面试、产品功能、部署、版本与验证、社区入口、许可。
+- 未提供真实录屏/GIF 与真人试学数据；文档继续标注这些为待验证项，不以图片或截图代替验收。
+
 ### 职业工作区重设计
 
 - 官网、工作区和开发学习使用各自的入口。职业首页根据真实资料与当前分析给出下一步，旧分区锚点及报告、分析与提案结果链接可继续打开。
@@ -21,7 +29,7 @@ All notable changes to CareerLens are documented here.
 - **多维评分 UI**：评分区新增四状态占比条（充分支持/部分支持/待核实/确认缺口）与「至少部分有证据」覆盖率，分母为可计分组数，不展示录用概率。
 - 两张新表已接入数据导出与账号删除；后端全量 583 项测试通过。
 - 岗位匹配页新增「与你的目标岗位相关的项目实践」：按缺口名称映射到现行课程与改造任务，附成果回流指引；这是教学导航，不参与评分，不声称学完即满足岗位要求。
-- 新增项目总览图与社交预览图（`docs/assets/project-overview.svg`、`social-preview.svg`）；总览图放在 README 首屏，明确标注为结构说明图而非界面截图。
+- 新增品牌首图、学习路线图、架构总览图与社交预览图（见上节「开源展示与 README 重构」）；README 首屏使用品牌图，示意图均标注为结构说明而非界面截图。
 
 ### 文档与学习路线
 

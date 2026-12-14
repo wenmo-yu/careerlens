@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="t d">
+  <title id="t">CareerLens Logo</title>
+  <desc id="d">深色圆角方块中的镜头光圈标记，青色到靛蓝渐变。</desc>
+  <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#070E18"/><stop offset="0.55" stop-color="#0C1728"/><stop offset="1" stop-color="#0A1524"/>
+  </linearGradient>
+  <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#4FD8EA"/><stop offset="1" stop-color="#7C93FF"/>
+  </linearGradient>
+  <linearGradient id="fadeLine" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#4FD8EA" stop-opacity="0.9"/><stop offset="1" stop-color="#7C93FF" stop-opacity="0.15"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#4FD8EA" stop-opacity="0.18"/><stop offset="1" stop-color="#4FD8EA" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+    <path d="M64 0H0V64" fill="none" stroke="#1B2C42" stroke-width="1" opacity="0.55"/>
+  </pattern>
+  <marker id="arrowhead" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
+    <path d="M0,0 L0,6 L8,3 z" fill="#2E4560"/>
+  </marker>
+  <marker id="arrowCyan" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto">
+    <path d="M0,0 L0,6.4 L8.5,3.2 z" fill="#4FD8EA"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="256" height="256" rx="56" fill="#0B1524" stroke="#22344D" stroke-width="2"/>
+  <circle cx="128" cy="128" r="84" fill="none" stroke="#1E324B" stroke-width="1.5"/>
+  <path d="M164.12,90.59 A52,52 0 1 1 91.88,90.59" fill="none" stroke="url(#accent)" stroke-width="15" stroke-linecap="round" opacity="1.0"/><circle cx="128" cy="128" r="23.92" fill="none" stroke="url(#accent)" stroke-width="3.3" opacity="0.42"/>
+</svg>
