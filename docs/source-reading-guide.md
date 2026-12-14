@@ -36,6 +36,19 @@
 | S09 | 桌面 Harness | daemon、CLI、IPC、进程监督 | `desktop/`、`backend/app/runtime/daemon/` | [桌面与持久 Agent](desktop-and-agent.md) |
 | S10 | Agent 评测 | 评测指标、基线、回归测试 | `backend/app/evaluation/`、`eval/` | [评测与运维](evaluation-and-operations.md) |
 
+## 读生产源码前先跑一遍教学桥接
+
+如果还没写过 HTTP、持久化、事件流和工具协议，先做 [`examples/tutorials/course/bridge/`](../examples/tutorials/course/bridge/README.md) 的 B1–B6。它用同一个 Agent Loop 补工程层，读完再看生产实现能对上位置：
+
+| 桥接阶段 | 生产入口 |
+| --- | --- |
+| B1 HTTP 与校验 | `backend/app/api/`、`schemas/` |
+| B2 会话持久化 | `backend/app/models/`、Alembic 迁移 |
+| B3 检索适配 | `backend/app/retrieval/` |
+| B4 事件流 | `backend/app/runtime/`（Run/Step/Event、SSE、续订） |
+| B5 MCP | `backend/app/mcp/`、`runtime/sandbox.py` |
+| B6 容器 | `docker-compose.yml` 与生产部署说明 |
+
 > 持久 Agent 的生产入口是 `backend/app/runtime/agent/`（Scheduler + Python CLI）；`agent-runtime/` 的 TypeScript Core 是 M0 协议原型，不能当作生产运行时阅读或接入。五个执行入口的职责对照见[系统架构](architecture.md#执行路径与责任)。
 
 ---

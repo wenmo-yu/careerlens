@@ -58,3 +58,18 @@ course/
 ├── smoke.py         环境自检
 └── state/           你的本地工作数据（gitignore）
 ```
+
+## 从最小 Agent 到可启动的小应用：`bridge/`
+
+`mini_agent` 之后如果想知道"真实应用还差哪几层"，看 [`bridge/`](bridge/README.md)。它在同一个 Agent Loop 上依次加 HTTP、SQLite、检索适配、SSE、只读 MCP 和容器，共 B1–B6 六个阶段：
+
+| 阶段 | 加什么 | 对应主线 |
+| --- | --- | --- |
+| B1 | FastAPI 问答与参数校验 | 42 / 48 |
+| B2 | SQLite 会话与消息恢复 | 05 / 35 |
+| B3 | 词法默认，显式启用真实 embedding | 10–14 |
+| B4 | SSE 观察模型与工具事件 | 38 |
+| B5 | 只读 MCP 工具与白名单 | 50–52 |
+| B6 | Docker 启动与数据卷 | 快速开始 |
+
+桥接目录独立依赖、独立教学库、只用合成证据；它不改 `state/` 契约，也不读取真实工作区。FastAPI 未安装时，测试会自动跳过 HTTP 层。

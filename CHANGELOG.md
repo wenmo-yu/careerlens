@@ -4,6 +4,14 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 教学工程桥接 B1–B6（W02）
+
+- 新增 `examples/tutorials/course/bridge/`：复用 mini_agent 的 Agent Loop、工具注册与合成证据，依次提供 FastAPI 问答与校验、SQLite 会话恢复、词法默认/可选 embedding 检索、SSE 事件、只读 MCP 客户端与服务端、Dockerfile 与容器说明。
+- 独立依赖组 `requirements.txt`（固定 fastapi / uvicorn / httpx）与独立教学库 `bridge/.data/`（已忽略）；默认无密钥离线，FastAPI 缺失时 HTTP 测试自动跳过，其余测试仍可运行。
+- 新增 19 项桥接测试与 `Bridge B1-B6` CI 任务；`check_tutorial_quality.py` 增加桥接契约检查（文件齐全、阶段表、非生产声明、Docker 未验证状态、不得引用生产后端）。
+- 文档接入 README、课程总览、学习路线（10–30 分钟 / 7 天 / 21–30 天建议节奏）、个人作品路线与源码精读索引；不修改 `state/` 契约，不复制第二套 Agent Loop。
+- 未验证：Docker 镜像构建（本机无 Docker）、真实 embedding 质量与真人试学；文档与门禁保留这些边界，不写成已完成。
+
 ### 文档与教学纠偏（W01）
 
 - 架构说明新增「执行路径与责任」表：Copilot、Worker、Scheduler + Agent CLI、mini_agent、TypeScript M0 原型分别给出真实入口、职责与「不是什么」；README、桌面/检索文档、源码精读索引和 `agent-runtime/README.md` 统一指向该表，避免把协议原型当生产运行时。

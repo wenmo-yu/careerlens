@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareerLens 教学桥接</title>
+<style>
+  :root { color-scheme: light; --ink:#141821; --muted:#5b6472; --line:#d7dce4; --bg:#f7f8fa; --accent:#2f5bea; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 780px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; line-height: 1.6; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  textarea { width:100%; min-height:78px; resize:vertical; font:inherit; padding:10px; border:1px solid var(--line); border-radius:8px; }
+  .row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  #answer { white-space:pre-wrap; line-height:1.65; }
+  #events { font-family: ui-monospace,Consolas,monospace; font-size:12px; color:var(--muted); background:#0f1420; color:#c7d2e4; border-radius:8px; padding:12px; min-height:80px; max-height:220px; overflow:auto; }
+  .hint { font-size:12px; color:var(--muted); margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>CareerLens 教学桥接</h1>
+  <p class="lead">B1–B4：HTTP 问答、SQLite 会话恢复、词法检索与 SSE 事件流。仅在本机运行，使用合成证据，不接真实资料。</p>
+
+  <section class="panel">
+    <strong>会话：</strong><code id="session">创建中…</code>
+    <div class="row">
+      <button id="reset" class="secondary" type="button">新建会话</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <textarea id="question" placeholder="例如：查一下 Python 证据">查一下 Python 证据</textarea>
+    <div class="row">
+      <button id="send" type="button">普通问答</button>
+      <button id="stream" class="secondary" type="button">SSE 观察</button>
+    </div>
+    <p class="hint">普通问答看结果；SSE 看模型与工具事件。简化版，不做断线重放。</p>
+  </section>
+
+  <section class="panel">
+    <strong>答复</strong>
+    <p id="answer">尚未提问。</p>
+  </section>
+
+  <section class="panel">
+    <strong>事件</strong>
+    <div id="events">等待事件…</div>
+  </section>
+</main>
+<script>
+const state = { id: null, source: null };
+const $ = (id) => document.getElementById(id);
+
+async function newSession() {
+  if (state.source) { state.source.close(); state.source = null; }
+  const response = await fetch("/api/sessions", { method: "POST" });
+  const data = await response.json();
+  state.id = data.id;
+  $("session").textContent = data.id;
+  $("answer").textContent = "尚未提问。";
+  $("events").textContent = "等待事件…";
+}
+
+async function ask() {
+  const question = $("question").value.trim();
+  if (!question || !state.id) return;
+  $("send").disabled = true;
+  $("answer").textContent = "思考中…";
+  try {
+    const response = await fetch(`/api/sessions/${state.id}/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question })
+    });
+    const data = await response.json();
+    $("answer").textContent = response.ok ? data.answer : `请求失败：${data.detail || response.status}`;
+    if (response.ok) {
+      $("events").textContent = `工具调用：${data.tool_calls.join(", ") || "无"}\n停止原因：${data.stopped_by}`;
+    }
+  } finally {
+    $("send").disabled = false;
+  }
+}
+
+function stream() {
+  const question = $("question").value.trim();
+  if (!question || !state.id) return;
+  if (state.source) state.source.close();
+  $("events").textContent = "";
+  const url = `/api/sessions/${state.id}/stream?question=${encodeURIComponent(question)}`;
+  const source = new EventSource(url);
+  state.source = source;
+  const names = ["open", "turn_start", "model", "model_reply", "tool_start", "tool_end", "retrieval_fallback", "turn_end", "close", "error"];
+  names.forEach((name) => {
+    source.addEventListener(name, (event) => {
+      $("events").textContent += `[${name}] ${event.data}\n`;
+      $("events").scrollTop = $("events").scrollHeight;
+      if (name === "turn_end") {
+        $("answer").textContent = "本轮结束，详见上方事件；会话历史已写入 SQLite。";
+      }
+      if (name === "close" || name === "error") source.close();
+    });
+  });
+}
+
+$("reset").addEventListener("click", newSession);
+$("send").addEventListener("click", ask);
+$("stream").addEventListener("click", stream);
+newSession();
+</script>
+</body>
+</html>

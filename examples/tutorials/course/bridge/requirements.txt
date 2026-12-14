@@ -1,0 +1,6 @@
+# B1/B4 教学服务依赖（与 mini_agent 的零依赖路径隔离）。
+# 只在本目录需要；mini_agent 与 01–58 主线仍可用标准库离线运行。
+fastapi==0.168.0
+uvicorn==0.56.0
+# httpx 仅测试用（TestClient）。
+httpx==0.29.0
