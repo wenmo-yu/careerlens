@@ -36,6 +36,8 @@
 | S09 | 桌面 Harness | daemon、CLI、IPC、进程监督 | `desktop/`、`backend/app/runtime/daemon/` | [桌面与持久 Agent](desktop-and-agent.md) |
 | S10 | Agent 评测 | 评测指标、基线、回归测试 | `backend/app/evaluation/`、`eval/` | [评测与运维](evaluation-and-operations.md) |
 
+> 持久 Agent 的生产入口是 `backend/app/runtime/agent/`（Scheduler + Python CLI）；`agent-runtime/` 的 TypeScript Core 是 M0 协议原型，不能当作生产运行时阅读或接入。五个执行入口的职责对照见[系统架构](architecture.md#执行路径与责任)。
+
 ---
 
 ## S01 · 系统架构

@@ -20,7 +20,7 @@ flowchart LR
 | --- | --- | --- |
 | `understand_intent` | 按问题关键词识别证据解释、技能缺口、方向、画像或修正意图 | 通用任务规划器 |
 | `retrieve_evidence` | 限定当前用户，检索最多 5 条相关 Evidence | 跨用户全局知识搜索 |
-| `compose_answer` | 先准备确定性答案；启用模型时把本次问题、意图、画像、检索证据与最近 12 条历史消息一并装配为模型输入，要求结构化 `answer` 与 `cited_evidence_ids`，过滤未检索到的 ID | 对自然语言每个断言的形式化证明 |
+| `compose_answer` | 先准备确定性答案；启用模型时把本次问题、意图、画像、检索证据与最近 6 条历史消息（每条截到 700 字）一并装配为模型输入，要求结构化 `answer` 与 `cited_evidence_ids`，过滤未检索到的 ID | 对自然语言每个断言的形式化证明 |
 | `compose_gap_answer` | 从指定或最近一次同用户的 `JobAnalysis` 回答缺口与下一步实践 | 模型自主生成的新岗位结论 |
 | `memory_guidance` | 提醒用户通过现有“草案 → 确认”接口更新长期画像 | 在聊天中静默写入长期记忆 |
 

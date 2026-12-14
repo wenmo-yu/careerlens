@@ -22,7 +22,20 @@ from tools import build_registry  # noqa: E402
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="最小可运行 Agent 教学应用")
     parser.add_argument("--question", help="要问的问题；不传则进入交互模式")
-    parser.add_argument("--mock", action="store_true", help="用确定性模型（默认，离线）")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--mock",
+        dest="mock",
+        action="store_true",
+        default=True,
+        help="用确定性模型（默认，离线）",
+    )
+    mode.add_argument(
+        "--no-mock",
+        dest="mock",
+        action="store_false",
+        help="使用真实模型（需环境变量）；与 --mock 互斥",
+    )
     parser.add_argument("--max-turns", type=int, default=5, help="最多工具轮数，默认 5")
     parser.add_argument(
         "--state-dir",
@@ -30,13 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="可选：读课程 state/ 目录里的 evidence 产物；不传则用自带夹具",
     )
-    parser.add_argument("--no-mock", action="store_true", help="使用真实模型（需环境变量）")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    use_mock = not args.no_mock
+    use_mock = args.mock
     try:
         model = build_model(use_mock)
     except ValueError as exc:

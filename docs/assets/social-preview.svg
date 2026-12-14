@@ -46,7 +46,7 @@
   <rect x="483.0" y="372" width="180.0" height="42" rx="21" fill="#0F1E33" stroke="#2A4460" stroke-width="1"/>
   <text x="573.0" y="399" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#AABBD2" text-anchor="middle">A1–A8 改造方向</text>
   <rect x="677.0" y="372" width="150.0" height="42" rx="21" fill="#0F1E33" stroke="#2A4460" stroke-width="1"/>
-  <text x="752.0" y="399" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#AABBD2" text-anchor="middle">15 项可跑测试</text>
+  <text x="752.0" y="399" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#AABBD2" text-anchor="middle">20 项可跑测试</text>
   <text x="80" y="500" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="19" font-weight="400" fill="#7B8DA6" text-anchor="start" letter-spacing="0.5">系统教程 · 完整源码 · 独立改造 · 面试准备</text>
   <text x="80" y="572" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="17" font-weight="400" fill="#4FD8EA" text-anchor="start">github.com/wenmo-yu/careerlens</text>
   <text x="1200" y="572" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="16" font-weight="400" fill="#7B8DA6" text-anchor="end">MIT</text>

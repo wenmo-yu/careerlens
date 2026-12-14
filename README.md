@@ -20,7 +20,7 @@
     <td align="center"><b>9</b><br>个工程里程碑</td>
     <td align="center"><b>10</b><br>个源码专题</td>
     <td align="center"><b>8</b><br>类改造方向</td>
-    <td align="center"><b>15</b><br>项最小 Agent 测试</td>
+    <td align="center"><b>20</b><br>项最小 Agent 测试</td>
   </tr>
 </table>
 
@@ -49,7 +49,7 @@
 | 亮点 | 你能得到什么 |
 | --- | --- |
 | **从零到完整工程的系统教程** | 18 节概念课、58 节贯穿项目课、9 个工程里程碑。不是框架使用笔记，而是围绕同一个真实项目逐层深入，每课产出写进 `state/`，下一课直接读取。 |
-| **不需要密钥就能跑通的 Agent** | `mini_agent` 用 5 个源文件讲清模型调用、工具注册、Agent Loop、结果回灌与多轮会话，自带 15 项测试，一行命令离线复跑。 |
+| **不需要密钥就能跑通的 Agent** | `mini_agent` 用 5 个源文件讲清模型调用、工具注册、Agent Loop、结果回灌与多轮会话，自带 20 项测试，一行命令离线复跑。 |
 | **不止于 RAG 和简单工作流** | 深入 Agent Harness、会话管理、任务恢复、幂等机制、MCP 权限、SSE 事件流与桌面进程通信，学习完整工程里的设计取舍，而不只是跑通 demo。 |
 | **打造属于自己的项目** | 8 类开放式改造方向，分基础实践、工程改造、进阶研究三档深度；固定基线、对照实验、作品模板都有要求，而不是让所有人复制同一个项目。 |
 | **用测试和实验验证成果** | 合成评测集、数据集指纹、受控变量与前后指标对照，让"我做过"有可复跑的证据，而不是只在简历上写一句话。 |
@@ -92,7 +92,7 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 ![CareerLens 核心工程架构：Web 与桌面共享业务 API，三条执行路径共用业务库](docs/assets/architecture-overview.svg)
 
-同一份业务库之上有三条执行路径：同步 Copilot 问答、结构化后台任务（Run/Step/Event + Worker）、持久 Agent（Scheduler + 每会话 CLI）。下面这些技术不是名词，而是各有真实实现、教程与源码入口的模块：
+同一份业务库之上有三条执行路径：同步 Copilot 问答、结构化后台任务（Run/Step/Event + Worker）、持久 Agent（Scheduler + 每会话 CLI）。**生产持久 Agent 在 `backend/app/runtime/agent/`；`agent-runtime/` 的 TypeScript 实现只是 M0 协议原型，`mini_agent` 是教学最小回路，三者不要混为一谈**，责任对照见[执行路径与责任](docs/architecture.md#执行路径与责任)。下面这些技术不是名词，而是各有真实实现、教程与源码入口的模块：
 
 | 核心技术 | 你可以深入掌握的内容 | 入口 |
 | --- | --- | --- |
@@ -213,7 +213,7 @@ my-agent-project/
 careerlens/
 ├── backend/          FastAPI 业务 API、领域服务、运行时、Agent CLI、MCP
 ├── frontend/         Next.js 工作台（Web 与 Windows 桌面共用）
-├── agent-runtime/    自研 Agent Core：Runner 与 Runtime JSONL v1 协议
+├── agent-runtime/     Agent Core M0 原型：Runner 与 JSONL 协议验证（非生产）
 ├── desktop/          Tauri 2 宿主：托盘、daemon 监督、NSIS 安装包
 ├── contracts/        机器可读契约：OpenAPI、Runtime、daemon、Agent
 ├── docs/             技术文档、架构 ADR 与源码精读索引 S01–S10

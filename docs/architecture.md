@@ -2,6 +2,20 @@
 
 CareerLens 把用户提供的内容变成可回查的 Evidence，再把它用于画像、JD 匹配、报告和对话。共享业务 API 同时服务浏览器与 Windows 桌面，应用有同步问答、结构化后台任务和持久 Agent 三条执行路径。
 
+## 执行路径与责任
+
+同一个业务库之上有五个容易混淆的入口。它们共用领域服务、用户隔离与权限校验，但职责不同，不能互相替代：
+
+| 名称 | 实际入口 | 负责什么 | 不是什么 |
+| --- | --- | --- | --- |
+| Copilot（同步问答） | [`graph/career.py`](../backend/app/graph/career.py)、[`api/routes/chat.py`](../backend/app/api/routes/chat.py) | 单次请求内的 LangGraph 意图路由、检索、引用校验与答复 | 长任务运行时或后台队列 |
+| Worker（结构化后台任务） | [`runtime/worker.py`](../backend/app/runtime/worker.py)、[`services/`](../backend/app/services/) | 导入、画像重建、岗位分析等 Run/Step 的业务执行 | Agent 会话循环或模型自主规划 |
+| Scheduler + Agent CLI（持久 Agent） | [`runtime/agent/scheduler.py`](../backend/app/runtime/agent/scheduler.py)、[`cli.py`](../backend/app/runtime/agent/cli.py)、[`pipe_gateway.py`](../backend/app/runtime/agent/pipe_gateway.py) | 会话绑定、模型与工具网关、审批、恢复与事件回传 | 业务事实源；Run/审批仍以数据库为准 |
+| mini_agent（教学最小 Agent） | [`examples/tutorials/course/mini_agent/`](../examples/tutorials/course/mini_agent/README.md) | 5 个源文件讲清 Agent Loop、工具回填与多轮会话 | 完整产品、生产服务或可接真实用户数据 |
+| TypeScript Agent Core（M0 原型） | [`agent-runtime/`](../agent-runtime/README.md) | Runtime JSONL v1 协议、状态机与取消/恢复的契约验证 | 生产运行时；当前持久 Agent 由 Python CLI 运行 |
+
+三条执行路径（Copilot / Worker / 持久 Agent）不是三个 Agent 框架，也不共享一次请求的上下文；它们通过业务库、证据生命周期和权限边界保持一致。
+
 ## 组件视图
 
 Web 与桌面共享业务服务。入口接收请求，后台运行时负责耗时操作，业务库存放输入和结果。沿着下表可以定位每一层的代码。
@@ -56,7 +70,7 @@ flowchart LR
 | Agent CLI | 模型回合、工具请求与结果回传 | [Python CLI](../backend/app/runtime/agent/cli.py) · [Runtime 契约](../contracts/agent-runtime-v1.json) |
 | 受信网关 | 模型钥匙、会话授权、工具范围、MCP 审核与执行 | [API 网关](../backend/app/api/routes/agent_internal.py) · [MCP 执行器](../backend/app/runtime/agent/mcp_execution.py) |
 
-TypeScript [Agent Core](../agent-runtime/)提供独立的 Runner 和 JSONL 验证。当前持久 Agent 由 scheduler 启动 Python CLI。
+TypeScript [Agent Core](../agent-runtime/)提供独立的 Runner 和 JSONL 验证，属于 M0 协议原型（见[执行路径与责任](#执行路径与责任)）。当前持久 Agent 由 scheduler 启动 Python CLI。
 
 ## 一次完整请求如何流转
 

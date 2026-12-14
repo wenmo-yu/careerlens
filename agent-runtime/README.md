@@ -1,6 +1,6 @@
 # CareerLens Agent Core — M0 原型
 
-这是 V4 §16.1 / §18.3 的 **M0-04 技术门禁原型**：用 ScriptedModel 和内存端口验证自研 Agent Core 的模型→工具→回灌主循环、审批屏障、取消、安全断点恢复和 Runtime JSONL v1 双向 RPC。
+这是 V4 §16.1 / §18.3 的 **M0-04 技术门禁原型**（与生产运行时的职责对照见[执行路径与责任](../docs/architecture.md#执行路径与责任)）：用 ScriptedModel 和内存端口验证自研 Agent Core 的模型→工具→回灌主循环、审批屏障、取消、安全断点恢复和 Runtime JSONL v1 双向 RPC。
 
 **它不是生产运行时**：没有真实模型、真实业务库、真实文件/网络权限、OS 沙箱、持久化事件游标或 HTTP 鉴权。不要把它接入用户数据，也不要把脚本化结果说成模型推理结果。
 
