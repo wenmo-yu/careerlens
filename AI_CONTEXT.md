@@ -192,7 +192,7 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `reports.py` | 八章节报告生成、版本分配、过期标记 |
 | `knowledge.py` | 知识模式切换的公共逻辑 |
 | `wiki_pages.py` | Wiki 页面唯一写入口：版本、乐观并发、表格行守卫、回滚 |
-| `citations.py` | 回答/页面的引用允许集与 ID 规整 |
+| `citations.py` | 引用允许集与 ID 规整；引用记录含原文偏移、`reference_check`、`semantic_review`、`confirmation`、`policy_version`（ADR 0034 的 W04a） |
 | `privacy.py` | 导出、删除、账号清理、向量补偿 |
 | `audit.py` / `connectors.py` / `evaluation.py` | 审计记录、连接器服务、评测服务封装 |
 | `profile_overview.py` | 画像推荐只读画像聚合与 agent-manifest；覆盖度按有效 Evidence 计算，不用 `ProfileItem.id` 做锚点 |

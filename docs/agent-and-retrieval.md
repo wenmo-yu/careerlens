@@ -28,6 +28,21 @@ flowchart LR
 
 每轮从持久化消息表装配近期历史，图状态存活到本次请求结束。识别不出的问法可走结构化只读分类，指代不明时会请用户补充名称。画像修正经独立 API 确认。答案和报告校验引用 ID，画像中的模型候选还要核对引文的位置。`AI_FAILURE_POLICY` 决定模型调用失败时返回错误还是降级结果。
 
+## 引用记录里有什么
+
+Agent 每轮结束后，`citations` 里的每条记录都写成同一个结构，**四个维度分开**，不合并成一个 "supported"：
+
+| 字段 | 取值 | 谁产生 |
+| --- | --- | --- |
+| `evidence_id` | 允许集合内的 ID；伪造 ID 直接让本轮失败 | `validated_citations()` |
+| `reference_check` / `support` | `exact_quote`（引文能在原文找到）/ `reference_only` | `quote_span()` + 空白归一比较 |
+| `evidence_refs[].start` / `end` | 原文中的字符偏移，可直接高亮；只有逐字匹配才有，不猜位置 | 计算得出 |
+| `semantic_review` | 目前固定 `not_reviewed`：没有经过语义审查，不能读成"支持" | 待 W04 的审查通道 |
+| `confirmation` | 固定 `unconfirmed`，需用户自己判断 | 用户操作 |
+| `policy_version` | `claim-review-v1`，口径变化时递增 | 常量 |
+
+旧消息里只有 `support`，读取时按 `reference_only` 之外的语义照旧显示；缺字段一律视为 `not_reviewed`，不会默认成"已支持"。
+
 ## Evidence 混合检索
 
 [`retrieval/qdrant_store.py`](../backend/app/retrieval/qdrant_store.py) 将每条 Evidence 建成 Dense 与 Sparse 两个表示：
