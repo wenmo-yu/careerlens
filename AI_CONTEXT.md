@@ -186,7 +186,9 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `backend/app/ingestion/claim_strength.py` | 粘贴文本的分句标注和历史纯收藏判断，导入、确定性画像、模型引用过滤共同使用 |
 | `source_ingestion.py` | 标准化导入流程，把 SourceDocument/ParsedBlock 转成 Evidence |
 | `profile.py` / `profile_updates.py` | 画像重建、条目抽取、修正提案的原子确认 |
-| `jobs.py` / `job_requirements.py` / `learning_path.py` | JD 逐条匹配、权重评分、按每周小时排学习路线 |
+| `jobs.py` / `job_requirements.py` / `learning_path.py` | JD 逐条匹配、权重评分、按每周小时排学习路线；`jobs.py` 另负责输入快照与「当前/历史」判定（ADR 0034） |
+| `requirement_review.py` | 待核实要求的**有界**补证检索：候选、引文回查与诊断；只展示不评分、不写画像；默认关闭 |
+| `evidence_dependencies.py` | 所有产物「引用了哪些证据」的唯一提取器；隐私清理用它，未知结构按依赖处理 |
 | `reports.py` | 八章节报告生成、版本分配、过期标记 |
 | `knowledge.py` | 知识模式切换的公共逻辑 |
 | `wiki_pages.py` | Wiki 页面唯一写入口：版本、乐观并发、表格行守卫、回滚 |

@@ -25,6 +25,7 @@ from app.services.jobs import (
     job_comparison_fields,
     job_decision_fields,
     job_inputs,
+    live_evidence_ids,
     persist_analysis,
     prepare_job_analysis,
 )
@@ -85,7 +86,9 @@ async def _analysis(session, user_id, analysis_id, profile, valid_ids):
     if row is None or row.privacy_redacted:
         raise ValueError("Job analysis not found")
     freshness = await read_build_status(session, user_id)
-    if not job_analysis_is_current(row, profile, valid_ids, freshness):
+    if not job_analysis_is_current(
+        row, profile, valid_ids, freshness, await live_evidence_ids(session, user_id),
+    ):
         raise ValueError("Job analysis is out of date. Analyze the JD again.")
     return row
 
@@ -294,7 +297,10 @@ async def save_job_analysis(session, user_id, args, context):
             raise ValueError("Confirm the displayed self-assessment before saving this analysis.")
     profile, evidence_ids = await job_inputs(session, user_id, require_profile=False)
     freshness = await read_build_status(session, user_id)
-    if not job_analysis_is_current(JobAnalysis(**values), profile, evidence_ids, freshness):
+    if not job_analysis_is_current(
+        JobAnalysis(**values), profile, evidence_ids, freshness,
+        await live_evidence_ids(session, user_id),
+    ):
         raise ValueError("The profile evidence changed. Generate a new analysis draft.")
     row = await persist_analysis(session, user_id, values)
     return {"analysis_id": row.id, "plan_id": row.id, "title": row.title}

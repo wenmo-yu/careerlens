@@ -1,6 +1,9 @@
 "use client";
 
-import { getEvidence, type CareerReport, type EvidenceItem, type JobAnalysis, type Match } from "@/lib/api";
+import {
+  getEvidence, type CareerReport, type EvidenceItem, type JobAnalysis, type Match,
+  type RequirementReview,
+} from "@/lib/api";
 import { buildScoreBreakdown } from "@/lib/profile-views";
 import { useState } from "react";
 
@@ -29,6 +32,47 @@ export function EvidenceReference({ id, label, onOpened }: { id: string; label: 
       : source ? <blockquote><strong>{source.source_name}</strong><p>{source.content}</p></blockquote>
       : <small>正在读取证据…</small>}
   </details>;
+}
+
+const baselineLabel: Record<Match["status"], string> = {
+  strong: "有证据支持",
+  partial: "部分支持",
+  unknown: "待核实",
+  gap: "确认缺口",
+};
+
+const reviewStatusLabel: Record<RequirementReview["review_status"], string> = {
+  not_checked: "未检查",
+  candidates_found: "有原文线索",
+  no_candidate: "未找到线索",
+  degraded: "检索未完成",
+  conflicting: "存在反证待确认",
+};
+
+function RequirementReviews({ reviews, diagnostics }: {
+  reviews: RequirementReview[];
+  diagnostics?: JobAnalysis["report"]["review_diagnostics"];
+}) {
+  if (!reviews.length) return null;
+  return (
+    <div className="insight-note">
+      <p>原文里可能提到、但画像尚未支持的要求</p>
+      <ul>{reviews.map((review, index) => <li key={`${review.requirement_id ?? review.requirement_name}-${index}`}>
+        <strong>{review.requirement_name ?? "未命名要求"}</strong>
+        {" · "}{review.priority === "preferred" ? "加分" : "必需"}
+        {" · "}{reviewStatusLabel[review.review_status]}
+        {" · "}仍按「{baselineLabel[review.baseline_status] ?? "待核实"}」计分
+        {review.candidates.length > 0 && <ul>{review.candidates.map((candidate) => <li key={candidate.evidence_id}>
+          <EvidenceReference
+            id={candidate.evidence_id}
+            label={`${candidate.source_name || candidate.evidence_id}：${candidate.quote || "未截取到直接引文"}`}
+          />
+        </li>)}</ul>}
+      </li>)}</ul>
+      <small>线索只说明原文提到过，不等于能力已证实，也不参与评分与学习计划；删除对应资料后这些线索会一并清除。</small>
+      {diagnostics?.status === "degraded" && <small>本轮检索未全部完成，缺口结论仍来自证据规则。</small>}
+    </div>
+  );
 }
 
 export function ScoreBreakdown({ analysis }: { analysis: JobAnalysis | null }) {
@@ -65,6 +109,10 @@ export function ScoreBreakdown({ analysis }: { analysis: JobAnalysis | null }) {
           }
         </li>)}</ul>
       </div>}
+      <RequirementReviews
+        reviews={analysis.report.requirement_reviews ?? []}
+        diagnostics={analysis.report.review_diagnostics}
+      />
       {analysis.report.unresolved_required && <p className="insight-note">有必需条件需对照原文核实。</p>}
       <p className="insight-note">{data.note}</p>
     </div>

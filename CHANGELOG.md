@@ -4,6 +4,16 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 要求级补证与引用生命周期底座（W03a，默认关闭）
+
+- 新增 `services/requirement_review.py`：只对「待核实 / 部分支持」的技能要求做有界检索（默认最多 5 条要求、每条 3 个候选、总 12 条、单次 6 秒），产出候选与诊断。候选固定 `semantic_review: not_reviewed`、`confirmation: unconfirmed`，**不改变 `matches`、`score` 与学习计划**；检索失败记为 `degraded`，不把「没查到」当缺口。
+- 新增 `services/evidence_dependencies.py`：统一提取产物的证据依赖，隐私清理改为调用它；未知或畸形结构按依赖处理，避免新字段绕过脱敏。
+- `JobAnalysis.report` 增加 `analysis_schema_version: 2`、`input_snapshot`（JD 摘要、证据/画像修订号、删除代次、检索配置指纹、审查策略版本、自评摘要）、`referenced_evidence_ids`、`requirement_reviews`、`review_diagnostics`；评分方法仍为 `weighted_requirements_v4`，v4 历史记录保持可读。
+- 「当前 / 历史」判定改为本地确定性比较：JD、画像修订、被引用证据是否仍有效、自评变化会使旧分析变为历史；换 embedding 配置只影响候选可比性。岗位列表、报告、学习对比、Copilot 与 Agent 工具都传入用户的有效证据集合。
+- 新增 `REQUIREMENT_REVIEW_ENABLED`（默认 `false`）等预算配置；关闭时行为与之前一致。前端岗位分析新增「原文里可能提到、但画像尚未支持的要求」区块，直接打开候选原文并注明不参与评分。
+- 设计约定见 [ADR 0034](docs/adr/0034-requirement-evidence-review.md)；未实现：W04 的语义审查与用户确认闭环、W03b 的新计分。
+- 验证：后端 598 项测试通过（新增 10 项覆盖候选、降级、快照、新鲜度、隐私依赖与 REST 端到端）；前端 `tsc --noEmit` 与 ESLint 通过。
+
 ### 教学工程桥接 B1–B6（W02）
 
 - 新增 `examples/tutorials/course/bridge/`：复用 mini_agent 的 Agent Loop、工具注册与合成证据，依次提供 FastAPI 问答与校验、SQLite 会话恢复、词法默认/可选 embedding 检索、SSE 事件、只读 MCP 客户端与服务端、Dockerfile 与容器说明。

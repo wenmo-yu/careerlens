@@ -9,7 +9,12 @@ from app.models.job_analysis import JobAnalysis
 from app.runtime.store import StaleInput
 from app.schemas.job import JobAnalysisRead, JobAnalyzeRequest
 from app.security import authorize_user
-from app.services.jobs import analyze_job, job_analysis_is_current, job_inputs
+from app.services.jobs import (
+    analyze_job,
+    job_analysis_is_current,
+    job_inputs,
+    live_evidence_ids,
+)
 from app.services.profile_state import read_build_status
 
 router = APIRouter()
@@ -62,12 +67,15 @@ async def list_analyses(
     ))
     profile, valid_ids = await job_inputs(session, user_id, require_profile=False)
     state = await read_build_status(session, user_id)
+    live_ids = await live_evidence_ids(session, user_id)
     return {
         "items": [{
             "id": row.id,
             "title": row.title,
             "created_at": row.created_at.isoformat(),
-            "freshness": "current" if job_analysis_is_current(row, profile, valid_ids, state)
+            "freshness": "current" if job_analysis_is_current(
+                row, profile, valid_ids, state, live_ids,
+            )
             else "historical",
         } for row in rows[:limit] if not row.privacy_redacted],
         "has_more": len(rows) > limit,

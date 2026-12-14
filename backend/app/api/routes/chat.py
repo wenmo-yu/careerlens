@@ -13,7 +13,7 @@ from app.models.job_analysis import JobAnalysis
 from app.runtime.store import read_scope, scope
 from app.schemas.chat import ChatMessage, ChatRequest, ChatResponse
 from app.security import authorize_user
-from app.services.jobs import job_analysis_is_current
+from app.services.jobs import job_analysis_is_current, live_evidence_ids
 from app.services.profile import read_profile
 from app.services.profile_state import read_build_status
 
@@ -73,7 +73,10 @@ async def chat(
             Evidence.user_id == payload.user_id, Evidence.id.in_(refs),
         )))
         freshness = await read_build_status(session, payload.user_id)
-        if not job_analysis_is_current(analysis, profile, live_ids, freshness):
+        if not job_analysis_is_current(
+            analysis, profile, live_ids, freshness,
+            await live_evidence_ids(session, payload.user_id),
+        ):
             if payload.job_analysis_id:
                 raise HTTPException(
                     status_code=409, detail="Job analysis is out of date. Analyze the JD again."

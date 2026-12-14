@@ -31,6 +31,7 @@ from app.runtime.store import DELETION, INPUT, scope
 from app.security import Principal
 from app.security.auth import DELETED_ACCOUNT
 from app.services.audit import add_audit_event
+from app.services.evidence_dependencies import depends_on
 from app.services.profile_state import record_evidence_change, writable_build_state
 
 
@@ -61,14 +62,29 @@ def _report_depends_on(content, evidence_id: str) -> bool:
         )
         or _rows_depend_on(content.get("job_matching"), evidence_id)
         or _rows_depend_on(content.get("core_capabilities"), evidence_id)
+        or depends_on(content, evidence_id=evidence_id)
     )
+
+
+def _analysis_depends_on(report, evidence_id: str) -> bool:
+    """W03a reference fields that the legacy `matches` scan does not cover."""
+    if not isinstance(report, dict):
+        return True
+    reviews = report.get("requirement_reviews")
+    refs = report.get("referenced_evidence_ids")
+    if reviews is None and refs is None:
+        return False
+    if reviews is not None and not isinstance(reviews, list):
+        return True
+    if refs is not None and not _valid_refs(refs):
+        return True
+    return depends_on(report, evidence_id=evidence_id)
 
 
 def _rows_depend_on(rows, evidence_id: str) -> bool:
-    return not isinstance(rows, list) or any(
-        not isinstance(entry, dict) or not _valid_refs(entry.get("evidence_ids"))
-        or evidence_id in entry["evidence_ids"] for entry in rows
-    )
+    # Delegated so a new reference field cannot slip past redaction; unknown
+    # shapes count as a dependency (ADR 0034).
+    return depends_on(rows, evidence_id=evidence_id)
 
 
 async def _redact_derived_data(session: AsyncSession, record: Evidence) -> set[str]:
@@ -82,6 +98,7 @@ async def _redact_derived_data(session: AsyncSession, record: Evidence) -> set[s
         if (
             not item.privacy_redacted and not has_conflict_ref
             and not _rows_depend_on(item.matches, evidence_id)
+            and not _analysis_depends_on(item.report, evidence_id)
         ):
             continue
         affected_analyses.add(item.id)

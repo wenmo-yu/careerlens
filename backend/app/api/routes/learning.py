@@ -19,7 +19,12 @@ from app.models.job_analysis import JobAnalysis
 from app.models.learning import LearningScheduleVersion, SavedJob
 from app.runtime.store import check_write_scope
 from app.security import authorize_user
-from app.services.jobs import job_analysis_is_current, job_comparison_fields, job_inputs
+from app.services.jobs import (
+    job_analysis_is_current,
+    job_comparison_fields,
+    job_inputs,
+    live_evidence_ids,
+)
 from app.services.learning_progress import (
     LearningPlanNotFound,
     ProgressConflict,
@@ -231,6 +236,7 @@ async def compare_saved_jobs(
     ) if not analysis.privacy_redacted}
     profile, valid_ids = await job_inputs(session, user_id, require_profile=False)
     freshness = await read_build_status(session, user_id)
+    live_ids = await live_evidence_ids(session, user_id)
     jobs = []
     for row in rows:
         analysis = analyses.get(row.jd_text.strip()) or analyses.get(row.jd_text)
@@ -238,7 +244,9 @@ async def compare_saved_jobs(
         if analysis is not None:
             comparison = (
                 job_comparison_fields(analysis)
-                if job_analysis_is_current(analysis, profile, valid_ids, freshness)
+                if job_analysis_is_current(
+                    analysis, profile, valid_ids, freshness, live_ids,
+                )
                 else {"freshness": "stale"}
             )
         jobs.append({
