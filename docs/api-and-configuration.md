@@ -282,6 +282,20 @@ $env:AGENT_SANDBOX_RUNTIME = "$env:LOCALAPPDATA\CareerLens\agent-runtime"
 
 资源包括 `profile://{user_id}`、`evidence://{user_id}/{evidence_id}`、`report://{user_id}/{report_id}`；另提供画像证据核验、岗位匹配复核、面试表达三个 Prompt 模板。
 
+## 三种运行组合（复用现有变量）
+
+[`deploy/profiles/`](../deploy/profiles/README.md) 给出三份组合示例，全部使用仓库已有的环境变量，靠 Compose 现有的 `${VAR:-默认值}` 机制生效，**默认 `docker compose up` 行为不变**：
+
+| 组合 | 启动目标 | 真实能力 |
+| --- | --- | --- |
+| [demo](../deploy/profiles/demo.env.example) | 无密钥、最快 | 确定性规则、Hash/词法检索 |
+| [learning](../deploy/profiles/learning.env.example) | 真实 LLM + 真实 Embedding | 语义检索对比、模型调用（需 Key 与权重） |
+| [full](../deploy/profiles/full.env.example) | 语义检索 + 精排 + 持久 Agent | 现有完整能力（非生产 SLO 验收） |
+
+配置优先级：Shell 环境 > `--env-file` > 根目录 `.env` > Compose 默认值 > 配置字段默认值。API、Worker、MCP 共用同一份环境；`docker-compose.qwen.yml` 已同时给三个服务设置 Qdrant + Qwen。
+
+启动后用 `GET /api/v1/runtime/status?user_id=<你>` 的 `runtime_profile` 核对实际组合与警告；它明确区分 `semantic_embeddings: false`（Hash 词法）与真正的语义向量，并返回索引指纹。自检通过不代表本次调用没有降级——实际后端以回答里的检索诊断为准。
+
 ## 检索模式
 
 默认配置是：

@@ -47,6 +47,7 @@ from app.security import authorize_user
 from app.security.auth import authorize_ops
 from app.services.career_documents import render_document
 from app.services.reports import preview_markdown
+from app.services.runtime_profile import describe_runtime
 
 router = APIRouter()
 Session = Annotated[AsyncSession, Depends(get_session)]
@@ -523,5 +524,6 @@ async def runtime_status(
         "pending_approvals": approvals or 0,
         "expired_leases": expired or 0,
         "heartbeats": heartbeats,
+        "runtime_profile": describe_runtime(settings),
         "generated_at": datetime.now(UTC).isoformat(),
     }

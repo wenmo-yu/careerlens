@@ -123,7 +123,23 @@ function RuntimePanel() {
           <div><span>待审批</span><b>{status?.pending_approvals ?? "—"}</b></div>
         </div>
         {error && <p role="alert">{error}</p>}
-        <p>浏览器和桌面预览共用同一套 API。这里显示的是最近一次心跳，不代表真实模型供应商已验收。</p>
+        {status?.runtime_profile && <div className="settings-status-list">
+          <div><span>运行组合</span><b>{status.runtime_profile.profile}</b></div>
+          <div><span>Embedding</span><b className={status.runtime_profile.retrieval.semantic_embeddings ? "is-ok" : "is-idle"}>
+            {status.runtime_profile.retrieval.embedding}
+            {status.runtime_profile.retrieval.semantic_embeddings ? " · 语义向量" : " · 词法近似"}
+          </b></div>
+          <div><span>检索后端</span><b>{status.runtime_profile.retrieval.configured_backend}</b></div>
+          <div><span>生成模型</span><b>{status.runtime_profile.model.configured_provider}
+            {status.runtime_profile.model.requires_key
+              ? status.runtime_profile.model.key_present ? " · 已配置密钥" : " · 缺少密钥"
+              : " · 无需密钥"}
+          </b></div>
+        </div>}
+        {!!status?.runtime_profile?.warnings.length && <ul className="insight-note">
+          {status.runtime_profile.warnings.map((warning) => <li key={warning.code}>{warning.message}</li>)}
+        </ul>}
+        <p>浏览器和桌面预览共用同一套 API。这里显示的是最近一次心跳与配置自检，不代表真实模型供应商已验收；每次回答的实际检索后端以对话内的诊断为准。</p>
       </section>
       <section className="input-panel">
         <div className="panel-title"><h3>数据说明</h3><span>LOCAL</span></div>

@@ -229,7 +229,7 @@ careerlens/
 
 ## 本地部署
 
-按需要选一种方式，前两种不需要改代码：
+按需要选一种方式，前两种不需要改代码。三档运行组合（demo / learning / full）见 [deploy/profiles](deploy/profiles/README.md)：同一套环境变量，不新增优先级；启动后用 `/api/v1/runtime/status` 的 `runtime_profile` 核对是否真的启用了语义检索，而不是只看配置。
 
 | 方式 | 需要什么 | 适合 |
 | --- | --- | --- |
