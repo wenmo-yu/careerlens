@@ -1,9 +1,9 @@
 # 0034. JD 要求级补证候选与引用审查生命周期（W03a / W04 设计冻结）
 
-- 状态：Accepted（设计冻结；W03a 代码进入 `backend/` 且默认关闭；W04 的 claim 审查尚未实现）
+- 状态：Accepted（设计冻结；W03a 已实现且默认关闭；W04a 确定性引用回查已实现，语义审查与确认闭环未实现）
 - 日期：2026-12-14
 - 关联：`docs/job-matching-and-planning.md`、`docs/agent-and-retrieval.md`、`docs/architecture.md`
-- 影响工作包：W03a（已实现骨架）、W03b（条件项，未做）、W04（未做）
+- 影响工作包：W03a（已实现）、W03b（条件项，未做）、W04a（确定性部分已实现）、W04b（语义审查，未做）
 
 ## 背景
 
@@ -144,11 +144,11 @@
 | 语义支持 | `not_reviewed` / `partial` / `supported` / `unsupported` / `conflicting` | W04 模型候选 + 规则校验 |
 | 用户确认 | `unconfirmed` / `confirmed` / `rejected` | 用户操作 |
 
-`start/end` 运行时从原文实际计算并校验，不写固定值。模型输出只是候选；否定、限定词、时间、主体、程度、反证与多证据共同支持都要在审查规则里处理；派生摘要不能单独成为强证据；原文里的 prompt injection 只当数据处理，不提升任何工具权限。旧记录缺字段一律 `not_reviewed`，**不得默认 `supported`**。
+`start/end` 运行时从原文实际计算并校验，不写固定值。**W04a 已落地第一层**：`citations.claim_record()` 用原文逐字查找算偏移，空白归一匹配只保留 `exact_quote` 结论、不编造偏移；超过 500 字截断的引文同样不带偏移。`semantic_review` 仍固定 `not_reviewed`，Agent 消息因此同时显示「引文可回查」与「尚未语义审查」。模型输出只是候选；否定、限定词、时间、主体、程度、反证与多证据共同支持都要在审查规则里处理；派生摘要不能单独成为强证据；原文里的 prompt injection 只当数据处理，不提升任何工具权限。旧记录缺字段一律 `not_reviewed`，**不得默认 `supported`**。
 
 ## 决策 6：默认关闭，可整体回滚
 
-`REQUIREMENT_REVIEW_ENABLED` 默认 `false`。关闭时：`requirement_reviews` 为空、`review_diagnostics.status = "not_checked"`、`referenced_evidence_ids` 只含画像匹配用到的 ID，其余行为与 W03a 之前完全一致。开启只影响新分析，不改旧记录。
+`REQUIREMENT_REVIEW_ENABLED` 默认 `false`。开启条件（三项都满足再改默认值）：W04a 的引用/隐私回归在本机与 CI 稳定；真实检索（Qdrant + 真实 embedding）抽样确认候选不是噪声；候选与分数解耦的单测保持通过。在此之前只在显式配置下开启。关闭时：`requirement_reviews` 为空、`review_diagnostics.status = "not_checked"`、`referenced_evidence_ids` 只含画像匹配用到的 ID，其余行为与 W03a 之前完全一致。开启只影响新分析，不改旧记录。
 
 W03b（把已确认的要求级证据纳入评分）不在本 ADR 范围内，需要先有评测与用户确认语义。
 

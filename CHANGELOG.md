@@ -4,6 +4,15 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 引用的确定性回查（W04a）
+
+- `services/citations.py` 的引用记录改为可版本化结构：保留 `support` 兼容键，新增 `claim_id`、`evidence_refs[{evidence_id, quote, start, end}]`、`reference_check`、`semantic_review`、`review_method`、`confirmation`、`policy_version`。
+- 偏移由原文逐字查找得出：只有逐字匹配才有 `start/end`；空白归一匹配保留 `exact_quote` 结论但不编造位置；超过 500 字的引文截断后不带偏移。
+- `semantic_review` 固定 `not_reviewed`、`confirmation` 固定 `unconfirmed`——**不把「引文存在」写成「语义支持」**；Agent 消息展示「引文可在原文逐字回查 / 尚未语义审查」。
+- 旧消息只有 `support` 时按原样显示；缺失字段一律视为未审查。
+- 未实现：W04b 的模型语义审查、否定/反证处理与用户确认接口；报告仍只记录 `referenced_evidence_ids`（模型未给出逐条引文，无法伪造偏移）。
+- 验证：新增 8 项引用测试；后端全量、前端 `tsc`/ESLint 通过。
+
 ### 要求级补证与引用生命周期底座（W03a，默认关闭）
 
 - 新增 `services/requirement_review.py`：只对「待核实 / 部分支持」的技能要求做有界检索（默认最多 5 条要求、每条 3 个候选、总 12 条、单次 6 秒），产出候选与诊断。候选固定 `semantic_review: not_reviewed`、`confirmation: unconfirmed`，**不改变 `matches`、`score` 与学习计划**；检索失败记为 `degraded`，不把「没查到」当缺口。

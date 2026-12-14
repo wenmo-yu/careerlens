@@ -657,6 +657,12 @@ function Workbench({ userId }: { userId: string }) {
                     <button type="button" className="linklike" onClick={() => void inspectEvidence(String(ref.evidence_id))}>
                       {ref.support === "exact_quote" ? "查看证据原文" : "查看关联证据"} {index + 1}
                     </button>
+                    {typeof ref.reference_check === "string" && <small>
+                      {ref.reference_check === "exact_quote"
+                        ? "引文可在原文逐字回查"
+                        : "仅关联记录，未截取到原文"}
+                      {ref.semantic_review === "not_reviewed" && " · 尚未语义审查"}
+                    </small>}
                   </div>
                 ))}
               </article>

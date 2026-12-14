@@ -1,9 +1,22 @@
-"""Validate model-authored Evidence references before showing them to users."""
+"""Validate model-authored Evidence references before showing them to users.
 
+`validated_citations` answers "is this id allowed". `supported_references` goes
+one step further: it checks that a quoted excerpt still exists in the original
+and records where. Neither decides whether the quote *supports* the claim —
+that stays `not_reviewed` until a real review pass runs (ADR 0034).
+"""
+
+import hashlib
 import re
 
 _INLINE_CITATION = re.compile(r"\[Evidence:\s*([^\]\n]+)\]")
 _QUOTE = re.compile(r"「([^」\n]+)」\s*$")
+
+# Version of the reference-review contract stored with every citation record.
+POLICY_VERSION = "claim-review-v1"
+# Deterministic quote lookup. A model-based reviewer uses its own method id.
+REVIEW_METHOD = "deterministic_quote_v1"
+MAX_QUOTE_CHARS = 500
 
 
 def validated_citations(
@@ -24,6 +37,59 @@ def validated_citations(
     )
 
 
+def quote_span(content: str, quote: str) -> tuple[int, int] | None:
+    """Raw offsets of `quote` inside `content`, or None when it is not verbatim.
+
+    Offsets always index the stored original, so a reader can highlight exact
+    characters. A whitespace-normalised match deliberately returns None instead
+    of a guessed position.
+    """
+    if not content or not quote:
+        return None
+    start = content.find(quote)
+    if start < 0:
+        return None
+    return start, start + len(quote)
+
+
+def claim_id(claim: str, evidence_id: str, quote: str) -> str:
+    digest = hashlib.sha256(f"{claim}|{evidence_id}|{quote}".encode()).hexdigest()
+    return digest[:16]
+
+
+def claim_record(*, claim: str, evidence_id: str, excerpt: str, original: str) -> dict:
+    """Build one verified reference record.
+
+    Two independent facts are recorded: whether the excerpt is verbatim
+    (`reference_check`), and whether it supports the claim (`semantic_review`,
+    always `not_reviewed` here). User confirmation starts `unconfirmed`.
+    """
+    verified = bool(excerpt and " ".join(excerpt.split()) in " ".join(original.split()))
+    quote = excerpt[:MAX_QUOTE_CHARS] if verified else ""
+    span = (
+        quote_span(original, excerpt)
+        if verified and len(excerpt) <= MAX_QUOTE_CHARS
+        else None
+    )
+    reference: dict = {"evidence_id": evidence_id, "quote": quote}
+    if span is not None:
+        reference["start"], reference["end"] = span
+    return {
+        "claim_id": claim_id(claim, evidence_id, quote),
+        "claim": claim[:500],
+        "evidence_id": evidence_id,
+        "quote": quote,
+        # `support` is the historical key; it never meant semantic support.
+        "support": "exact_quote" if verified else "reference_only",
+        "reference_check": "exact_quote" if verified else "reference_only",
+        "evidence_refs": [reference],
+        "semantic_review": "not_reviewed",
+        "review_method": REVIEW_METHOD,
+        "confirmation": "unconfirmed",
+        "policy_version": POLICY_VERSION,
+    }
+
+
 def supported_references(text: str, originals: dict[str, str]) -> list[dict]:
     """Check quotation text independently of whether it supports the claim."""
     validated_citations([text], [], set(originals))
@@ -34,12 +100,10 @@ def supported_references(text: str, originals: dict[str, str]) -> list[dict]:
             quote = _QUOTE.search(line[:match.start()])
             excerpt = quote.group(1) if quote else ""
             claim = " ".join(line[:match.start()].split())
-            evidence = " ".join(originals[evidence_id].split())
-            verified = bool(excerpt and " ".join(excerpt.split()) in evidence)
-            references.append({
-                "evidence_id": evidence_id,
-                "claim": claim[:500],
-                "quote": excerpt[:500] if verified else "",
-                "support": "exact_quote" if verified else "reference_only",
-            })
+            references.append(
+                claim_record(
+                    claim=claim, evidence_id=evidence_id,
+                    excerpt=excerpt, original=originals[evidence_id],
+                )
+            )
     return references
