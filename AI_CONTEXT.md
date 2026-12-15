@@ -1,6 +1,6 @@
 # CareerLens AI 上下文导航（AI 专用）
 
-> 更新时间：2026-12-15（W06 G1 / W07 教学案例 / W08 作者示范 / W09 上下文预算）。这个文件是给 AI 查阅用的代码与公开文档索引。
+> 更新时间：2026-12-15（W06 G1 / W07 / W08 / W09 / W10 局部收敛）。这个文件是给 AI 查阅用的代码与公开文档索引。
 > 目标：让 AI 在回答「某个功能在哪、以前怎么做、现在怎么做、改它要读什么」时，不必重新遍历整个仓库。
 > 入口规则见 [`AGENTS.md`](AGENTS.md)；仓库外的本地管理文档见 [`../AI查阅导航.md`](../AI查阅导航.md)。
 
@@ -253,7 +253,7 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `backend/app/runtime/agent/privacy.py` | Agent 账户记录清理、旧证据代际脱敏与历史游标保留 |
 | `backend/app/runtime/agent/pipe_gateway.py` | 安装版 AppContainer 的管道网关，仅转发模型、工具和检查点 |
 | `backend/app/runtime/agent/cli.py` | 生产 Python Agent Core、JSONL v1、实时模型流、顺序工具调用和整轮审批续跑 |
-| `backend/app/runtime/agent/scheduler.py` | 调度器：预热/准入/租约/代际、审批恢复、schedule tick 触发、启动时唤醒对账、心跳 |
+| `backend/app/runtime/agent/scheduler.py` | 调度器：预热/准入/租约/代际、审批恢复、schedule tick 触发、启动时唤醒对账、心跳；W10 将两条 CLI 启动路径的共享环境抽成纯函数 `_agent_env`，保留 facade（ADR 0038） |
 | `backend/app/runtime/agent/multi.py` | M6 任务树、邮箱去重、预算累计、结果投影与父取消级联 |
 | `backend/app/runtime/agent/schedule.py` | M8 计划创建、occurrence 幂等、错过策略、超额重试和授权失效暂停 |
 | `backend/app/runtime/agent/roles.py` | M8 持久角色配置、版本快照、工具 allowlist 收窄与触发；权限取交集、不提权 |

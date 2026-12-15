@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 from app.core.config import get_settings
 from app.runtime.agent import context
-from app.runtime.agent.scheduler import _cli_env, _sandbox_cli_env
+from app.runtime.agent.scheduler import _agent_env, _cli_env, _sandbox_cli_env
 
 
 def test_input_budget_reserves_all_components_and_honours_hard_cap():
@@ -175,3 +175,18 @@ def test_scheduler_relays_budget_without_secrets():
         settings.agent_context_input_budget_bytes,
     )
     assert not any("KEY" in name and name in env for name in ("AI_API_KEY", "AGENT_API_KEY"))
+
+
+def test_shared_agent_env_helper_is_pure_and_used_by_both_launch_paths():
+    settings = get_settings()
+    shared = _agent_env(settings)
+    assert shared["PYTHONUNBUFFERED"] == "1"
+    assert shared["PYTHONUTF8"] == "1"
+    assert shared == _agent_env(settings)  # deterministic, no hidden host env
+    assert not any("KEY" in key or "TOKEN" in key for key in shared)
+
+    normal = _cli_env()
+    sandbox = _sandbox_cli_env(settings)
+    for key, value in shared.items():
+        assert normal[key] == value and sandbox[key] == value
+    assert "PYTHONPATH" in normal and "PYTHONPATH" in sandbox

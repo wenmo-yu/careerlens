@@ -919,19 +919,23 @@ def _agent_context_env(settings) -> dict[str, str]:
     }
 
 
-def _cli_env() -> dict:
-    import os
-
-    required = {"SYSTEMROOT", "WINDIR", "PATH", "TEMP", "TMP", "TMPDIR", "PYTHONPATH"}
-    env = {name: value for name, value in os.environ.items() if name.upper() in required}
-    settings = get_settings()
-    env.update({
+def _agent_env(settings) -> dict[str, str]:
+    """Pure shared environment for both CLI launch paths (W10 evidence-based split)."""
+    return {
         "PYTHONUNBUFFERED": "1",
         "PYTHONUTF8": "1",
         "AGENT_MAX_TURNS": str(settings.agent_max_turns),
         "AI_MAX_PROMPT_CHARS": str(settings.ai_max_prompt_chars),
         **_agent_context_env(settings),
-    })
+    }
+
+
+def _cli_env() -> dict:
+    import os
+
+    required = {"SYSTEMROOT", "WINDIR", "PATH", "TEMP", "TMP", "TMPDIR", "PYTHONPATH"}
+    env = {name: value for name, value in os.environ.items() if name.upper() in required}
+    env.update(_agent_env(get_settings()))
     return env
 
 
@@ -949,11 +953,7 @@ def _sandbox_cli_env(settings) -> dict:
     # site-packages, so both entries must be on PYTHONPATH.
     return {
         "PYTHONPATH": os.pathsep.join([str(runtime / "backend"), str(_sandbox_site(runtime))]),
-        "PYTHONUNBUFFERED": "1",
-        "PYTHONUTF8": "1",
-        "AGENT_MAX_TURNS": str(settings.agent_max_turns),
-        "AI_MAX_PROMPT_CHARS": str(settings.ai_max_prompt_chars),
-        **_agent_context_env(settings),
+        **_agent_env(settings),
     }
 
 
