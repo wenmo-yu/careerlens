@@ -1784,6 +1784,30 @@ export type GoalOverviewAction = {
   saved_job_ids: string[]; source_analysis_ids: string[]; requirement_ids: string[];
 };
 
+export type GoalOverviewBudgetStage = {
+  stage: number;
+  skill: string;
+  priority: "required" | "preferred";
+  estimated_hours: number;
+  start_week: number;
+  weeks: number;
+  source_analysis_ids: string[];
+  requirement_ids: string[];
+};
+
+export type GoalOverviewBudgetPreview = {
+  algorithm: string;
+  weekly_hours: number;
+  shared_budget: boolean;
+  total_hours: number;
+  total_weeks: number;
+  stages: GoalOverviewBudgetStage[];
+  unestimated: Array<{ skill: string; priority: "required" | "preferred";
+    source_analysis_ids: string[]; requirement_ids: string[] }>;
+  digest: string;
+  note: string;
+};
+
 export type GoalOverviewJob = {
   saved_job_id: string; title: string | null;
   state: "current" | "stale" | "missing" | "candidate" | "deleted";
@@ -1821,6 +1845,7 @@ export type GoalOverview = {
   jobs: GoalOverviewJob[];
   requirements: GoalOverviewRequirement[];
   actions: GoalOverviewAction[];
+  budget_preview: GoalOverviewBudgetPreview;
   warnings: Array<{ code: string; saved_job_id: string | null; message: string }>;
   disclaimer: string;
 };
