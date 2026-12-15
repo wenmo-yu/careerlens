@@ -46,7 +46,9 @@ def rewrite_query(query: str) -> str:
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    # Windows checkouts may convert LF to CRLF (core.autocrlf). Normalize line
+    # endings so the recorded dataset fingerprint is stable across platforms.
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def _git_sha() -> str:

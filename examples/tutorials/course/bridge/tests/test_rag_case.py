@@ -29,7 +29,8 @@ class RagRewriteCaseTests(unittest.TestCase):
     def test_dataset_and_minimums_are_fixed(self) -> None:
         saved = _load("baseline.json")
         self.assertEqual(
-            hashlib.sha256(DATASET.read_bytes()).hexdigest(), saved["dataset_sha256"]
+            hashlib.sha256(DATASET.read_bytes().replace(b"\r\n", b"\n")).hexdigest(),
+            saved["dataset_sha256"],
         )
         self.assertEqual(saved["dataset"], "bridge-rewrite-v1")
         self.assertEqual(saved["evaluation_params"]["recall_k"], 1)
