@@ -158,7 +158,7 @@ python -m unittest discover -s examples/tutorials/course/bridge/tests -v
 
 ## 附加教学案例：面试复盘最小闭环（W07）
 
-在同一个教学库上新增一条**独立案例**，把面试记录转成待确认的练习任务，再走到成果与画像提案草稿。它复用 B2 的 SQLite 与 B3 的检索，**不 import 生产后端、不写生产库，也没有进入 CareerLens 产品功能**。设计约定见 [ADR 0036](../../../../docs/adr/0036-interview-review-case-boundary.md)。
+在同一个教学库上新增一条**独立案例**，把面试记录转成待确认的练习任务，再走到成果与画像提案草稿。它复用 B2 的 SQLite 与 B3 的检索，**不 import 生产后端、不写生产库，也没有进入 CareerLens 产品功能**。设计约定见 [ADR 0036](../../../../docs/adr/0036-interview-review-case-boundary.md)。完整示范文档与样例见 [`cases/interview_review/`](cases/interview_review/README.md)；另一个单变量实验示范见 [`cases/rag_query_rewrite/`](cases/rag_query_rewrite/README.md)。
 
 ```bash
 python review_cli.py demo --owner demo-user       # 固定虚构记录，打印完整链条

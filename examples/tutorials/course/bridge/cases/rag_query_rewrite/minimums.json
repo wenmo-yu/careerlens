@@ -1,0 +1,4 @@
+{
+  "evidence_recall_at_k": 0.8,
+  "query_hit_rate": 0.8
+}

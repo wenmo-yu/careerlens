@@ -1,0 +1,114 @@
+{
+  "dataset": "bridge-rewrite-v1",
+  "dataset_sha256": "a3be521fda547d1d28098b314965b3960996f6151a9a55230aa1c08834beb5e7",
+  "evaluation_params": {
+    "recall_k": 1,
+    "case_count": 5,
+    "minimums": {
+      "evidence_recall_at_k": 0.8,
+      "query_hit_rate": 0.8
+    },
+    "baseline_file": "minimums.json"
+  },
+  "metrics": {
+    "evidence_recall_at_k": 0.6,
+    "query_hit_rate": 0.6,
+    "failure_count": 2
+  },
+  "environment": {
+    "git_sha": "91dac896fb808eccf52110f1460bac7905e06932",
+    "strategy": "baseline",
+    "retriever": "mini_agent.retrieval.search (deterministic lexical)",
+    "model": "none",
+    "python": "3.13.14",
+    "rewrite_rules_sha256": "a5d8bb7cb3944348a4a0ab768e75cdfb0e47742e2fecb68cdbab11279d12d24c"
+  },
+  "per_query": [
+    {
+      "id": "q1",
+      "query": "Python FastAPI 后端",
+      "evaluated_query": "Python FastAPI 后端",
+      "expected": [
+        "ev-python"
+      ],
+      "retrieved": [
+        "ev-python"
+      ],
+      "hit": true,
+      "recall": 1.0
+    },
+    {
+      "id": "q2",
+      "query": "LangGraph Agent RAG",
+      "evaluated_query": "LangGraph Agent RAG",
+      "expected": [
+        "ev-agent"
+      ],
+      "retrieved": [
+        "ev-agent"
+      ],
+      "hit": true,
+      "recall": 1.0
+    },
+    {
+      "id": "q3",
+      "query": "容器 部署 服务",
+      "evaluated_query": "容器 部署 服务",
+      "expected": [
+        "ev-deploy"
+      ],
+      "retrieved": [],
+      "hit": false,
+      "recall": 0.0
+    },
+    {
+      "id": "q4",
+      "query": "智能体 记忆",
+      "evaluated_query": "智能体 记忆",
+      "expected": [
+        "ev-agent"
+      ],
+      "retrieved": [],
+      "hit": false,
+      "recall": 0.0
+    },
+    {
+      "id": "q5",
+      "query": "Python 服务",
+      "evaluated_query": "Python 服务",
+      "expected": [
+        "ev-python"
+      ],
+      "retrieved": [
+        "ev-python"
+      ],
+      "hit": true,
+      "recall": 1.0
+    }
+  ],
+  "failures": [
+    {
+      "id": "q3",
+      "query": "容器 部署 服务",
+      "evaluated_query": "容器 部署 服务",
+      "expected": [
+        "ev-deploy"
+      ],
+      "retrieved": [],
+      "hit": false,
+      "recall": 0.0
+    },
+    {
+      "id": "q4",
+      "query": "智能体 记忆",
+      "evaluated_query": "智能体 记忆",
+      "expected": [
+        "ev-agent"
+      ],
+      "retrieved": [],
+      "hit": false,
+      "recall": 0.0
+    }
+  ],
+  "note": "合成教学集、词法检索、非语义改写；指标不等于真实业务召回率。"
+}

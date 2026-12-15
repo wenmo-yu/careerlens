@@ -1,0 +1,112 @@
+{
+  "steps": [
+    {
+      "step": "create",
+      "case_id": "rv-4cfc84bfe2c7",
+      "revision": 1,
+      "dedup": false,
+      "has_job": false,
+      "topics": [
+        "Python",
+        "Docker",
+        "Kubernetes"
+      ],
+      "drafts": [
+        {
+          "id": "d1",
+          "status": "pending"
+        },
+        {
+          "id": "d2",
+          "status": "pending"
+        },
+        {
+          "id": "d3",
+          "status": "rejected_no_evidence"
+        }
+      ],
+      "tasks": [],
+      "achievements": [],
+      "proposals": []
+    },
+    {
+      "step": "confirm",
+      "case_id": "rv-4cfc84bfe2c7",
+      "revision": 2,
+      "dedup": false,
+      "has_job": false,
+      "topics": [
+        "Python",
+        "Docker",
+        "Kubernetes"
+      ],
+      "drafts": [
+        {
+          "id": "d1",
+          "status": "confirmed"
+        },
+        {
+          "id": "d2",
+          "status": "pending"
+        },
+        {
+          "id": "d3",
+          "status": "rejected_no_evidence"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task-97765577c122",
+          "status": "待开始",
+          "skill": "Python"
+        }
+      ],
+      "achievements": [],
+      "proposals": []
+    },
+    {
+      "step": "complete",
+      "case_id": "rv-4cfc84bfe2c7",
+      "revision": 3,
+      "dedup": false,
+      "has_job": false,
+      "topics": [
+        "Python",
+        "Docker",
+        "Kubernetes"
+      ],
+      "drafts": [
+        {
+          "id": "d1",
+          "status": "confirmed"
+        },
+        {
+          "id": "d2",
+          "status": "pending"
+        },
+        {
+          "id": "d3",
+          "status": "rejected_no_evidence"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "task-97765577c122",
+          "status": "已完成",
+          "skill": "Python"
+        }
+      ],
+      "achievements": [
+        "ac-task-97765577c122"
+      ],
+      "proposals": [
+        {
+          "id": "pp-task-97765577c122",
+          "status": "pending",
+          "applied": false
+        }
+      ]
+    }
+  ],
+  "note": "画像更新提案仍是 pending/applied=false；未写生产库、未自动写入能力事实。"
+}
