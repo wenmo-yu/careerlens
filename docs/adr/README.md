@@ -51,3 +51,4 @@
 公开文档只记录设计名称和公开链接。本机技术资料的绝对路径、反编译产物及私人研究正文不进入公开仓库。
 | [0034](0034-requirement-evidence-review.md) | JD 要求级补证候选与引用审查生命周期（W03a/W04 冻结） | Accepted（设计冻结；W03a 已实现且默认关闭，W04 未实现） | 业务评分 |
 | [0035](0035-goal-level-aggregation.md) | 目标级只读聚合与岗位—分析精确关联（W06 G1） | Accepted（G1 已实现；G2 正式目标计划未做） | 业务评分/成长 |
+| [0036](0036-interview-review-case-boundary.md) | 面试复盘最小闭环仅作教学案例（W07） | Accepted（教学案例已实现，未进入生产功能） | 业务成长/教学 |
