@@ -4,6 +4,14 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### W06 G2 默认范围：统一预算只读预览
+
+- `GoalOverview` 新增 `budget_preview`：从 G1 `actions` 的来源分析读取已有 `learning_path.estimated_hours`，同一技能跨岗位只计一次；复用 `schedule_stages`（sequential-weeks-v1）按目标的**单一**每周预算排周，输出阶段、总工时/周数、来源/要求 ID 与稳定 digest；缺估算的能力进 `unestimated`，不猜工时。
+- 首页「目标岗位聚合」卡片显示统一预算与预览阶段；静态案例同契约。没有「保存目标计划」入口，不新建表、不改 `LearningProgress` / `LearningScheduleVersion` / 原分析报告。
+- 文档：新增 [ADR 0039](docs/adr/0039-shared-budget-preview-only.md)，`job-matching-and-planning.md`、`business-growth-design.md` 口径同步。
+- 验证：新增 1 项聚合测试（同技能只计一次、共同预算排周、digest 稳定、零写入）；该测试文件 10 项通过。
+- 正式目标计划存储仍条件阻塞：需要 G1 用户价值证据 + W12 效果验证，并另立实体、迁移、导出/删除与审批；未做。
+
 ### W10 源码职责收敛：第一步（局部）
 
 - 先举证再动手：`scheduler.py` 的普通与沙箱 CLI 环境构造重复 10 个键（4 个通用键 + 6 个 W09 预算键），生产调用面仅 2 处；文件收敛前后同为 1001 行，不为减行拆文件。

@@ -10,6 +10,8 @@ averages scores into a probability, or touches learning plans / progress.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any
 
 from sqlalchemy import select
@@ -27,6 +29,7 @@ from app.services.jobs import (
     live_evidence_ids,
     saved_job_digest,
 )
+from app.services.learning_schedule import SCHEDULE_ALGORITHM, schedule_stages
 from app.services.profile_state import read_build_status
 
 OVERVIEW_SCHEMA = "goal_overview_v1"
@@ -217,6 +220,84 @@ def _focus_view(job_id: str, analysis: JobAnalysis) -> dict:
         "has_learning_path": bool(analysis.learning_path),
         "needs_review": needs_review,
         **decision,
+    }
+
+
+def _budget_preview(
+    actions: list[dict], current_analyses: list[tuple[str, Any]], weekly_hours: int,
+) -> dict:
+    """G2 default: read-only, shared-budget preview from existing source steps.
+
+    No new plan table and no write: hours come from the source analyses'
+    `learning_path` (one shared estimate per canonical skill), then the existing
+    sequential scheduling helper packs them into weeks with the goal's single
+    weekly budget. Skills without a source estimate are reported, not guessed.
+    """
+    hours_by_skill: dict[str, float] = {}
+    for _, analysis in current_analyses:
+        for step in analysis.learning_path or []:
+            skill = step.get("skill")
+            hours = step.get("estimated_hours")
+            if not isinstance(skill, str) or not isinstance(hours, (int, float)) or hours <= 0:
+                continue
+            key = normalize_skill(skill).casefold()
+            hours_by_skill[key] = min(hours_by_skill.get(key, hours), hours)
+
+    stages: list[dict] = []
+    unestimated: list[dict] = []
+    for index, action in enumerate(actions, start=1):
+        key = normalize_skill(action["skill"]).casefold()
+        hours = hours_by_skill.get(key)
+        if hours is None:
+            unestimated.append({
+                "skill": action["skill"], "priority": action["priority"],
+                "source_analysis_ids": action["source_analysis_ids"],
+                "requirement_ids": action["requirement_ids"],
+            })
+            continue
+        stages.append({
+            "stage": index,
+            "skill": action["skill"],
+            "priority": action["priority"],
+            "estimated_hours": hours,
+            "source_analysis_ids": action["source_analysis_ids"],
+            "requirement_ids": action["requirement_ids"],
+        })
+
+    timed = schedule_stages(stages, weekly_hours, {})
+    total_hours = round(sum(float(row["estimated_hours"]) for row in timed), 2)
+    total_weeks = max(
+        (int(row["start_week"]) + int(row["weeks"]) - 1 for row in timed), default=0,
+    )
+    fingerprint_source = {
+        "weekly_hours": weekly_hours,
+        "stages": [
+            {
+                "skill": row["skill"], "hours": row["estimated_hours"],
+                "start_week": row["start_week"], "weeks": row["weeks"],
+                "source_analysis_ids": row["source_analysis_ids"],
+                "requirement_ids": row["requirement_ids"],
+            }
+            for row in timed
+        ],
+        "unestimated": [row["skill"] for row in unestimated],
+    }
+    digest = hashlib.sha256(json.dumps(
+        fingerprint_source, ensure_ascii=False, sort_keys=True,
+    ).encode("utf-8")).hexdigest()
+    return {
+        "algorithm": SCHEDULE_ALGORITHM,
+        "weekly_hours": weekly_hours,
+        "shared_budget": True,
+        "total_hours": total_hours,
+        "total_weeks": total_weeks,
+        "stages": timed,
+        "unestimated": unestimated,
+        "digest": digest,
+        "note": (
+            "统一预算只读预览：同一技能跨岗位只计一次估算，"
+            "不保存目标级正式计划、不改原分析排期/进度/历史报告；正式存储需另行批准。"
+        ),
     }
 
 
@@ -480,6 +561,7 @@ async def build_goal_overview(
         "jobs": job_views,
         "requirements": requirements,
         "actions": actions,
+        "budget_preview": _budget_preview(actions, current_analyses, goal.weekly_hours),
         "warnings": warnings,
         "disclaimer": (
             "只读聚合：仅统计目标关联岗位中记录完整且仍然有效的分析；"

@@ -228,6 +228,18 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
             {goalOverview.actions.slice(0, 3).map((row) => row.skill).join("、")}
             {goalOverview.actions.length > 3 ? ` 等 ${goalOverview.actions.length} 项` : ""}
           </p>}
+          {goalOverview.budget_preview && <p>
+            统一预算预览：{goalOverview.budget_preview.total_hours} 小时 · {goalOverview.budget_preview.total_weeks} 周
+            （每周 {goal.weekly_hours} 小时，同一技能跨岗位只计一次）
+            {goalOverview.budget_preview.unestimated.length
+              ? ` · ${goalOverview.budget_preview.unestimated.length} 项缺工时估算，未排入周数` : ""}
+          </p>}
+          {goalOverview.budget_preview?.stages.length > 0 && <small>
+            预览阶段：{goalOverview.budget_preview.stages.slice(0, 3).map((row) =>
+              `${row.skill} ${row.weeks} 周`,
+            ).join("、")}
+            {goalOverview.budget_preview.stages.length > 3 ? "…" : ""} · 只读，不覆盖原排期
+          </small>}
           {!goalOverview.complete && <small>{goalOverview.warnings[0]?.message}
             {goalOverview.warnings.length > 1 ? `（另有 ${goalOverview.warnings.length - 1} 条说明）` : ""}</small>}
           <small>只读聚合，不修改画像、计划或进度。</small>

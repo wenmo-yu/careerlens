@@ -82,6 +82,17 @@ function demoGoalOverview(store: Store, goal: CareerGoal): GoalOverview {
     jobs,
     requirements,
     actions: [],
+    budget_preview: {
+      algorithm: "sequential-weeks-v1",
+      weekly_hours: goal.weekly_hours,
+      shared_budget: true,
+      total_hours: 0,
+      total_weeks: 0,
+      stages: [],
+      unestimated: [],
+      digest: "demo-budget-empty",
+      note: "统一预算只读预览：同一技能跨岗位只计一次估算；正式目标计划存储未启用。",
+    },
     warnings,
     disclaimer: "只读聚合：仅统计目标关联岗位中记录完整且仍然有效的分析；不修改画像、计划、进度或历史报告。",
   };

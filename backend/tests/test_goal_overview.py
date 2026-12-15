@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.api.routes.career_tracking import get_goal_overview
 from app.models.career_tracking import CareerGoal
 from app.models.evidence import Evidence
-from app.models.learning import SavedJob
+from app.models.learning import LearningProgress, SavedJob
 from app.models.profile import ProfileBuildState, ProfileItem
 from app.services import jobs as jobs_service
 from app.services.goal_overview import build_goal_overview
@@ -74,11 +74,12 @@ def _goal(session, user, title, job_ids, *, goal_id=None):
 
 async def _analyze(
     session, title, jd_text, *, requirements, saved_job_id=None,
-    user=USER, created_at=None,
+    user=USER, created_at=None, self_assessment=None,
 ):
     values = await jobs_service.prepare_job_analysis(
         session, user, title=title, jd_text=jd_text, weekly_hours=6,
         requirements=requirements, extraction=EXTRACTION, saved_job_id=saved_job_id,
+        self_assessment=self_assessment,
     )
     if created_at is not None:
         values["created_at"] = created_at
@@ -401,3 +402,47 @@ async def test_saved_job_link_requires_owned_matching_job(session_factory):
         )
         assert manual["saved_job_id"] is None
         assert "saved_job" not in manual["report"]["input_snapshot"]
+
+
+async def test_shared_budget_preview_uses_one_budget_and_no_persistence(session_factory):
+    """W06 G2 default: shared weekly budget preview, no goal-plan table/writes."""
+    await _seed(session_factory)
+    gaps = {"confirmed_gaps": ["Docker", "Redis"], "education": None}
+    async with session_factory() as session:
+        _job(session, "budget-a", "岗位 A", "岗位 A 要求 Docker 容器。")
+        _job(session, "budget-b", "岗位 B", "岗位 B 要求 Docker 与 Redis。")
+        goal = _goal(session, USER, "预算目标", ["budget-a", "budget-b"])
+        await _analyze(
+            session, "岗位 A", "岗位 A 要求 Docker 容器。",
+            requirements=[_req("r-docker-a", "Docker")], saved_job_id="budget-a",
+            self_assessment=gaps,
+        )
+        await _analyze(
+            session, "岗位 B", "岗位 B 要求 Docker 与 Redis。",
+            requirements=[_req("r-docker-b", "Docker"), _req("r-redis", "Redis")],
+            saved_job_id="budget-b", self_assessment=gaps,
+        )
+        await session.commit()
+        before_progress = len(list(await session.scalars(select(LearningProgress.id))))
+        overview = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+        again = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+        after_progress = len(list(await session.scalars(select(LearningProgress.id))))
+
+    preview = overview["budget_preview"]
+    assert preview["shared_budget"] is True
+    assert preview["weekly_hours"] == 6
+    assert preview["algorithm"] == "sequential-weeks-v1"
+    assert {row["skill"] for row in preview["stages"]} == {"Docker", "Redis"}
+    # Docker appears in two jobs but its hours are counted once.
+    assert preview["total_hours"] == 36
+    assert preview["total_weeks"] == 6
+    docker = next(row for row in preview["stages"] if row["skill"] == "Docker")
+    redis = next(row for row in preview["stages"] if row["skill"] == "Redis")
+    assert docker["start_week"] == 1 and docker["weeks"] == 3
+    assert redis["start_week"] == 4 and redis["weeks"] == 3
+    assert len(docker["source_analysis_ids"]) == 2
+    assert preview["digest"] == again["budget_preview"]["digest"]
+    assert preview["unestimated"] == []
+    assert "正式目标计划存储未启用" in preview["note"] or "正式存储需另行批准" in preview["note"]
+    assert before_progress == after_progress == 0
+    assert overview["goal"]["revision"] == 1

@@ -54,3 +54,4 @@
 | [0036](0036-interview-review-case-boundary.md) | 面试复盘最小闭环仅作教学案例（W07） | Accepted（教学案例已实现，未进入生产功能） | 业务成长/教学 |
 | [0037](0037-agent-context-budget.md) | Agent 上下文预算与会话级记忆边界（W09） | Accepted（局部增强已实现；真实 provider 窗口未验证） | Agent 运行时 |
 | [0038](0038-evidence-driven-source-convergence.md) | W10 从可举证的环境构造重复开始收敛 | Accepted（局部已完成；大热点未拆） | Agent 运行时 |
+| [0039](0039-shared-budget-preview-only.md) | W06 G2 默认只做统一预算预览（正式计划存储条件阻塞） | Accepted（只读预览已实现，存储未做） | 业务成长 |
