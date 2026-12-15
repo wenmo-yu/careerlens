@@ -92,6 +92,8 @@ export function useWorkspace(
   const [evidenceList, setEvidenceList] = useState<EvidenceItem[]>([]);
   const [jobTitle, setJobTitle] = useState(demoCase ? demoStory.role : "");
   const [jdText, setJdText] = useState(demoCase ? demoStory.jd : "");
+  // Saved job the JD editor was opened from; linked only if the JD still matches.
+  const [savedJobSource, setSavedJobSource] = useState<{ id: string; jd_text: string } | null>(null);
   const [weeklyHours, setWeeklyHours] = useState(demoCase ? 10 : 8);
   const [education, setEducation] = useState<JobSelfAssessment["education"]>(demoCase ? "bachelor" : "");
   const [confirmedGaps, setConfirmedGaps] = useState(demoCase ? "Kubernetes" : "");
@@ -340,6 +342,7 @@ export function useWorkspace(
 
   function restoreAnalysis(saved: JobAnalysis) {
     setJobComparison([]);
+    setSavedJobSource(null);
     setJobTitle(saved.title);
     setJdText(saved.jd_text);
     setWeeklyHours(saved.report.weekly_hours ?? 10);
@@ -423,8 +426,13 @@ export function useWorkspace(
   function handleJob(event: FormEvent) {
     event.preventDefault();
     void run("job", async () => {
+      const normalizeJd = (text: string) => text.replace(/\r\n?/g, "\n").trim();
+      const savedJobId = !demoCase && savedJobSource
+        && normalizeJd(savedJobSource.jd_text) === normalizeJd(jdText)
+        ? savedJobSource.id : undefined;
       const input = {
         title: jobTitle.trim(), jd_text: jdText.trim(), weekly_hours: weeklyHours, self_assessment: selfAssessment,
+        ...(savedJobId ? { saved_job_id: savedJobId } : {}),
       };
       if (demoCase) {
         const task = await createRun(userId, { operation: "job_analysis", input }, crypto.randomUUID());
@@ -499,6 +507,7 @@ export function useWorkspace(
     }
     setJobTitle(job.title);
     setJdText(job.jd_text);
+    setSavedJobSource({ id: job.id, jd_text: job.jd_text });
     setEducation("");
     setConfirmedGaps("");
     setAnalysis(null);

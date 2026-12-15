@@ -18,6 +18,9 @@ class JobAnalysisInput(BaseModel):
     jd_text: str = Field(min_length=10, max_length=40_000)
     weekly_hours: int = Field(default=10, ge=1, le=80)
     self_assessment: JobSelfAssessment | None = None
+    # Optional: the saved job this JD was opened from (W06 G1). Recorded only
+    # when the JD still matches that saved job; manual JD input leaves it empty.
+    saved_job_id: str | None = Field(default=None, max_length=36)
 
 
 class JobAnalyzeRequest(JobAnalysisInput):

@@ -1,0 +1,403 @@
+"""W06 G1: goal-level read-only aggregation across linked saved jobs (ADR 0035)."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import select
+
+from app.api.routes.career_tracking import get_goal_overview
+from app.models.career_tracking import CareerGoal
+from app.models.evidence import Evidence
+from app.models.learning import SavedJob
+from app.models.profile import ProfileBuildState, ProfileItem
+from app.services import jobs as jobs_service
+from app.services.goal_overview import build_goal_overview
+from app.services.jobs import saved_job_digest
+
+USER = "goal-user"
+OTHER = "goal-other"
+BASE = datetime(2026, 1, 1, tzinfo=UTC)
+EXTRACTION = {"method": "test", "unresolved_required": False}
+
+
+async def _seed(session_factory):
+    async with session_factory() as session:
+        session.add_all([
+            Evidence(
+                id="e-python", user_id=USER, source_type="note", source_name="项目复盘",
+                content="使用 Python 完成课程项目。",
+            ),
+            ProfileItem(
+                id="p-python", user_id=USER, category="skill", name="Python",
+                level=4, confidence=0.9, evidence_ids=["e-python"], details={},
+            ),
+            ProfileBuildState(
+                user_id=USER, evidence_revision=1, profile_revision=1,
+                built_from_evidence_revision=1,
+            ),
+        ])
+        await session.commit()
+
+
+def _req(rid, name, priority="required", category="skill", alternative_group=None):
+    row = {
+        "id": rid, "name": name, "category": category, "priority": priority,
+        "raw_quote": name, "span_start": 0, "span_end": len(name),
+    }
+    if alternative_group is not None:
+        row["alternative_group"] = alternative_group
+    return row
+
+
+def _job(session, job_id, title, jd_text, *, user=USER, created_at=None):
+    row = SavedJob(
+        id=job_id, user_id=user, title=title, jd_text=jd_text,
+        source_type="pasted", source_hash=f"hash-{job_id}",
+    )
+    if created_at is not None:
+        row.created_at = created_at
+    session.add(row)
+    return row
+
+
+def _goal(session, user, title, job_ids, *, goal_id=None):
+    row = CareerGoal(
+        user_id=user, title=title, target_role="后端", weekly_hours=6,
+        status="active", saved_job_ids=job_ids, revision=1,
+    )
+    if goal_id is not None:
+        row.id = goal_id
+    session.add(row)
+    return row
+
+
+async def _analyze(
+    session, title, jd_text, *, requirements, saved_job_id=None,
+    user=USER, created_at=None,
+):
+    values = await jobs_service.prepare_job_analysis(
+        session, user, title=title, jd_text=jd_text, weekly_hours=6,
+        requirements=requirements, extraction=EXTRACTION, saved_job_id=saved_job_id,
+    )
+    if created_at is not None:
+        values["created_at"] = created_at
+    return await jobs_service.persist_analysis(session, user, values)
+
+
+async def test_linked_job_beyond_first_page_is_included(session_factory):
+    await _seed(session_factory)
+    async with session_factory() as session:
+        for index in range(51):
+            _job(
+                session, f"job-{index:02d}", f"岗位 {index}",
+                f"岗位 {index} 的 JD 要求 Python。", created_at=BASE + timedelta(minutes=index),
+            )
+        goal = _goal(session, USER, "目标", ["job-00"])
+        analysis = await _analyze(
+            session, "岗位 0", "岗位 0 的 JD 要求 Python。",
+            requirements=[_req("r1", "Python")], saved_job_id="job-00",
+        )
+        await session.commit()
+
+        # The old workspace-home window really misses the linked job.
+        page = set(await session.scalars(
+            select(SavedJob.id).where(SavedJob.user_id == USER)
+            .order_by(SavedJob.created_at.desc(), SavedJob.id.desc()).limit(50)
+        ))
+        assert "job-00" not in page
+        before = len(list(await session.scalars(select(SavedJob.id))))
+        overview = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+        after = len(list(await session.scalars(select(SavedJob.id))))
+
+    assert overview["schema"] == "goal_overview_v1"
+    assert overview["counts"] == {
+        "linked_jobs": 1, "jobs_present": 1, "jobs_deleted": 0,
+        "analyzed_current": 1, "analyzed_stale": 0, "not_analyzed": 0,
+        "missing": 0, "candidates": 0,
+    }
+    assert overview["complete"] is True
+    assert overview["focus"]["saved_job_id"] == "job-00"
+    assert overview["focus"]["analysis_id"] == analysis.id
+    assert overview["jobs"] == [{
+        "saved_job_id": "job-00", "title": "岗位 0", "state": "current",
+        "analysis_id": analysis.id, "candidate": None, "reasons": [],
+        "analyzed_at": analysis.created_at.isoformat(),
+    }]
+    python = overview["requirements"][0]
+    assert python["name"] == "Python" and python["status"] == "covered"
+    assert python["job_count"] == 1 and python["covered_jobs"] == 1
+    assert python["sources"] == [{"analysis_id": analysis.id, "requirement_ids": ["r1"]}]
+    assert overview["actions"] == []
+    # Read-only: no records created and the goal revision is untouched.
+    assert after == before
+    assert overview["goal"]["revision"] == 1
+
+
+async def test_identical_jd_jobs_are_not_cross_attributed(session_factory):
+    await _seed(session_factory)
+    jd = "必须精通 Python，负责服务开发。"
+    async with session_factory() as session:
+        _job(session, "job-a", "A 公司", jd)
+        _job(session, "job-b", "B 公司", jd)
+        goal_a = _goal(session, USER, "目标 A", ["job-a"])
+        goal_b = _goal(session, USER, "目标 B", ["job-b"])
+        await _analyze(
+            session, "A 公司", jd, requirements=[_req("r1", "Python")], saved_job_id="job-a",
+        )
+        await session.commit()
+        a = await build_goal_overview(session, user_id=USER, goal_id=goal_a.id)
+        b = await build_goal_overview(session, user_id=USER, goal_id=goal_b.id)
+
+    assert a["counts"]["analyzed_current"] == 1 and a["focus"]["title"] == "A 公司"
+    assert b["counts"]["analyzed_current"] == 0
+    assert b["jobs"][0]["state"] == "missing"
+    assert b["requirements"] == [] and b["focus"] is None
+    assert {row["code"] for row in b["warnings"]} == {"job_not_analyzed"}
+
+
+async def test_editing_saved_job_makes_linked_analysis_stale(session_factory):
+    await _seed(session_factory)
+    jd = "必须精通 Python。"
+    async with session_factory() as session:
+        job = _job(session, "job-1", "岗位", jd)
+        goal = _goal(session, USER, "目标", ["job-1"])
+        await _analyze(
+            session, "岗位", jd, requirements=[_req("r1", "Python")], saved_job_id="job-1",
+            created_at=BASE,
+        )
+        await session.commit()
+        assert (await build_goal_overview(session, user_id=USER, goal_id=goal.id))["complete"]
+
+        changed = "必须精通 Python 与 Kubernetes。"
+        job.jd_text = changed
+        await session.commit()
+        stale = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+        assert stale["counts"]["analyzed_current"] == 0
+        assert stale["counts"]["analyzed_stale"] == 1
+        assert stale["jobs"][0]["state"] == "stale"
+        assert stale["jobs"][0]["reasons"] == ["saved_job_edited"]
+        assert stale["requirements"] == [] and stale["focus"] is None
+        assert stale["complete"] is False
+        assert {row["code"] for row in stale["warnings"]} == {"analysis_stale"}
+
+        await _analyze(
+            session, "岗位", changed,
+            requirements=[_req("r1", "Python"), _req("r2", "Kubernetes")],
+            saved_job_id="job-1", created_at=BASE + timedelta(hours=2),
+        )
+        await session.commit()
+        fresh = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+        assert fresh["complete"] is True
+        assert fresh["counts"]["analyzed_current"] == 1
+        assert {row["name"] for row in fresh["requirements"]} == {"Python", "Kubernetes"}
+
+
+async def test_deleted_and_unanalyzed_jobs_are_reported_not_counted(session_factory):
+    await _seed(session_factory)
+    async with session_factory() as session:
+        _job(session, "job-1", "未分析岗位", "必须精通 Python。")
+        goal = _goal(session, USER, "目标", ["job-1", "missing-id"])
+        await session.commit()
+        overview = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+
+    assert overview["counts"]["linked_jobs"] == 2
+    assert overview["counts"]["jobs_present"] == 1
+    assert overview["counts"]["jobs_deleted"] == 1
+    assert overview["counts"]["not_analyzed"] == 1
+    assert overview["counts"]["missing"] == 1
+    assert overview["complete"] is False
+    assert overview["focus"] is None and overview["requirements"] == []
+    assert [(row["saved_job_id"], row["state"]) for row in overview["jobs"]] == [
+        ("job-1", "missing"), ("missing-id", "deleted"),
+    ]
+    assert {row["code"] for row in overview["warnings"]} == {
+        "job_not_analyzed", "saved_job_deleted",
+    }
+
+
+async def test_legacy_unlinked_analysis_is_candidate_only_when_unambiguous(session_factory):
+    await _seed(session_factory)
+    jd = "必须精通 Python。"
+    async with session_factory() as session:
+        _job(session, "job-1", "岗位", jd, created_at=BASE)
+        goal = _goal(session, USER, "目标", ["job-1"])
+        legacy = await _analyze(session, "岗位", jd, requirements=[_req("r1", "Python")])
+        await session.commit()
+        assert legacy.saved_job_id is None
+
+        candidate = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+        assert candidate["jobs"][0]["state"] == "candidate"
+        assert candidate["jobs"][0]["analysis_id"] is None
+        assert candidate["jobs"][0]["candidate"]["analysis_id"] == legacy.id
+        assert candidate["jobs"][0]["candidate"]["requires_confirmation"] is True
+        assert candidate["counts"]["candidates"] == 1
+        assert candidate["counts"]["analyzed_current"] == 0
+        assert candidate["counts"]["not_analyzed"] == 1
+        assert candidate["requirements"] == [] and candidate["focus"] is None
+        assert candidate["complete"] is False
+        assert "analysis_candidate_unconfirmed" in {
+            row["code"] for row in candidate["warnings"]
+        }
+
+        # A second identical unlinked analysis makes attribution ambiguous.
+        await _analyze(session, "岗位（重试）", jd, requirements=[_req("r1", "Python")])
+        await session.commit()
+        ambiguous = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+        assert ambiguous["jobs"][0]["state"] == "missing"
+        assert ambiguous["counts"]["candidates"] == 0
+        assert ambiguous["jobs"][0]["candidate"] is None
+
+
+async def test_required_preferred_alternatives_and_synonyms(session_factory):
+    await _seed(session_factory)
+    jd_one = "岗位一要求 Python、Docker 或 Podman、PostgreSQL。"
+    jd_two = "岗位二要求 Python（加分）、Docker 或 Podman、postgres。"
+    async with session_factory() as session:
+        _job(session, "job-1", "岗位一", jd_one, created_at=BASE)
+        _job(session, "job-2", "岗位二", jd_two, created_at=BASE + timedelta(minutes=1))
+        goal = _goal(session, USER, "目标", ["job-1", "job-2"])
+        first = await _analyze(
+            session, "岗位一", jd_one, saved_job_id="job-1", created_at=BASE + timedelta(hours=1),
+            requirements=[
+                _req("r1", "Python"), _req("r2", "Docker", alternative_group="g1"),
+                _req("r3", "Podman", alternative_group="g1"), _req("r4", "PostgreSQL"),
+            ],
+        )
+        second = await _analyze(
+            session, "岗位二", jd_two, saved_job_id="job-2",
+            created_at=BASE + timedelta(hours=2),
+            requirements=[
+                _req("r1", "Python", priority="preferred"),
+                _req("r2", "Docker", alternative_group="g1"),
+                _req("r3", "Podman", alternative_group="g1"),
+                _req("r4", "postgres"),
+            ],
+        )
+        await session.commit()
+        overview = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+
+    requirements = overview["requirements"]
+    alternatives = [row for row in requirements if row["alternative"]]
+    assert len(alternatives) == 1
+    group = alternatives[0]
+    assert group["name"] == "Docker 或 Podman"
+    assert group["alternative_names"] == ["Docker", "Podman"]
+    assert group["job_count"] == 2 and group["priority"] == "required"
+    assert {row["saved_job_id"] for row in group["jobs"]} == {"job-1", "job-2"}
+
+    python_required = [
+        row for row in requirements
+        if row["name"].casefold() == "python" and row["priority"] == "required"
+    ]
+    python_preferred = [
+        row for row in requirements
+        if row["name"].casefold() == "python" and row["priority"] == "preferred"
+    ]
+    assert len(python_required) == 1 and python_required[0]["job_count"] == 1
+    assert len(python_preferred) == 1 and python_preferred[0]["job_count"] == 1
+    assert python_required[0]["key"] != python_preferred[0]["key"]
+    assert python_required[0]["preferred_jobs"] == 0
+
+    # Synonym canonicalization merges "PostgreSQL" and "postgres".
+    postgres = [row for row in requirements if row["name"].casefold() == "postgresql"]
+    assert len(postgres) == 1 and postgres[0]["job_count"] == 2
+
+    # Latest current analysis is the focus; only unmet entries become actions.
+    assert overview["focus"]["analysis_id"] == second.id
+    assert overview["focus"]["saved_job_id"] == "job-2"
+    action_names = {row["skill"] for row in overview["actions"]}
+    assert action_names == {"Docker 或 Podman", "PostgreSQL"}
+    assert all(row["status"] != "covered" for row in overview["actions"])
+    assert first.id in overview["actions"][0]["source_analysis_ids"] or first.id in {
+        item for row in overview["actions"] for item in row["source_analysis_ids"]
+    }
+
+
+async def test_unknown_requirement_is_not_treated_as_met(session_factory):
+    await _seed(session_factory)
+    jd = "必须精通 Kubernetes。"
+    async with session_factory() as session:
+        _job(session, "job-1", "岗位", jd)
+        goal = _goal(session, USER, "目标", ["job-1"])
+        await _analyze(
+            session, "岗位", jd, saved_job_id="job-1",
+            requirements=[_req("r1", "Kubernetes")],
+        )
+        await session.commit()
+        overview = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+
+    requirement = overview["requirements"][0]
+    assert requirement["name"] == "Kubernetes"
+    assert requirement["status"] == "unknown"
+    assert requirement["unknown_jobs"] == 1 and requirement["covered_jobs"] == 0
+    assert requirement["gap_jobs"] == 0 and requirement["partial_jobs"] == 0
+    action = overview["actions"][0]
+    assert action["skill"] == "Kubernetes" and action["status"] == "unknown"
+    assert action["required_jobs"] == 1 and action["unknown_jobs"] == 1
+    assert overview["focus"]["needs_review"] is True
+    assert overview["focus"]["required_unknown_count"] == 1
+    assert overview["focus"]["required_gap_count"] == 0
+    assert overview["focus"]["unresolved_required"] is False
+
+
+async def test_goal_overview_is_user_scoped_and_route_returns_404(session_factory):
+    await _seed(session_factory)
+    async with session_factory() as session:
+        _job(session, "other-job", "别人的岗位", "必须精通 Python。", user=OTHER)
+        goal = _goal(session, USER, "目标", ["other-job"])
+        await session.commit()
+
+        assert await build_goal_overview(session, user_id=OTHER, goal_id=goal.id) is None
+        overview = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+        assert overview["jobs"][0]["state"] == "deleted"
+        assert overview["jobs"][0]["title"] is None
+        assert overview["requirements"] == []
+
+        with pytest.raises(HTTPException) as missing:
+            await get_goal_overview("nope", USER, session, authorization=None)
+        assert missing.value.status_code == 404
+        with pytest.raises(HTTPException) as foreign:
+            await get_goal_overview(goal.id, OTHER, session, authorization=None)
+        assert foreign.value.status_code == 404
+        routed = await get_goal_overview(goal.id, USER, session, authorization=None)
+        assert routed["counts"]["jobs_deleted"] == 1
+
+
+async def test_saved_job_link_requires_owned_matching_job(session_factory):
+    await _seed(session_factory)
+    async with session_factory() as session:
+        _job(session, "job-1", "岗位", "必须精通 Python。\r\n负责开发。")
+        _job(session, "other-job", "别人的岗位", "必须精通 Python。", user=OTHER)
+        await session.commit()
+        requirements = [_req("r1", "Python")]
+        with pytest.raises(ValueError, match="saved_job_not_found"):
+            await jobs_service.prepare_job_analysis(
+                session, USER, title="岗位", jd_text="必须精通 Python。", weekly_hours=6,
+                requirements=requirements, extraction=EXTRACTION, saved_job_id="other-job",
+            )
+        with pytest.raises(ValueError, match="saved_job_changed"):
+            await jobs_service.prepare_job_analysis(
+                session, USER, title="岗位", jd_text="必须精通 Python 和 Go。", weekly_hours=6,
+                requirements=requirements, extraction=EXTRACTION, saved_job_id="job-1",
+            )
+        values = await jobs_service.prepare_job_analysis(
+            session, USER, title="岗位", jd_text="  必须精通 Python。\n负责开发。  ",
+            weekly_hours=6, requirements=requirements, extraction=EXTRACTION,
+            saved_job_id="job-1",
+        )
+        assert values["saved_job_id"] == "job-1"
+        snapshot = values["report"]["input_snapshot"]
+        assert snapshot["saved_job"]["id"] == "job-1"
+        assert snapshot["saved_job"]["jd_digest"] == saved_job_digest(
+            "必须精通 Python。\r\n负责开发。"
+        )
+        # The source link is not a freshness key: existing snapshot keys stay.
+        assert "jd_digest" in snapshot and "saved_job_id" not in snapshot
+
+        manual = await jobs_service.prepare_job_analysis(
+            session, USER, title="手动岗位", jd_text="必须精通 Python。", weekly_hours=6,
+            requirements=requirements, extraction=EXTRACTION,
+        )
+        assert manual["saved_job_id"] is None
+        assert "saved_job" not in manual["report"]["input_snapshot"]

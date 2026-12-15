@@ -397,6 +397,7 @@ export function getWorkspaceSession(signal?: AbortSignal) {
 export type RunRequest =
   | { operation: "job_analysis"; input: {
     title: string; jd_text: string; weekly_hours: number; self_assessment?: JobSelfAssessment;
+    saved_job_id?: string;
   } }
   | { operation: "report"; input: { job_analysis_id: string; assessment_result_ids?: string[]; schedule_version_id?: string | null } }
   | { operation: "wiki_compile"; input: {
@@ -1219,10 +1220,13 @@ export function decideProfileUpdate(proposalId: string, approve: boolean) {
   });
 }
 
-export function analyzeJob(userId: string, title: string, jdText: string, weeklyHours: number) {
+export function analyzeJob(userId: string, title: string, jdText: string, weeklyHours: number, savedJobId?: string) {
   return request<JobAnalysis>("/jobs/analyze", {
     method: "POST",
-    body: JSON.stringify({ user_id: userId, title, jd_text: jdText, weekly_hours: weeklyHours }),
+    body: JSON.stringify({
+      user_id: userId, title, jd_text: jdText, weekly_hours: weeklyHours,
+      ...(savedJobId ? { saved_job_id: savedJobId } : {}),
+    }),
   });
 }
 
@@ -1754,6 +1758,77 @@ export function deleteCareerGoal(userId: string, id: string) {
   return request<{ deleted: boolean }>(
     `/career-goals/${encodeURIComponent(id)}?${new URLSearchParams({ user_id: userId })}`,
     { method: "DELETE" },
+  );
+}
+
+// W06 G1: read-only goal aggregation across the goal's linked saved jobs.
+export type GoalRequirementStatus = "covered" | "partial" | "unknown" | "gap";
+
+export type GoalOverviewRequirement = {
+  key: string; name: string; category: string;
+  priority: "required" | "preferred"; minimum_level: number | null;
+  alternative: boolean; alternative_names: string[] | null;
+  jobs: Array<{ saved_job_id: string; status: GoalRequirementStatus }>;
+  sources: Array<{ analysis_id: string; requirement_ids: string[] }>;
+  job_count: number; required_jobs: number; preferred_jobs: number;
+  covered_jobs: number; partial_jobs: number; unknown_jobs: number; gap_jobs: number;
+  status: GoalRequirementStatus;
+};
+
+export type GoalOverviewAction = {
+  key: string; skill: string; category: string;
+  priority: "required" | "preferred"; status: Exclude<GoalRequirementStatus, "covered">;
+  alternative: boolean; alternative_names: string[] | null;
+  job_count: number; required_jobs: number; preferred_jobs: number;
+  covered_jobs: number; partial_jobs: number; unknown_jobs: number; gap_jobs: number;
+  saved_job_ids: string[]; source_analysis_ids: string[]; requirement_ids: string[];
+};
+
+export type GoalOverviewJob = {
+  saved_job_id: string; title: string | null;
+  state: "current" | "stale" | "missing" | "candidate" | "deleted";
+  analysis_id: string | null;
+  candidate: {
+    analysis_id: string; title: string; created_at: string | null;
+    freshness: "current" | "stale"; requires_confirmation: boolean;
+  } | null;
+  reasons: string[];
+  analyzed_at?: string;
+};
+
+export type GoalOverviewFocus = {
+  saved_job_id: string; analysis_id: string; title: string;
+  has_learning_path: boolean; needs_review: boolean;
+  score_applicable: boolean | null; skill_match_score: number | null;
+  unresolved_required: boolean;
+  required_unknown_count: number | null; required_gap_count: number | null;
+  qualification_summary: { required_not_met: number; required_unknown: number };
+};
+
+export type GoalOverview = {
+  schema: string;
+  goal: {
+    id: string; title: string; target_role: string; weekly_hours: number;
+    status: "active" | "archived"; revision: number;
+  };
+  counts: {
+    linked_jobs: number; jobs_present: number; jobs_deleted: number;
+    analyzed_current: number; analyzed_stale: number; not_analyzed: number;
+    missing: number; candidates: number;
+  };
+  complete: boolean;
+  focus: GoalOverviewFocus | null;
+  jobs: GoalOverviewJob[];
+  requirements: GoalOverviewRequirement[];
+  actions: GoalOverviewAction[];
+  warnings: Array<{ code: string; saved_job_id: string | null; message: string }>;
+  disclaimer: string;
+};
+
+export function getGoalOverview(userId: string, goalId: string, signal?: AbortSignal) {
+  const params = new URLSearchParams({ user_id: userId });
+  return request<GoalOverview>(
+    `/career-goals/${encodeURIComponent(goalId)}/overview?${params}`, { signal },
   );
 }
 

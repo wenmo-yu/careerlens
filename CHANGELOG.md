@@ -4,6 +4,16 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 目标级只读聚合与岗位—分析精确关联（W06 G1）
+
+- 新增 `services/goal_overview.py` 与 `GET /api/v1/career-goals/{goal_id}/overview`：按目标 `saved_job_ids` 精确读取全部关联收藏（不再依赖第一页 50 条），汇总当前/过期/待分析/已删除岗位，按「类型 + 必需/加分 + 规范名 + 最低等级」归并要求（任选组与资格各自独立，`unknown` 不算满足），给出逐岗位状态、来源 `analysis_id`/`requirement_ids` 与候选行动；只读、不调模型/检索、不修改画像/计划/进度、不平均多岗分数。
+- `job_analyses` 新增可空 `saved_job_id`（迁移 `f1b2c3d4e5f6`，无回填）：从收藏岗位发起分析且 JD 未改动时记录来源，`prepare_job_analysis` 校验归属与内容摘要；手动 JD 输入与既有运行输入哈希不变；来源信息写入 `report.input_snapshot.saved_job`，不作为新鲜度键。收藏 JD 被编辑后旧分析在聚合中标为过期，不自动改写。
+- 缺来源的旧分析只在无歧义时显示为 `candidate`（`requires_confirmation: true`），不计入聚合；两家同文本岗位、重复未关联分析都会使其退回未分析。
+- 前端：`workspace-home.tsx` 移除 `listSavedJobs(..., 0, 50)` 窗口与 JD 文本比较，新增「目标岗位聚合」卡片与按目标 ID 键控的请求（切换目标不串数据、失败可重试）；`career-tracking.tsx` 目标项显示聚合计数，预算按钮改为精确分析归属判断；`use-workspace.ts` 仅在从收藏打开且未改 JD 时携带 `saved_job_id`；静态案例提供同契约虚构数据。
+- 文档：新增 [ADR 0035](docs/adr/0035-goal-level-aggregation.md)；`docs/job-matching-and-planning.md` 增加聚合口径与状态表；`docs/business-growth-design.md` 更新目标联动状态（G2 正式目标计划仍未做）。
+- 验证：后端全量 630 项通过（8 项 skip；新增 `tests/test_goal_overview.py` 9 项）；前端 `tsc --noEmit`、ESLint 与既有 31 项单测通过。
+- 未做：W06 G2 目标级正式计划持久化与统一预算（需另立迁移与设计）；旧分析确认归属写入接口；真实用户试学。
+
 ### 运行组合、配置自检与检索消融（W05）
 
 - 新增 `deploy/profiles/`：demo / learning / full 三份组合示例，只组合现有环境变量，默认 Compose 行为不变；写明配置优先级与「换 Embedding 必须换集合并重建」。

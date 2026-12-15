@@ -1,14 +1,91 @@
-import { APPLICATION_STAGES, type ApplicationFields, type CareerGoal, type GoalFields, type JobApplication } from "./api";
+import { APPLICATION_STAGES, type ApplicationFields, type CareerGoal, type GoalFields, type GoalOverview, type GoalOverviewFocus, type GoalOverviewJob, type GoalOverviewRequirement, type JobApplication } from "./api";
 
 type Store = {
   userId: string;
   goals: CareerGoal[];
   applications: JobApplication[];
-  savedJobs: { id: string }[];
+  savedJobs: { id: string; title: string }[];
   analysis: { id: string };
   analysis2: { id: string };
   documentVersions: { id: string; kind: string }[];
 };
+
+function demoGoalOverview(store: Store, goal: CareerGoal): GoalOverview {
+  const jobs: GoalOverviewJob[] = goal.saved_job_ids.map((jobId) => {
+    const job = store.savedJobs.find((row) => row.id === jobId);
+    if (!job) return {
+      saved_job_id: jobId, title: null, state: "deleted", analysis_id: null,
+      candidate: null, reasons: ["saved_job_deleted"],
+    };
+    if (jobId === "sj-01") return {
+      saved_job_id: jobId, title: job.title, state: "current", analysis_id: store.analysis.id,
+      candidate: null, reasons: [], analyzed_at: "2026-12-01T09:20:00Z",
+    };
+    return {
+      saved_job_id: jobId, title: job.title, state: "missing", analysis_id: null,
+      candidate: null, reasons: ["job_not_analyzed"],
+    };
+  });
+  const current = jobs.filter((job) => job.state === "current");
+  const analyzedCurrent = current.length;
+  const stale = jobs.filter((job) => job.state === "stale").length;
+  const missing = jobs.filter((job) => job.state === "missing").length;
+  const candidates = jobs.filter((job) => job.state === "candidate").length;
+  const deleted = jobs.filter((job) => job.state === "deleted").length;
+  const requirements: GoalOverviewRequirement[] = analyzedCurrent ? [{
+    key: "skill:required:python:", name: "Python", category: "skill", priority: "required",
+    minimum_level: null, alternative: false, alternative_names: null,
+    jobs: current.map((job) => ({ saved_job_id: job.saved_job_id, status: "covered" as const })),
+    sources: current.map((job) => ({
+      analysis_id: job.analysis_id ?? "", requirement_ids: ["r-python"],
+    })),
+    job_count: analyzedCurrent, required_jobs: analyzedCurrent, preferred_jobs: 0,
+    covered_jobs: analyzedCurrent, partial_jobs: 0, unknown_jobs: 0, gap_jobs: 0,
+    status: "covered",
+  }] : [];
+  const focus: GoalOverviewFocus | null = current.length ? {
+    saved_job_id: current[0].saved_job_id, analysis_id: current[0].analysis_id ?? "",
+    title: current[0].title ?? "", has_learning_path: true, needs_review: false,
+    score_applicable: true, skill_match_score: null, unresolved_required: false,
+    required_unknown_count: 0, required_gap_count: 0,
+    qualification_summary: { required_not_met: 0, required_unknown: 0 },
+  } : null;
+  const warnings = [
+    ...jobs.filter((job) => job.state === "missing").map((job) => ({
+      code: "job_not_analyzed", saved_job_id: job.saved_job_id,
+      message: "岗位尚未分析，不计入要求聚合，也不算已满足。",
+    })),
+    ...jobs.filter((job) => job.state === "deleted").map((job) => ({
+      code: "saved_job_deleted", saved_job_id: job.saved_job_id,
+      message: "关联的收藏岗位已删除，未计入要求聚合。",
+    })),
+    ...(jobs.length ? [] : [{ code: "goal_has_no_jobs", saved_job_id: null, message: "目标尚未关联收藏岗位，暂无可聚合的要求。" }]),
+  ];
+  return {
+    schema: "goal_overview_v1",
+    goal: {
+      id: goal.id, title: goal.title, target_role: goal.target_role,
+      weekly_hours: goal.weekly_hours, status: goal.status, revision: goal.revision,
+    },
+    counts: {
+      linked_jobs: goal.saved_job_ids.length,
+      jobs_present: goal.saved_job_ids.length - deleted,
+      jobs_deleted: deleted,
+      analyzed_current: analyzedCurrent,
+      analyzed_stale: stale,
+      not_analyzed: missing + candidates,
+      missing,
+      candidates,
+    },
+    complete: jobs.length > 0 && analyzedCurrent === jobs.length,
+    focus,
+    jobs,
+    requirements,
+    actions: [],
+    warnings,
+    disclaimer: "只读聚合：仅统计目标关联岗位中记录完整且仍然有效的分析；不修改画像、计划、进度或历史报告。",
+  };
+}
 
 const failure = (status: number, detail: string) => Response.json({ detail }, { status });
 const dateShape = (value: string, month = false) => !value || (month
@@ -24,6 +101,11 @@ export function demoTracking(store: Store, path: string, method: string, body: s
   if ((payload.user_id ?? url.searchParams.get("user_id")) !== store.userId) return failure(404, "案例记录不存在。");
   const now = new Date().toISOString();
   if (resource === "career-goals") {
+    if (method === "GET" && action === "overview" && id) {
+      const goal = store.goals.find((record) => record.id === id);
+      if (!goal) return failure(404, "找不到该案例目标。");
+      return demoGoalOverview(store, goal);
+    }
     if (method === "GET" && !id) return { items: store.goals };
     const existing = store.goals.find((record) => record.id === id);
     if (method === "DELETE" && existing) {

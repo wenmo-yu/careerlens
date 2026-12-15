@@ -524,7 +524,7 @@ _OFFSET = {"type": "integer", "minimum": 0, "maximum": 1_000_000_000}
 _DISCOVER = {"query": {"type": "string", "minLength": 1, "maxLength": 100}, "offset": _OFFSET}
 _JD = {
     key: value for key, value in JobAnalysisInput.model_json_schema()["properties"].items()
-    if key != "self_assessment"
+    if key not in {"self_assessment", "saved_job_id"}
 }
 _JD["self_assessment"] = JobSelfAssessment.model_json_schema()
 SPECS = (
