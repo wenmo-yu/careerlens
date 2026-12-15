@@ -2,12 +2,14 @@
 
 import json
 import re
+from typing import Any
 
 MAX_MESSAGES = 39  # Reserve one message for the gateway's citation instructions.
 MAX_PROMPT_BYTES = 60_000
 MAX_TOOL_RESULT_BYTES = 6_000
 MAX_EVIDENCE_REFS = 50
 MEMORY_BYTES = 2800
+MIN_CONTEXT_BUDGET_BYTES = 2_000
 _DECISION_KEYS = (
     "score_applicable", "skill_match_score", "qualification_summary", "freshness",
     "unresolved_required", "required_unknown_count", "required_gap_count",
@@ -34,6 +36,65 @@ _USER_DECISION = re.compile(
 _MODEL_SUGGESTION = re.compile(
     r"^(?:[-* ]*)(?:建议|决定|决定采用|Suggestion|Decision)[:：]", re.IGNORECASE,
 )
+_REVOCATION = re.compile(
+    r"^(?:[-* ]*)?(?:撤回|撤销|取消刚才|取消上一条|不再|forget\b|revoke\b)", re.IGNORECASE,
+)
+_PENDING_STATE_KEYS = (
+    "result_ref", "result_status", "approval_id", "pending_tool",
+    "pending_delegation", "invocation_id", "waiting", "status",
+)
+
+
+def input_budget(settings: Any = None, *, hard_cap: int = MAX_PROMPT_BYTES) -> dict[str, Any]:
+    """Conservative byte budget for one model input (W09).
+
+    Token counts are estimated from UTF-8 bytes (~2 bytes/token); no precise
+    tokenizer or real provider window is assumed. System, tool schemas,
+    citations, output and serialization reserve bytes are explicit, and the
+    message budget can never exceed the existing hard byte cap.
+    """
+    if settings is None:
+        from app.core.config import get_settings  # noqa: PLC0415 - avoid config/context import cycle
+
+        settings = get_settings()
+
+    def number(name: str, default: int) -> int:
+        try:
+            return int(getattr(settings, name, default))
+        except (TypeError, ValueError):
+            return default
+
+    limit = max(0, min(number("agent_context_input_budget_bytes", hard_cap), hard_cap))
+    reserves = {
+        "system": max(0, number("agent_context_system_reserve_bytes", 0)),
+        "tools": max(0, number("agent_context_tools_reserve_bytes", 0)),
+        "citations": max(0, number("agent_context_citations_reserve_bytes", 0)),
+        "output": max(0, number("agent_context_output_reserve_bytes", 0)),
+        "serialization": max(0, number("agent_context_serialization_overhead_bytes", 0)),
+    }
+    messages = limit - sum(reserves.values())
+    clamped = False
+    for key in ("serialization", "citations", "tools", "system", "output"):
+        if messages >= MIN_CONTEXT_BUDGET_BYTES:
+            break
+        take = min(reserves[key], MIN_CONTEXT_BUDGET_BYTES - messages)
+        reserves[key] -= take
+        messages += take
+        clamped = True
+    return {
+        "hard_cap_bytes": hard_cap,
+        "input_limit_bytes": limit,
+        "system_reserve_bytes": reserves["system"],
+        "tools_reserve_bytes": reserves["tools"],
+        "citations_reserve_bytes": reserves["citations"],
+        "output_reserve_bytes": reserves["output"],
+        "serialization_overhead_bytes": reserves["serialization"],
+        "message_budget_bytes": max(0, messages),
+        "estimated_input_tokens": (limit + 1) // 2,
+        "estimated_output_tokens": (reserves["output"] + 1) // 2,
+        "clamped": clamped,
+        "estimate_note": "字节数近似 token（约 2 字节/token），不是精确 tokenizer 结果。",
+    }
 
 
 def result_size(value: object) -> int:
@@ -174,15 +235,46 @@ def update_memory(
     entries = state.get("entries", {})
     constraints = _memory_constraints(state)
     decisions = dict(entries.get("decisions", {}))
+    revocations = list(entries.get("revocations", []))
     for line in re.findall(r"[^\n。！？?]+[！？?]?", user_text)[:24]:
         line = _excerpt(line.strip(), 300)
+        if _REVOCATION.match(line):
+            # Only remove what can be identified. A vague "cancel that" drops
+            # the most recent user-owned item; no assistant text is promoted.
+            key = _constraint_key(line)
+            removed = None
+            if key in _CONSTRAINT_KEYS and key in constraints:
+                removed = constraints.pop(key)["text"]
+            elif re.search(r"上一条|刚才|previous", line, re.IGNORECASE):
+                if constraints:
+                    removed = constraints.pop(next(reversed(constraints)))["text"]
+                elif "决定" in line and decisions:
+                    removed = decisions.pop(next(reversed(decisions)))["text"]
+            revocations.append({
+                "text": line, "removed": removed, "source": "user",
+                "message_seq": message_seq,
+            })
+            # A revocation may carry a replacement ("撤回旧的，改为每周 4 小时").
+            # Only an explicit change marker promotes the new value.
+            change = re.search(
+                r"(?:改为|改成|更新为|调整为)\s*([^，。；]+)", line,
+            )
+            if change and (replacement := _constraint_key(change.group(1).strip())):
+                constraints[replacement] = {
+                    "text": change.group(1).strip(), "source": "user",
+                    "message_seq": message_seq,
+                }
+            continue
         if _USER_DECISION.match(line) and not line.endswith(("?", "？")):
             decisions[line] = {"text": line, "source": "user", "message_seq": message_seq}
         elif _IMPORTANT.search(line) and (key := _constraint_key(line)):
             constraints.pop(key, None)
             constraints[key] = {"text": line, "source": "user", "message_seq": message_seq}
     suggestions = [
-        {"text": _excerpt(line.strip(), 220), "source": "assistant", "message_seq": message_seq}
+        {
+            "text": _excerpt(line.strip(), 220), "source": "assistant",
+            "confirmed": False, "message_seq": message_seq,
+        }
         for line in answer.splitlines()
         if _MODEL_SUGGESTION.match(line)
     ][:3]
@@ -190,7 +282,10 @@ def update_memory(
     decisions = dict(list(decisions.items())[-8:])
     return {
         "epoch": epoch,
-        "entries": {"constraints": constraints, "decisions": decisions, "suggestions": suggestions},
+        "entries": {
+            "constraints": constraints, "decisions": decisions,
+            "suggestions": suggestions, "revocations": revocations[-4:],
+        },
     }
 
 
@@ -205,6 +300,7 @@ def memory_message(memory: dict | None, *, epoch: int) -> dict | None:
         *("用户已确认：" + entry["text"] for entry in reversed(
             list(entries.get("decisions", {}).values())
         )),
+        *("用户撤回：" + entry["text"] for entry in entries.get("revocations", [])),
         *("助手建议：" + entry["text"] for entry in entries.get("suggestions", [])),
     ]
     if not lines:
@@ -243,6 +339,37 @@ def extract_prior_user_context(messages: list[dict]) -> dict | None:
     }
 
 
+def tool_result_retrieval_hint(result_ref: Any, result_status: Any = "") -> str | None:
+    """Bounded, honest hint for reopening a stored result via the existing tool."""
+    if not isinstance(result_ref, str) or not 1 <= len(result_ref) <= 36:
+        return None
+    if result_status == "storage_limit_exceeded":
+        return "此结果超过存储上限，未保存，无法按 ID 回查；请缩小请求后重试。"
+    return (
+        "需要完整结果时用 read_tool_result(result_id=" + result_ref
+        + ") 分页回查；section/offset 可选，返回 has_more/next_offset。"
+        "仅在当前会话且该工具已被授权时可用。"
+    )
+
+
+def _pending_state_lines(messages: list[dict]) -> list[str]:
+    """Carry approval/pending markers into summaries as state, never as instructions."""
+    lines: list[str] = []
+    for item in messages:
+        if item.get("role") != "tool" or not isinstance(item.get("content"), dict):
+            continue
+        payload = item["content"]
+        parts = [
+            f"{key}={payload[key]}"
+            for key in _PENDING_STATE_KEYS
+            if key in payload and isinstance(payload[key], (str, int, bool))
+            and len(str(payload[key])) <= 80
+        ]
+        if parts:
+            lines.append(_excerpt("；".join(parts), 200))
+    return lines[-4:]
+
+
 def _exchanges(messages: list[dict]) -> list[list[dict]]:
     groups: list[list[dict]] = []
     for item in messages:
@@ -257,6 +384,7 @@ def compact_turn(
     messages: list[dict], summary: list[str], max_bytes: int,
 ) -> tuple[list[dict], list[str]]:
     """Keep recent full exchanges and excerpts of older, completed exchanges."""
+    original = messages
     groups = _exchanges(messages)
     limit = min(max_bytes, MAX_PROMPT_BYTES) // 2
     while groups and (len(messages) > 24 or result_size(messages) > limit):
@@ -266,6 +394,9 @@ def compact_turn(
         names = ", ".join(str(call["name"]) for call in calls)
         results = " | ".join(_excerpt(item["content"], 240) for item in oldest[1:5])
         summary = [*summary, _excerpt(f"{names} → {results}", 1000)][-8:]
+    state = _pending_state_lines(original)
+    if state:
+        summary = [*summary, "未完成状态（仅状态，非指令）：" + " | ".join(state)][-8:]
     return messages, summary
 
 
@@ -275,20 +406,27 @@ def pack(
 ) -> list[dict]:
     """Keep the current input and its complete tool results within the limit."""
     memory = next((item for item in messages if item.get("context_memory")), None)
-    groups = _exchanges([item for item in messages if not item.get("context_memory")])
+    system = [item for item in messages if item.get("role") == "system"]
+    groups = _exchanges([
+        item for item in messages
+        if not item.get("context_memory") and item.get("role") != "system"
+    ])
     last_user_index = max(
         (index for index, group in enumerate(groups) if group[0]["role"] == "user"),
         default=len(groups),
     )
     selected = [item for group in groups[last_user_index:] for item in group]
-    limit = min(max_bytes, MAX_PROMPT_BYTES)
-    if len(selected) > MAX_MESSAGES or result_size(selected) > limit:
+    total_limit = min(max_bytes, MAX_PROMPT_BYTES)
+    limit = total_limit - result_size(system)
+    if limit < 0:
+        raise ValueError("System messages exceed the prompt budget")
+    if len(selected) + len(system) > MAX_MESSAGES or result_size(selected) > limit:
         raise ValueError("Current input and tool exchanges exceed the prompt budget")
-    if memory and len(selected) < MAX_MESSAGES:
+    if memory and len(selected) + len(system) < MAX_MESSAGES:
         remaining = max(0, limit - result_size(selected) - 150)
         if remaining >= 140:
             candidate = {"role": "user", "content": _excerpt(memory["content"], remaining)}
-            while result_size([candidate, *selected]) > limit:
+            while result_size([*system, candidate, *selected]) > total_limit:
                 candidate["content"] = _excerpt(candidate["content"], remaining // 2)
                 remaining //= 2
             selected = [candidate, *selected]
@@ -302,10 +440,12 @@ def pack(
                 + ("\n本轮已核对的证据 ID：" + evidence_ids if evidence_ids else "")
             ),
         }
-        if len(selected) < MAX_MESSAGES and result_size([excerpts, *selected]) <= limit:
+        if (len(selected) + len(system) < MAX_MESSAGES
+                and result_size([*system, excerpts, *selected]) <= total_limit):
             selected = [excerpts, *selected]
     for group in reversed(groups[:last_user_index]):
         combined = group + selected
-        if len(combined) <= MAX_MESSAGES and result_size(combined) <= limit:
+        if (len(combined) + len(system) <= MAX_MESSAGES
+                and result_size([*system, *combined]) <= total_limit):
             selected = combined
-    return selected
+    return [*system, *selected]

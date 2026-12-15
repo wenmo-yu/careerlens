@@ -1,6 +1,6 @@
 # CareerLens AI 上下文导航（AI 专用）
 
-> 更新时间：2026-12-15（W06 G1 / W07 教学案例 / W08 作者示范）。这个文件是给 AI 查阅用的代码与公开文档索引。
+> 更新时间：2026-12-15（W06 G1 / W07 教学案例 / W08 作者示范 / W09 上下文预算）。这个文件是给 AI 查阅用的代码与公开文档索引。
 > 目标：让 AI 在回答「某个功能在哪、以前怎么做、现在怎么做、改它要读什么」时，不必重新遍历整个仓库。
 > 入口规则见 [`AGENTS.md`](AGENTS.md)；仓库外的本地管理文档见 [`../AI查阅导航.md`](../AI查阅导航.md)。
 
@@ -247,7 +247,7 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `backend/app/runtime/agent/model.py` | 自研模型网关：demo/scripted 兼容、OpenAI-compatible SSE、工具分片装配、重试与成本指标 |
 | `backend/app/runtime/agent/tools.py` | 工具注册表与通用审批、指纹、账本校验 |
 | `backend/app/runtime/agent/career_tools.py` | 默认职业工作区的证据、Wiki、岗位、学习和报告草稿工具，复用业务服务 |
-| `backend/app/runtime/agent/continuation.py` / `context.py` | 审批与专家恢复、结构化结果压缩、会话约束和决策记忆 |
+| `backend/app/runtime/agent/continuation.py` / `context.py` | 审批与专家恢复、结构化结果压缩、会话约束和决策记忆；W09 增加可配置字节预算（system/tools/citations/output/serialization 预留）、成对裁剪、未完成状态摘要、用户撤回/更正与有界回查提示（ADR 0037） |
 | `backend/app/runtime/agent/execution.py` | 角色模型与预算策略、结构化输出校验 |
 | `backend/app/services/learning_progress.py` | Web 与 Agent 共用的学习进度保存、证据归属核验 |
 | `backend/app/runtime/agent/privacy.py` | Agent 账户记录清理、旧证据代际脱敏与历史游标保留 |
