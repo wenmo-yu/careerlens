@@ -8,7 +8,7 @@ All notable changes to CareerLens are documented here.
 
 - 先举证再动手：`scheduler.py` 的普通与沙箱 CLI 环境构造重复 10 个键（4 个通用键 + 6 个 W09 预算键），生产调用面仅 2 处；文件收敛前后同为 1001 行，不为减行拆文件。
 - 新增纯函数 `_agent_env(settings)` 收敛共享启动环境；`_cli_env()` 与 `_sandbox_cli_env()` 保留 facade 与原有键集合、cwd、白名单和沙箱隔离，不碰领取/租约/取消/恢复/事务。
-- 新增 1 项回归测试（helper 确定性、无密钥、两条启动路径逐键一致）；定向 28 项、后端全量 639 passed / 8 skipped 与 Ruff 通过。
+- 新增 1 项回归测试（helper 确定性、无密钥、两条启动路径逐键一致）；定向 28 项、后端全量 639 passed / 8 skipped 与 Ruff 通过。 CI 首轮发现新增测试误设「普通 CLI 环境一定含 PYTHONPATH」（本机有、CI 无），已改为只断言沙箱路径始终存在；无 PYTHONPATH 环境重跑 639 passed / 8 skipped。
 - 文档：新增 [ADR 0038](docs/adr/0038-evidence-driven-source-convergence.md)，`source-reading-guide.md` S06 同步；未拆 Store / 隐私 / 网关 / 前端热点。
 
 ### Agent 上下文预算与会话级记忆边界（W09）
