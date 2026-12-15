@@ -7,7 +7,7 @@ All notable changes to CareerLens are documented here.
 ### 作者示范案例包装与 RAG 单变量对照（W08）
 
 - 新增 `examples/tutorials/course/bridge/cases/interview_review/`：为 W07 闭环补 Mermaid 数据流、固定基线 `91dac89`、真实 CLI 输出 `sample-demo.json`、失败例表、「上游已有 / 作者新增 / 读者实现」边界与五道面试讲解；明确不是学习者投稿、未进入生产功能。
-- 新增 `examples/tutorials/course/bridge/cases/rag_query_rewrite/`：固定合成集 `bridge-rewrite-v1`（SHA256 `a3be521f…`）、确定性查询改写脚本、阈值与真实 baseline/improved 输出；用现有 `eval/compare_runs.py` 校验受控变量。实测 Recall@1 **0.60 → 0.80**，并保留 q5「基线对、改造错」的回退例，不写成理想提升。
+- 新增 `examples/tutorials/course/bridge/cases/rag_query_rewrite/`：固定合成集 `bridge-rewrite-v1`（LF 归一化 SHA256 `a3be521f…`）、确定性查询改写脚本、阈值与真实 baseline/improved 输出；用现有 `eval/compare_runs.py` 校验受控变量。实测 Recall@1 **0.60 → 0.80**，并保留 q5「基线对、改造错」的回退例，不写成理想提升。
 - 教学测试 29→33（新增 4 项 RAG 案例：指纹固定、结果可复现、唯一变量与失败例、对照脚本返回 0）；Ruff、教程门禁与 docs-site 通过。
 - README 首页新增一条可运行命令、示范结果与学习路线；`tutorials/个人作品/README.md` 与 `改造任务库.md` A4/A5 增加作者示范入口；`docs/community-projects.md` 增作者示范专区并注明不是社区投稿。
 - 未做：第三个「可靠 Agent Runtime」案例、真实模型/真实标注/真人试学；两个可复跑案例已达规范「至少两个示范」要求。
