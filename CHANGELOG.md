@@ -4,6 +4,15 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### Agent 上下文预算与会话级记忆边界（W09）
+
+- `runtime/agent/context.py` 新增 `input_budget()`：默认 48,000 字节输入上限（硬上限仍 60,000），显式预留 system / tools / citations / output / serialization，默认消息预算约 32,000 字节；token 只按字节近似估算，不宣称精确 tokenizer。六项 `AGENT_CONTEXT_*_BYTES` 可配置并由调度器传给普通与沙箱 CLI。
+- `compact_turn()` 按完整工具调用/结果对淘汰历史，并把审批与未完成状态作为「状态（非指令）」写入摘要；`pack()` 保留 system 消息并计入预算，孤立工具结果不单独成组。
+- `update_memory()` 支持用户撤回与「改为…」更正，约束/决策/撤回都带 `source=user` 与 `message_seq`；助手输出只进 `suggestions(confirmed=false)`，不晋升为已确认决策，不写长期画像。
+- 裁剪后的结果只在确实有 `result_ref` 时给出有界 `read_tool_result_hint`（含授权与会话边界），不伪造 `has_more`；未新增历史搜索工具，不改 Runtime JSONL v1 或契约。
+- 文档：新增 [ADR 0037](docs/adr/0037-agent-context-budget.md)，`desktop-and-agent.md`、`source-reading-guide.md`、`.env.example` 同步真实机制与配置项。
+- 验证：新增 8 项上下文测试；既有 Agent CLI / 审计 / 模型一致性 / 网关回归通过。真实 provider 上下文窗口与精确 tokenizer 未验证。
+
 ### 作者示范案例包装与 RAG 单变量对照（W08）
 
 - 新增 `examples/tutorials/course/bridge/cases/interview_review/`：为 W07 闭环补 Mermaid 数据流、固定基线 `91dac89`、真实 CLI 输出 `sample-demo.json`、失败例表、「上游已有 / 作者新增 / 读者实现」边界与五道面试讲解；明确不是学习者投稿、未进入生产功能。

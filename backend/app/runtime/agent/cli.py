@@ -187,7 +187,8 @@ class _Run:
 
     def compact(self) -> None:
         recent, self.summary = agent_context.compact_turn(
-            self.history[self.initial_messages:], self.summary, get_settings().ai_max_prompt_chars,
+            self.history[self.initial_messages:], self.summary,
+            agent_context.input_budget(get_settings())["message_budget_bytes"],
         )
         self.history[self.initial_messages:] = recent
 
@@ -217,7 +218,7 @@ class _Run:
         calls: list[dict] = []
         done = None
         prompt = agent_context.pack(
-            self.history, get_settings().ai_max_prompt_chars,
+            self.history, agent_context.input_budget(get_settings())["message_budget_bytes"],
             summary=self.summary, citations=self.citations,
         )
         async for event in gateway.stream_model(prompt, definitions):
@@ -315,6 +316,9 @@ class _Run:
                 bounded_result = {**bounded_result, "result_ref": result_ref}
             if result_status := result.get("result_status"):
                 bounded_result = {**bounded_result, "result_status": result_status}
+            hint = agent_context.tool_result_retrieval_hint(result_ref, result.get("result_status"))
+            if hint:
+                bounded_result = {**bounded_result, "read_tool_result_hint": hint}
             self.history.append(model_gateway.tool_result_message(call_id, name, bounded_result))
             references = result.get("evidence_refs")
             if references is None:  # Compatibility with older gateways and fixtures.

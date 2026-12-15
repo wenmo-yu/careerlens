@@ -904,6 +904,21 @@ class AgentScheduler:
             await asyncio.sleep(0)
 
 
+def _agent_context_env(settings) -> dict[str, str]:
+    """Relay the resolved byte budget; tolerate partial settings in older callers."""
+    budget = agent_context.input_budget(settings)
+    return {
+        "AGENT_CONTEXT_INPUT_BUDGET_BYTES": str(budget["input_limit_bytes"]),
+        "AGENT_CONTEXT_SYSTEM_RESERVE_BYTES": str(budget["system_reserve_bytes"]),
+        "AGENT_CONTEXT_TOOLS_RESERVE_BYTES": str(budget["tools_reserve_bytes"]),
+        "AGENT_CONTEXT_CITATIONS_RESERVE_BYTES": str(budget["citations_reserve_bytes"]),
+        "AGENT_CONTEXT_OUTPUT_RESERVE_BYTES": str(budget["output_reserve_bytes"]),
+        "AGENT_CONTEXT_SERIALIZATION_OVERHEAD_BYTES": str(
+            budget["serialization_overhead_bytes"]
+        ),
+    }
+
+
 def _cli_env() -> dict:
     import os
 
@@ -915,6 +930,7 @@ def _cli_env() -> dict:
         "PYTHONUTF8": "1",
         "AGENT_MAX_TURNS": str(settings.agent_max_turns),
         "AI_MAX_PROMPT_CHARS": str(settings.ai_max_prompt_chars),
+        **_agent_context_env(settings),
     })
     return env
 
@@ -937,6 +953,7 @@ def _sandbox_cli_env(settings) -> dict:
         "PYTHONUTF8": "1",
         "AGENT_MAX_TURNS": str(settings.agent_max_turns),
         "AI_MAX_PROMPT_CHARS": str(settings.ai_max_prompt_chars),
+        **_agent_context_env(settings),
     }
 
 

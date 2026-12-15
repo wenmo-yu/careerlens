@@ -52,3 +52,4 @@
 | [0034](0034-requirement-evidence-review.md) | JD 要求级补证候选与引用审查生命周期（W03a/W04 冻结） | Accepted（设计冻结；W03a 已实现且默认关闭，W04 未实现） | 业务评分 |
 | [0035](0035-goal-level-aggregation.md) | 目标级只读聚合与岗位—分析精确关联（W06 G1） | Accepted（G1 已实现；G2 正式目标计划未做） | 业务评分/成长 |
 | [0036](0036-interview-review-case-boundary.md) | 面试复盘最小闭环仅作教学案例（W07） | Accepted（教学案例已实现，未进入生产功能） | 业务成长/教学 |
+| [0037](0037-agent-context-budget.md) | Agent 上下文预算与会话级记忆边界（W09） | Accepted（局部增强已实现；真实 provider 窗口未验证） | Agent 运行时 |
