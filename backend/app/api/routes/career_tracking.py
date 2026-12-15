@@ -22,6 +22,7 @@ from app.models.job_analysis import JobAnalysis
 from app.models.learning import SavedJob
 from app.runtime.store import check_write_scope
 from app.security import authorize_user
+from app.services.goal_overview import build_goal_overview
 
 router = APIRouter()
 Session = Annotated[AsyncSession, Depends(get_session)]
@@ -221,6 +222,21 @@ async def update_goal(
         raise HTTPException(409, "A goal with this title already exists") from exc
     await session.refresh(row)
     return _goal_out(row)
+
+
+@router.get("/career-goals/{goal_id}/overview", response_model=dict)
+async def get_goal_overview(
+    goal_id: str, user_id: str, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    """Read-only aggregate over the goal's linked jobs (W06 G1). Never runs a model."""
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="read",
+    )
+    overview = await build_goal_overview(session, user_id=user_id, goal_id=goal_id)
+    if overview is None:
+        raise HTTPException(404, "Career goal not found")
+    return overview
 
 
 @router.delete("/career-goals/{goal_id}", response_model=dict)

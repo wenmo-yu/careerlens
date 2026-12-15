@@ -5,11 +5,11 @@ import { registerWorkspaceDraft } from "@/lib/workspace-routes";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   APPLICATION_STAGES, ApiError, changeApplicationStage, createCareerGoal, createJobApplication,
-  deleteCareerGoal, deleteJobApplication, getCareerDocuments, listCareerGoals, listJobApplications,
+  deleteCareerGoal, deleteJobApplication, getCareerDocuments, getGoalOverview, listCareerGoals, listJobApplications,
   listJobAnalyses,
   updateCareerGoal, updateJobApplication,
   type ApplicationFields, type ApplicationStage, type CareerDocumentVersion, type CareerGoal,
-  type GoalFields, type JobAnalysis, type JobApplication, type JobHistoryEntry, type SavedJob,
+  type GoalFields, type GoalOverview, type JobAnalysis, type JobApplication, type JobHistoryEntry, type SavedJob,
 } from "@/lib/api";
 
 type BaseProps = { userId: string; busy: boolean; savedJobs: SavedJob[]; onNotice: (text: string) => void };
@@ -92,6 +92,13 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob, analys
   const [conflict, setConflict] = useState(false);
   const [draft, setDraft] = useState<GoalFields | null>(null);
   const [edited, setEdited] = useState(false);
+  const [overviewState, setOverviewState] = useState<{
+    key: string; items: Record<string, GoalOverview>;
+  } | null>(null);
+  const goalRowsKey = rows
+    ? rows.map((row) => `${row.id}:${row.revision}:${row.saved_job_ids.join(",")}`).join("|")
+    : "";
+  const overviews = rows && overviewState?.key === goalRowsKey ? overviewState.items : null;
   useEffect(() => {
     if (edit && edited) return registerWorkspaceDraft();
   }, [edit, edited]);
@@ -102,6 +109,23 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob, analys
       (error: unknown) => { if (active) setError(describe(error)); });
     return () => { active = false; };
   }, [userId, reload]);
+
+  useEffect(() => {
+    if (!rows) return;
+    let active = true;
+    const controller = new AbortController();
+    const key = rows.map((row) => `${row.id}:${row.revision}:${row.saved_job_ids.join(",")}`).join("|");
+    void Promise.allSettled(rows.map((row) => getGoalOverview(userId, row.id, controller.signal)))
+      .then((results) => {
+        if (!active) return;
+        const items: Record<string, GoalOverview> = {};
+        for (const result of results) {
+          if (result.status === "fulfilled") items[result.value.goal.id] = result.value;
+        }
+        setOverviewState({ key, items });
+      });
+    return () => { active = false; controller.abort(); };
+  }, [rows, userId]);
 
   async function perform(action: () => Promise<unknown>, notice: string, close = false) {
     setSaving(true);
@@ -178,13 +202,23 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob, analys
         <div><strong>{row.title}</strong>
           <small>{row.target_role || "方向探索"} · 每周 {row.weekly_hours} 小时{row.target_date ? " · " + row.target_date : ""}
             {row.status === "archived" ? " · 已归档" : ""}</small>
+          {overviews === null ? <small>正在核对关联岗位…</small>
+            : overviews[row.id] ? <small>
+              {overviews[row.id].counts.linked_jobs} 个关联岗位 · 当前分析 {overviews[row.id].counts.analyzed_current}
+              {overviews[row.id].counts.analyzed_stale ? ` · 已过期 ${overviews[row.id].counts.analyzed_stale}` : ""}
+              {overviews[row.id].counts.not_analyzed ? ` · 待分析 ${overviews[row.id].counts.not_analyzed}` : ""}
+              {overviews[row.id].counts.jobs_deleted ? ` · 已删除 ${overviews[row.id].counts.jobs_deleted}` : ""}
+              {overviews[row.id].complete ? "" : " · 数据不完整"}
+            </small> : <small>暂时无法核对关联岗位。</small>}
           {row.note && <p>{row.note}</p>}
           {savedJobs.filter((job) => row.saved_job_ids.includes(job.id)).map((job) => <button key={job.id} type="button"
             className="linklike" disabled={locked} onClick={() => onOpenJob(job)}>打开岗位 · {job.title}</button>)}
         </div>
         <div className="tracking-actions">
           {row.status === "active" && row.weekly_hours > 0 && analysis?.learning_path.length
-            && savedJobs.some((job) => row.saved_job_ids.includes(job.id) && job.jd_text.trim() === analysis.jd_text.trim())
+            && overviews?.[row.id]?.jobs.some(
+              (job) => job.state === "current" && job.analysis_id === analysis.id,
+            )
             ? <button className="secondary" type="button" disabled={locked} onClick={() => onPreviewBudget(row.weekly_hours)}>
               按目标预算准备排期
             </button> : null}

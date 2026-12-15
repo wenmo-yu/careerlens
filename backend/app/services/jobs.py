@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.models.evidence import Evidence
 from app.models.job_analysis import JobAnalysis
+from app.models.learning import SavedJob
 from app.models.profile import ProfileItem
 from app.retrieval.providers import embedding_fingerprint
 from app.runtime.store import DELETION, check_write_scope, read_scope
@@ -239,12 +240,14 @@ async def analyze_job(
     jd_text: str,
     weekly_hours: int,
     self_assessment: dict | None = None,
+    saved_job_id: str | None = None,
 ) -> JobAnalysis:
     generation = await read_scope(session, user_id)
     requirements, extraction = await extract_requirements_with_fallback(jd_text)
     values = await prepare_job_analysis(
         session, user_id, title=title, jd_text=jd_text, weekly_hours=weekly_hours,
         requirements=requirements, extraction=extraction, self_assessment=self_assessment,
+        saved_job_id=saved_job_id,
     )
     await check_write_scope(session, user_id, expected=generation)
     analysis = await persist_analysis(session, user_id, values)
@@ -253,7 +256,28 @@ async def analyze_job(
     return analysis
 
 
+def saved_job_digest(jd_text: str) -> str:
+    """Content digest used to bind an analysis to a saved job (W06 G1).
+
+    Normalizes line endings and outer whitespace so a trimmed JD analyzed from
+    the workspace still matches its saved record. Different from `jd_digest`
+    (exact input fingerprint used by freshness, which must not change).
+    """
+    normalized = jd_text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
 async def prepare_job_analysis(session: AsyncSession, user_id: str, **kwargs) -> dict:
+    saved_job_id = kwargs.pop("saved_job_id", None)
+    saved_job = None
+    if saved_job_id:
+        saved_job = await session.get(SavedJob, saved_job_id)
+        if saved_job is None or saved_job.user_id != user_id:
+            raise ValueError("saved_job_not_found: 只能关联自己的收藏岗位。")
+        if saved_job_digest(saved_job.jd_text) != saved_job_digest(kwargs.get("jd_text", "")):
+            raise ValueError(
+                "saved_job_changed: 收藏岗位内容与当前 JD 不一致，请从收藏岗位重新打开后再分析。"
+            )
     if "requirements" not in kwargs or "extraction" not in kwargs:
         requirements, extraction = await extract_requirements_with_fallback(
             kwargs.get("jd_text", "")
@@ -265,8 +289,10 @@ async def prepare_job_analysis(session: AsyncSession, user_id: str, **kwargs) ->
     snapshot = await input_snapshot(
         session, user_id, jd_text=kwargs.get("jd_text", ""),
         self_assessment=kwargs.get("self_assessment"), freshness=freshness,
+        saved_job=saved_job,
     )
     values = prepare_analysis(profile, valid_ids, snapshot=snapshot, **kwargs)
+    values["saved_job_id"] = saved_job.id if saved_job is not None else None
     if values["report"]["profile_dependency"]:
         if freshness["status"] != "current":
             raise ValueError("profile_rebuild_required: 先根据已导入的证据生成或更新画像。")
@@ -287,10 +313,11 @@ async def prepare_job_analysis(session: AsyncSession, user_id: str, **kwargs) ->
 async def input_snapshot(
     session: AsyncSession, user_id: str, *, jd_text: str,
     self_assessment: dict | None, freshness: dict,
+    saved_job: SavedJob | None = None,
 ) -> dict:
     """Fingerprints of the inputs this analysis was generated from (ADR 0034)."""
     assessment = JobSelfAssessment.model_validate(self_assessment or {})
-    return {
+    snapshot = {
         "jd_digest": _digest(jd_text),
         "evidence_revision": freshness.get("evidence_revision", 0),
         "profile_revision": freshness.get("profile_revision", 0),
@@ -300,6 +327,14 @@ async def input_snapshot(
         "review_policy_version": REVIEW_POLICY_VERSION,
         "self_assessment_digest": _digest(assessment.model_dump()),
     }
+    if saved_job is not None:
+        # Source link only: it is not a freshness input, so editing the saved
+        # job never silently rewrites a stored analysis (W06 G1).
+        snapshot["saved_job"] = {
+            "id": saved_job.id,
+            "jd_digest": saved_job_digest(saved_job.jd_text),
+        }
+    return snapshot
 
 
 async def live_evidence_ids(

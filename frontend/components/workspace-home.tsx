@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ApiError, listLearningSchedules, previewLearningSchedule, saveLearningSchedule,
-  listCareerGoals, listJobApplications, listSavedJobs, workspaceServiceIdentity, type CareerGoal, type CareerReport, type JobAnalysis,
-  type LearningSchedule, type ScheduleDraft, type SavedJob,
-  type JobApplication, type LearningProgressEntry, type Profile } from "@/lib/api";
+import { ApiError, getGoalOverview, listCareerGoals, listJobApplications, listLearningSchedules,
+  previewLearningSchedule, saveLearningSchedule, workspaceServiceIdentity,
+  type CareerGoal, type CareerReport, type GoalOverview, type GoalRequirementStatus,
+  type JobAnalysis, type JobApplication, type LearningProgressEntry, type LearningSchedule,
+  type Profile, type ScheduleDraft } from "@/lib/api";
 import { recordGuideStep } from "@/lib/demo-guide";
 import { siteHref, type WorkspacePane } from "@/lib/workspace-routes";
+
+const REQUIREMENT_STATUS_LABEL: Record<GoalRequirementStatus, string> = {
+  covered: "已有证据支持", partial: "部分支持", unknown: "待核实", gap: "已确认缺口",
+};
 
 export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analysis, report, planProgress, canOperate, onNavigate }: {
   userId: string;
@@ -20,7 +25,8 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   onNavigate: (pane: WorkspacePane, detail?: { analysis?: string; report?: string }) => void;
 }) {
   const [goals, setGoals] = useState<CareerGoal[] | null>(null);
-  const [saved, setSaved] = useState<SavedJob[] | null>(null);
+  const [overview, setOverview] = useState<GoalOverview | null>(null);
+  const [overviewErrorGoal, setOverviewErrorGoal] = useState<string | null>(null);
   const [selectedGoal, setSelectedGoal] = useState("");
   const [goalFeedback, setGoalFeedback] = useState("");
   const [applicationsReady, setApplicationsReady] = useState(false);
@@ -37,52 +43,140 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   useEffect(() => {
     let active = true;
     if (canOperate) void Promise.allSettled([
-      listCareerGoals(userId), listJobApplications(userId), listSavedJobs(userId, "", 0, 50),
-    ]).then(([goals, apps, jobs]) => {
+      listCareerGoals(userId), listJobApplications(userId),
+    ]).then(([goals, apps]) => {
       if (!active) return;
       if (goals.status === "fulfilled") {
-        const active = goals.value.items.filter((row) => row.status === "active");
-        setGoals(active);
+        const activeGoals = goals.value.items.filter((row) => row.status === "active");
+        setGoals(activeGoals);
         try {
           const key = preferenceKey + workspaceServiceIdentity();
           const prior = window.sessionStorage.getItem(key);
-          if (prior && !active.some((row) => row.id === prior)) {
+          if (prior && !activeGoals.some((row) => row.id === prior)) {
             window.sessionStorage.removeItem(key);
             setGoalFeedback("此前关注的目标已归档、删除或不可访问。");
           }
-          setSelectedGoal(active.some((row) => row.id === prior) ? prior! : "");
+          setSelectedGoal(activeGoals.some((row) => row.id === prior) ? prior! : "");
         } catch { /* goals remain available */ }
       }
-      if (jobs.status === "fulfilled") setSaved(jobs.value);
       if (apps.status === "fulfilled") setFollowUp(apps.value.items
         .filter((row) => row.next_follow_up_at && row.stage !== "已结束")
         .sort((a, b) => a.next_follow_up_at.localeCompare(b.next_follow_up_at))[0]);
       if (apps.status === "fulfilled") setApplicationsReady(true);
-      setLoadError(goals.status === "rejected" || apps.status === "rejected" || jobs.status === "rejected");
+      setLoadError(goals.status === "rejected" || apps.status === "rejected");
     });
     return () => { active = false; };
   }, [canOperate, preferenceKey, retry, userId]);
 
+  useEffect(() => {
+    if (!canOperate || !selectedGoal) return;
+    let active = true;
+    const controller = new AbortController();
+    void getGoalOverview(userId, selectedGoal, controller.signal).then((data) => {
+      if (!active || data.goal.id !== selectedGoal) return;
+      setOverview(data);
+      setOverviewErrorGoal((current) => current === selectedGoal ? null : current);
+    }, () => {
+      if (active) setOverviewErrorGoal(selectedGoal);
+    });
+    return () => { active = false; controller.abort(); };
+  }, [canOperate, retry, selectedGoal, userId]);
+
   const goal = goals?.find((row) => row.id === selectedGoal);
-  const goalJobs = saved?.filter((job) => goal?.saved_job_ids.includes(job.id)) ?? [];
-  const relevantAnalysis = !goal || goalJobs.some((job) => job.jd_text.trim() === analysis?.jd_text.trim()) ? analysis : null;
+  // Overviews are keyed by goal id, so a previous goal's data never shows.
+  const goalOverview = goal && overview?.goal.id === goal.id ? overview : null;
+  const overviewError = Boolean(goal) && overviewErrorGoal === selectedGoal;
+  const goalFocus = goalOverview?.focus ?? null;
+  const goalAnalysisLinked = Boolean(goalOverview?.jobs.some(
+    (job) => job.state === "current" && job.analysis_id === analysis?.id,
+  ));
+  const relevantAnalysis = goal ? (goalAnalysisLinked ? analysis : null) : analysis;
   const nextTask = planProgress && relevantAnalysis?.learning_path.find((step) => !planProgress.some(
     (row) => row.stage === step.stage && row.skill === step.skill && ["已核对", "暂停"].includes(row.status),
   ));
   const overdue = followUp && followUp.next_follow_up_at <= new Date().toLocaleDateString("sv-SE");
   const qualification = relevantAnalysis?.report.match_coverage?.qualification_checks.some((row) => row.status === "unknown");
-  const next: WorkspacePane = overdue ? "applications"
-    : !profile || profile.freshness && profile.freshness.status !== "current" ? "profile"
-    : !relevantAnalysis || qualification || relevantAnalysis.report.unresolved_required ? "matching"
-    : nextTask ? "growth" : followUp ? "applications" : "dossier";
-  const nextLabel = {
-    profile: evidenceCount ? "核对资料并更新画像" : "添加第一段经历",
-    matching: qualification || relevantAnalysis?.report.unresolved_required ? "核对岗位要求"
-      : goal && !goalJobs.length ? "为目标关联岗位" : "分析目标岗位",
-    growth: "继续 " + (nextTask ? nextTask.skill : "学习"),
-    applications: "查看投递跟进", dossier: "整理求职材料",
-  }[next];
-  const nextDestination = next === "matching" && goal && !goalJobs.length ? "growth" : next;
+  const profilePending = !profile || Boolean(profile.freshness && profile.freshness.status !== "current");
+  const contextAnalysisId = goal ? goalFocus?.analysis_id : analysis?.id;
+
+  let next: { pane: WorkspacePane; label: string; description: string; analysis?: string };
+  if (overdue && followUp) {
+    next = {
+      pane: "applications", label: "查看投递跟进",
+      description: `${followUp.company} · ${followUp.role_title} · ${followUp.next_follow_up_at}`,
+      analysis: contextAnalysisId,
+    };
+  } else if (profilePending) {
+    next = {
+      pane: "profile", label: evidenceCount ? "核对资料并更新画像" : "添加第一段经历",
+      description: "一段项目、自述或简历就够开始。导入后可以核对每条结论的来源。",
+      analysis: contextAnalysisId,
+    };
+  } else if (goal && overviewError) {
+    next = {
+      pane: "growth", label: "查看目标",
+      description: "暂时无法读取目标岗位聚合，可重试后再看下一步建议。",
+      analysis: contextAnalysisId,
+    };
+  } else if (goal && !goalOverview) {
+    next = {
+      pane: "growth", label: "正在读取目标岗位…",
+      description: "正在核对目标关联岗位与最新分析，稍后给出下一步。",
+      analysis: analysis?.id,
+    };
+  } else if (goal && goalOverview) {
+    if (goalOverview.counts.linked_jobs === 0) {
+      next = {
+        pane: "growth", label: "为目标关联岗位",
+        description: "先为目标关联一个收藏岗位。", analysis: analysis?.id,
+      };
+    } else if (!goalFocus) {
+      next = {
+        pane: "matching", label: "分析目标岗位",
+        description: "把手头的招聘要求与已有材料逐项对照。",
+      };
+    } else if (goalFocus.needs_review) {
+      next = {
+        pane: "matching", label: "核对岗位要求",
+        description: "把手头的招聘要求与已有材料逐项对照。", analysis: goalFocus.analysis_id,
+      };
+    } else if (!relevantAnalysis) {
+      next = {
+        pane: "matching", label: "查看目标岗位分析",
+        description: goalFocus.title, analysis: goalFocus.analysis_id,
+      };
+    } else if (nextTask) {
+      next = { pane: "growth", label: "继续 " + nextTask.skill, description: nextTask.goal, analysis: relevantAnalysis.id };
+    } else if (followUp) {
+      next = {
+        pane: "applications", label: "查看投递跟进",
+        description: `${followUp.company} · ${followUp.role_title}`, analysis: relevantAnalysis.id,
+      };
+    } else {
+      next = {
+        pane: "dossier", label: "整理求职材料",
+        description: "从确认过的档案选出相关经历。", analysis: relevantAnalysis.id,
+      };
+    }
+  } else if (!relevantAnalysis || qualification || relevantAnalysis.report.unresolved_required) {
+    const review = Boolean(relevantAnalysis && (qualification || relevantAnalysis.report.unresolved_required));
+    next = {
+      pane: "matching", label: review ? "核对岗位要求" : "分析目标岗位",
+      description: "把手头的招聘要求与已有材料逐项对照。", analysis: relevantAnalysis?.id,
+    };
+  } else if (nextTask) {
+    next = { pane: "growth", label: "继续 " + nextTask.skill, description: nextTask.goal, analysis: relevantAnalysis.id };
+  } else if (followUp) {
+    next = {
+      pane: "applications", label: "查看投递跟进",
+      description: `${followUp.company} · ${followUp.role_title}`, analysis: relevantAnalysis.id,
+    };
+  } else {
+    next = {
+      pane: "dossier", label: "整理求职材料",
+      description: "从确认过的档案选出相关经历。", analysis: analysis?.id,
+    };
+  }
   return <section className="workspace dashboard" aria-labelledby="dashboard-title">
     <div className="dashboard-intro">
       <div><h1 id="dashboard-title">职业工作台</h1>
@@ -101,11 +195,11 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
         {goalFeedback && <p role="status">{goalFeedback}</p>}
       </div>
       <article className="dashboard-card dashboard-next">
-        <small>建议先做</small><h2>{nextLabel}</h2>
-        <p>{next === "profile" ? "一段项目、自述或简历就够开始。导入后可以核对每条结论的来源。"
-          : next === "matching" ? goal && !goalJobs.length ? "先为目标关联一个收藏岗位。" : "把手头的招聘要求与已有材料逐项对照。"
-          : next === "growth" ? nextTask?.goal : next === "applications" ? followUp?.role_title : "从确认过的档案选出相关经历。"}</p>
-        <button type="button" onClick={() => onNavigate(nextDestination, relevantAnalysis ? { analysis: relevantAnalysis.id } : undefined)}>{nextLabel}</button>
+        <small>建议先做</small><h2>{next.label}</h2>
+        <p>{next.description}</p>
+        <button type="button" onClick={() => onNavigate(
+          next.pane, next.analysis ? { analysis: next.analysis } : undefined,
+        )}>{next.label}</button>
       </article>
       <article className="dashboard-card">
         <h2>当前目标</h2>
@@ -113,6 +207,32 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
           : goals ? "可选择一个关注目标，也可以直接分析岗位。" : "正在读取目标…"}</p>
         <button type="button" className="secondary" onClick={() => onNavigate("growth")}>{goal ? "查看目标" : "设定职业目标"}</button>
       </article>
+      {goal && <article className="dashboard-card dashboard-goal-overview" aria-label="目标岗位聚合">
+        <h2>目标岗位聚合</h2>
+        {overviewError ? <p role="alert">暂时无法读取目标岗位聚合。<button type="button" className="secondary"
+          onClick={() => { setOverviewErrorGoal(null); setRetry((value) => value + 1); }}>重试</button></p>
+        : !goalOverview ? <p role="status">正在读取目标岗位聚合…</p>
+        : <>
+          <p><strong>{goalOverview.counts.linked_jobs} 个关联岗位</strong>
+            {" · "}当前分析 {goalOverview.counts.analyzed_current}
+            {goalOverview.counts.analyzed_stale ? ` · 已过期 ${goalOverview.counts.analyzed_stale}` : ""}
+            {goalOverview.counts.not_analyzed ? ` · 待分析 ${goalOverview.counts.not_analyzed}` : ""}
+            {goalOverview.counts.jobs_deleted ? ` · 已删除 ${goalOverview.counts.jobs_deleted}` : ""}
+          </p>
+          {goalOverview.requirements.length > 0 && <ul className="goal-requirement-list">
+            {goalOverview.requirements.slice(0, 4).map((row) => <li key={row.key}>
+              {row.name} · {row.priority === "required" ? "必需" : "加分"} · {row.job_count} 个岗位 · {REQUIREMENT_STATUS_LABEL[row.status]}
+            </li>)}
+          </ul>}
+          {goalOverview.actions.length > 0 && <p>候选共性行动：
+            {goalOverview.actions.slice(0, 3).map((row) => row.skill).join("、")}
+            {goalOverview.actions.length > 3 ? ` 等 ${goalOverview.actions.length} 项` : ""}
+          </p>}
+          {!goalOverview.complete && <small>{goalOverview.warnings[0]?.message}
+            {goalOverview.warnings.length > 1 ? `（另有 ${goalOverview.warnings.length - 1} 条说明）` : ""}</small>}
+          <small>只读聚合，不修改画像、计划或进度。</small>
+        </>}
+      </article>}
       <article className="dashboard-card">
         <h2>投递跟进</h2>
         <p>{followUp ? `${followUp.next_follow_up_at} · ${followUp.company} · ${followUp.role_title}` : applicationsReady ? "当前没有已安排日期的跟进。" : "正在读取跟进安排…"}</p>
@@ -127,7 +247,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
       </article>
     </div>
     {loadError && <p role="alert">暂时无法读取部分目标或投递信息。<button type="button" className="secondary"
-      onClick={() => setRetry((value) => value + 1)}>重试</button></p>}
+      onClick={() => { setOverviewErrorGoal(null); setRetry((value) => value + 1); }}>重试</button></p>}
     {!profile && !caseMode && <nav className="dashboard-choice" aria-label="按目的开始">
       <button type="button" className="secondary" onClick={() => onNavigate("profile")}>我想探索职业方向</button>
       <button type="button" className="secondary" onClick={() => onNavigate("matching")}>我有目标岗位</button>
