@@ -11,7 +11,7 @@ from app.models.assessment import AssessmentResult, UserConstraint
 from app.models.audit import AuditEvent
 from app.models.career_documents import CareerDocumentVersion, CareerDossier
 from app.models.career_report import CareerReport
-from app.models.career_tracking import CareerGoal, JobApplication
+from app.models.career_tracking import CareerGoal, CareerGoalPlan, JobApplication
 from app.models.conversation import ConversationMessage, ConversationThread
 from app.models.evidence import Evidence
 from app.models.job_analysis import JobAnalysis
@@ -240,6 +240,9 @@ async def export_user_data(
     ))
     career_goals = list(
         await session.scalars(select(CareerGoal).where(CareerGoal.user_id == user_id))
+    )
+    goal_plans = list(
+        await session.scalars(select(CareerGoalPlan).where(CareerGoalPlan.user_id == user_id))
     )
     job_applications = list(
         await session.scalars(select(JobApplication).where(JobApplication.user_id == user_id))
@@ -515,6 +518,17 @@ async def export_user_data(
                 ),
             )
             for item in career_goals
+        ],
+        "career_goal_plans": [
+            _serialize(
+                item,
+                (
+                    "id", "goal_id", "request_key", "version", "status", "weekly_hours",
+                    "source_digest", "source_goal_revision", "snapshot",
+                    "created_at", "updated_at",
+                ),
+            )
+            for item in goal_plans
         ],
         "job_applications": [
             _serialize(
@@ -827,6 +841,7 @@ async def delete_user_account(
         "learning_progress": await _count_user_records(session, LearningProgress, user_id),
         "learning_schedules": await _count_user_records(session, LearningScheduleVersion, user_id),
         "career_goals": await _count_user_records(session, CareerGoal, user_id),
+        "career_goal_plans": await _count_user_records(session, CareerGoalPlan, user_id),
         "job_applications": await _count_user_records(session, JobApplication, user_id),
         "assessment_results": await _count_user_records(session, AssessmentResult, user_id),
         "user_constraints": await _count_user_records(session, UserConstraint, user_id),
@@ -874,6 +889,7 @@ async def delete_user_account(
         LearningProgress,
         LearningScheduleVersion,
         CareerGoal,
+        CareerGoalPlan,
         JobApplication,
         AssessmentResult,
         UserConstraint,

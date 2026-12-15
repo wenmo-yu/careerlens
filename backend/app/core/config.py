@@ -100,6 +100,9 @@ class Settings(BaseSettings):
     # Agent plane (M3/M4). Disabled by default so existing deployments keep
     # running only the workflow worker until the scheduler is started.
     agent_runtime_enabled: bool = False
+    # W06 G2: confirmed goal-level plan snapshots are opt-in. The read-only
+    # budget preview is always available; storage requires explicit approval.
+    goal_plan_storage_enabled: bool = False
     agent_max_running: int = Field(default=2, ge=1, le=8)
     agent_warm_target: int = Field(default=1, ge=0, le=4)
     agent_warm_max: int = Field(default=2, ge=0, le=6)
