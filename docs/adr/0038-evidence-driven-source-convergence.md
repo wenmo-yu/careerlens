@@ -30,6 +30,10 @@ W10 规范明确「文件行数或字节数不等于设计缺陷」，禁止为�
 - `test_agent_context_budget.py` 新增 1 项：共享 helper 确定性、无密钥键、两个启动路径逐键一致、`PYTHONPATH` 仍各自存在。
 - 定向回归：`test_agent_context_budget.py`、`test_scheduler_sandbox.py`、`test_agent_scheduler.py` 共 28 项通过；Ruff 全量通过。完整后端与 CI 结果见实施台账。
 
+## 后续局部收敛
+
+W06 G2 存储落地时，`career_tracking.py` 新路由又出现了 3 处相同的开关门禁与 2 处相同的写授权；已抽成 `_require_goal_plan_feature()` 与 `_authorize_goal_plan_write()`，状态机、事务与响应行为不变，15 项目标相关测试通过。这仍属于「先举证、再消重」，不是按行数拆文件。
+
 ## 未做 / 后续
 
 Scheduler 的计划触发、领取与恢复，Store 的事务/CAS，隐私清理的删除闭包，网关授权与前端面板拆分均未改；若后续要做，必须同样先提交重复/耦合证据与行为冻结测试，再逐项抽取。

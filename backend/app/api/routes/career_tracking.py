@@ -158,10 +158,7 @@ async def create_goal(
     payload: GoalCreate, session: Session,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict:
-    await authorize_user(
-        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
-    )
-    await check_write_scope(session, payload.user_id)
+    await _authorize_goal_plan_write(session, payload.user_id, authorization)
     try:
         fields = payload.normalized()
     except ValueError as exc:
@@ -204,10 +201,7 @@ async def update_goal(
     goal_id: str, payload: GoalUpdate, session: Session,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict:
-    await authorize_user(
-        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
-    )
-    await check_write_scope(session, payload.user_id)
+    await _authorize_goal_plan_write(session, payload.user_id, authorization)
     existing = await session.scalar(select(CareerGoal.id).where(
         CareerGoal.id == goal_id, CareerGoal.user_id == payload.user_id,
     ))
@@ -239,6 +233,21 @@ async def update_goal(
     return _goal_out(row)
 
 
+def _require_goal_plan_feature() -> None:
+    """One gate for all goal-plan routes; hidden when the flag is off."""
+    if not goal_plan.enabled(get_settings()):
+        raise HTTPException(404, "Goal plan storage is disabled")
+
+
+async def _authorize_goal_plan_write(
+    session, user_id: str, authorization: str | None,
+) -> None:
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="write",
+    )
+    await check_write_scope(session, user_id)
+
+
 @router.get("/career-goals/{goal_id}/overview", response_model=dict)
 async def get_goal_overview(
     goal_id: str, user_id: str, session: Session,
@@ -260,9 +269,7 @@ async def list_goal_plans(
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict:
     """Versioned goal-plan snapshots; hidden while the storage flag is off."""
-    settings = get_settings()
-    if not goal_plan.enabled(settings):
-        raise HTTPException(404, "Goal plan storage is disabled")
+    _require_goal_plan_feature()
     await authorize_user(
         session, user_id=user_id, authorization=authorization, required_scope="read",
     )
@@ -275,15 +282,11 @@ async def confirm_goal_plan(
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict:
     """Persist the reviewed budget preview only after explicit confirmation."""
+    _require_goal_plan_feature()
     settings = get_settings()
-    if not goal_plan.enabled(settings):
-        raise HTTPException(404, "Goal plan storage is disabled")
     if not payload.confirmed:
         raise HTTPException(422, "Explicit confirmation is required")
-    await authorize_user(
-        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
-    )
-    await check_write_scope(session, payload.user_id)
+    await _authorize_goal_plan_write(session, payload.user_id, authorization)
     try:
         result = await goal_plan.create_plan(
             session, payload.user_id, goal_id, settings=settings,
@@ -303,13 +306,8 @@ async def archive_goal_plan(
     goal_id: str, plan_id: str, payload: GoalPlanArchive, session: Session,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict:
-    settings = get_settings()
-    if not goal_plan.enabled(settings):
-        raise HTTPException(404, "Goal plan storage is disabled")
-    await authorize_user(
-        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
-    )
-    await check_write_scope(session, payload.user_id)
+    _require_goal_plan_feature()
+    await _authorize_goal_plan_write(session, payload.user_id, authorization)
     try:
         result = await goal_plan.archive_plan(
             session, payload.user_id, goal_id, plan_id,
@@ -425,10 +423,7 @@ async def create_application(
     payload: ApplicationCreate, session: Session,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict:
-    await authorize_user(
-        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
-    )
-    await check_write_scope(session, payload.user_id)
+    await _authorize_goal_plan_write(session, payload.user_id, authorization)
     try:
         fields = payload.normalized()
     except ValueError as exc:
@@ -502,10 +497,7 @@ async def update_application(
     app_id: str, payload: ApplicationUpdate, session: Session,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict:
-    await authorize_user(
-        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
-    )
-    await check_write_scope(session, payload.user_id)
+    await _authorize_goal_plan_write(session, payload.user_id, authorization)
     row = await session.scalar(select(JobApplication).where(
         JobApplication.id == app_id, JobApplication.user_id == payload.user_id,
     ))
@@ -554,10 +546,7 @@ async def change_stage(
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict:
     """Record a stage transition. Idempotent by revision; never auto-advances."""
-    await authorize_user(
-        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
-    )
-    await check_write_scope(session, payload.user_id)
+    await _authorize_goal_plan_write(session, payload.user_id, authorization)
     row = await session.scalar(select(JobApplication).where(
         JobApplication.id == app_id, JobApplication.user_id == payload.user_id,
     ))

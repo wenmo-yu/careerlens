@@ -103,6 +103,12 @@ GitHub Actions 配置在 [`.github/workflows/quality.yml`](../.github/workflows/
 
 若要计算转化率，写明统计周期、分母、缺失数据和跨渠道归因限制。目标以可验证行为为主：找到体验入口、完成首次体验、跑通第一课、完成个人改造、产生高质量反馈；不设置"保证获得多少 Stars"的承诺。
 
+### 已执行的合成回归（W12 准备，不是真实准确率）
+
+本机实际运行冻结开发集 `dev_benchmark_v3`（20 场景 / 80 Evidence / 40 检索问题，Recall@5）：`profile_extraction_f1`、`evidence_recall_at_k`、`supported_claim_rate`、`requirement_matching_f1` 均为 **1.0**，状态 `passed`。数据集 SHA256 `a2dddb525be9…`，运行提交 `21a15a5`，Python 3.13.14，模型配置为确定性规则 + 本地词法检索。原始输出见 [`eval/results/w12-synthetic.json`](../eval/results/w12-synthetic.json)。
+
+这只说明**该冻结合成开发集**没有回归；指标满分为夹具设计使然，不代表真实 JD、真实用户画像或真实模型的效果。合成结果、真实标注结果和真人试学必须分开报告。
+
 ### 反馈模板与外部阻塞（W12 准备）
 
 自愿反馈请按此结构提交，便于区分「真实卡点」与「作者已验证」：
