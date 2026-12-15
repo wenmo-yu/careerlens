@@ -1,6 +1,6 @@
 # CareerLens AI 上下文导航（AI 专用）
 
-> 更新时间：2026-12-15。这个文件是给 AI 查阅用的代码与公开文档索引。
+> 更新时间：2026-12-15（W06 G1 / W07 教学案例）。这个文件是给 AI 查阅用的代码与公开文档索引。
 > 目标：让 AI 在回答「某个功能在哪、以前怎么做、现在怎么做、改它要读什么」时，不必重新遍历整个仓库。
 > 入口规则见 [`AGENTS.md`](AGENTS.md)；仓库外的本地管理文档见 [`../AI查阅导航.md`](../AI查阅导航.md)。
 
@@ -188,6 +188,7 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `profile.py` / `profile_updates.py` | 画像重建、条目抽取、修正提案的原子确认 |
 | `jobs.py` / `job_requirements.py` / `learning_path.py` | JD 逐条匹配、权重评分、按每周小时排学习路线；`jobs.py` 另负责输入快照与「当前/历史」判定（ADR 0034） |
 | `goal_overview.py` | 目标的只读跨岗位聚合（W06 G1）：按 `saved_job_ids` 精确读取、`saved_job_id` 链接与旧分析候选判定、要求归并与候选行动；不调模型/检索、不写库（ADR 0035） |
+| 教学 bridge `review.py` / `review_cli.py` | W07 面试复盘最小闭环（教学案例）：request key 去重、草稿确认、成果引用与未应用的画像提案；不写生产库/生产画像（ADR 0036） |
 | `runtime_profile.py` | 运行组合自检（demo/learning/full/custom）、语义向量判定、索引指纹与配置警告；只读脱敏，供 `/runtime/status` 与桌面设置页 |
 | `requirement_review.py` | 待核实要求的**有界**补证检索：候选、引文回查与诊断；只展示不评分、不写画像；默认关闭 |
 | `evidence_dependencies.py` | 所有产物「引用了哪些证据」的唯一提取器；隐私清理用它，未知结构按依赖处理 |

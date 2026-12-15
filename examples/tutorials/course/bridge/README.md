@@ -154,7 +154,32 @@ python -m unittest discover -s examples/tutorials/course/bridge/tests -v
 python -m unittest discover -s examples/tutorials/course/bridge/tests -v
 ```
 
-覆盖：会话与消息往返、seq 单调、证据幂等、工具调用与落库、第二轮历史复用、空问题与非法轮数、词法/向量排序、embedding 失败降级、HTTP 校验与 404、SSE 事件、MCP 白名单与服务端拒绝。
+覆盖：会话与消息往返、seq 单调、证据幂等、工具调用与落库、第二轮历史复用、空问题与非法轮数、词法/向量排序、embedding 失败降级、HTTP 校验与 404、SSE 事件、MCP 白名单与服务端拒绝；另含 W07 复盘案例 10 项（无依据拒绝、重复提交、人工确认、成果引用、跨用户与 revision CAS）。
+
+## 附加教学案例：面试复盘最小闭环（W07）
+
+在同一个教学库上新增一条**独立案例**，把面试记录转成待确认的练习任务，再走到成果与画像提案草稿。它复用 B2 的 SQLite 与 B3 的检索，**不 import 生产后端、不写生产库，也没有进入 CareerLens 产品功能**。设计约定见 [ADR 0036](../../../../docs/adr/0036-interview-review-case-boundary.md)。
+
+```bash
+python review_cli.py demo --owner demo-user       # 固定虚构记录，打印完整链条
+python review_cli.py create --owner demo-user --request-key interview-a \
+  --question "面试问：Python 与 Docker 在服务部署里各负责什么？" \
+  --answer "我自述用 Python 写过服务，Docker 跑过容器；Kubernetes 还没做过。"
+python review_cli.py show --owner demo-user --case <case_id>
+```
+
+链条与状态：`create`（抽取主题并引用原文、检索证据）→ `decide ... --action confirm/edit/reject/delete` → `complete`（成果引用已有证据并人工确认）→ 画像更新提案 `pending / applied=false`。
+
+| 约束 | 案例里的做法 |
+| --- | --- |
+| 面试问题与自述回答 | 问题标 `interview_prompt`、回答标 `user_self_report`；都不直接成为能力证据 |
+| 无依据 | 教学夹具里没有证据的主题标 `rejected_no_evidence`，不生成任务；未识别主题标 `needs_human` |
+| 写入前确认 | 只有用户确认草稿才生成任务；重复确认按稳定 ID 去重 |
+| 重复提交 | 同一 `owner_id + request_key` 且内容一致返回原案例；内容不同报 `request_key_conflict` |
+| 跨案例 | 相同技能已存在任务时只给 `duplicate_suggestion`，除非显式 `--link-to-existing`；不覆盖旧任务 |
+| 成果 | 只能引用教学库已有的 Evidence ID，且必须 `confirmed_by_user=True`；画像提案保持未应用 |
+
+`review.py` 是服务层，`review_cli.py` 是可运行入口，`store.py` 只多一张 `review_cases` JSON 表（唯一键 + revision CAS）。生产对应实现需要独立表、迁移、审计、权限与 Agent 审批，不在这个案例里伪造。
 
 ## 安全与诚实边界
 

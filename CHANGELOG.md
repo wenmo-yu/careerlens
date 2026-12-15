@@ -4,6 +4,14 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 面试复盘最小闭环：教学案例（W07）
+
+- 在 `examples/tutorials/course/bridge/` 新增 `review.py`、`review_cli.py` 与 `tests/test_review.py`，教学库只增加一张 `review_cases`（`(owner_id, request_key)` 唯一 + revision CAS）；复用 mini_agent/bridge 的词法检索与 SQLite，**不 import 生产后端、不写生产库与生产画像**。
+- 闭环：抽取带原文引文的面试主题（问题/自述分别标记来源）→ 检索教学证据 → 待确认任务草稿 → 用户确认/编辑/拒绝/删除 → 成果引用已有 Evidence 且人工确认 → 画像更新提案 `pending/applied=false`。无证据或未知主题不生成任务，不把问题、自述或练习成果写成已证实能力。
+- 稳定 `request_key` 去重、同技能跨案例只给关联建议不覆盖、跨用户隔离、revision 冲突检测均通过；重复确认/重复提交幂等。
+- 文档：新增 [ADR 0036](docs/adr/0036-interview-review-case-boundary.md)；`bridge/README.md` 给出 `review_cli.py demo` 命令与边界；`tutorials/个人作品/改造任务库.md` A5 区分「作者示范新增」与「读者需自己实现」。
+- 验证：新增 10 项教学单测（桥接测试 19→29）；未做真实模型抽取评测、生产写入路径、真人试学与 W08 案例包装。
+
 ### 目标级只读聚合与岗位—分析精确关联（W06 G1）
 
 - 新增 `services/goal_overview.py` 与 `GET /api/v1/career-goals/{goal_id}/overview`：按目标 `saved_job_ids` 精确读取全部关联收藏（不再依赖第一页 50 条），汇总当前/过期/待分析/已删除岗位，按「类型 + 必需/加分 + 规范名 + 最低等级」归并要求（任选组与资格各自独立，`unknown` 不算满足），给出逐岗位状态、来源 `analysis_id`/`requirement_ids` 与候选行动；只读、不调模型/检索、不修改画像/计划/进度、不平均多岗分数。

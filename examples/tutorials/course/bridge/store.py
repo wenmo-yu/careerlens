@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"
 DEFAULT_DB = Path(__file__).resolve().parent / ".data" / "bridge.db"
 
 SCHEMA = """
@@ -46,6 +46,18 @@ CREATE TABLE IF NOT EXISTS evidence (
   content TEXT NOT NULL,
   source_name TEXT,
   added_at TEXT NOT NULL
+);
+-- W07 teaching case: one JSON document per interview review event.
+-- Stable (owner_id, request_key) gives idempotent submission; revision gives CAS.
+CREATE TABLE IF NOT EXISTS review_cases (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  payload TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (owner_id, request_key)
 );
 """
 
@@ -105,7 +117,7 @@ class Store:
             conn.executescript(SCHEMA)
             conn.execute(
                 "INSERT INTO meta(key, value) VALUES('schema_version', ?) "
-                "ON CONFLICT(key) DO NOTHING",
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 (SCHEMA_VERSION,),
             )
 
@@ -198,3 +210,65 @@ class Store:
                 "SELECT evidence_id, content, source_name FROM evidence ORDER BY evidence_id"
             ).fetchall()
         return [dict(row) for row in rows]
+
+    # --------------------------------------------------------- W07 review cases
+    def create_review_case(
+        self, owner_id: str, request_key: str, payload: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Create one review document. Unique (owner, request_key) blocks replays."""
+        with self._tx() as conn:
+            cursor = conn.execute(
+                "INSERT INTO review_cases(id, owner_id, request_key, revision, payload, "
+                "created_at, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?)",
+                (
+                    payload["id"], owner_id, request_key, payload["revision"],
+                    json.dumps(payload, ensure_ascii=False), _now(), _now(),
+                ),
+            )
+            if cursor.rowcount == 0:
+                raise KeyError("复盘记录已存在")
+        return payload
+
+    def review_case_by_key(
+        self, owner_id: str, request_key: str,
+    ) -> dict[str, Any] | None:
+        with self._tx() as conn:
+            row = conn.execute(
+                "SELECT payload FROM review_cases WHERE owner_id = ? AND request_key = ?",
+                (owner_id, request_key),
+            ).fetchone()
+        return json.loads(row["payload"]) if row else None
+
+    def review_case(self, owner_id: str, case_id: str) -> dict[str, Any] | None:
+        with self._tx() as conn:
+            row = conn.execute(
+                "SELECT payload FROM review_cases WHERE owner_id = ? AND id = ?",
+                (owner_id, case_id),
+            ).fetchone()
+        return json.loads(row["payload"]) if row else None
+
+    def update_review_case(
+        self, owner_id: str, case_id: str, expected_revision: int, payload: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Compare-and-swap on revision; stale writers get KeyError, not silent loss."""
+        with self._tx() as conn:
+            cursor = conn.execute(
+                "UPDATE review_cases SET revision = ?, payload = ?, updated_at = ? "
+                "WHERE owner_id = ? AND id = ? AND revision = ?",
+                (
+                    payload["revision"], json.dumps(payload, ensure_ascii=False), _now(),
+                    owner_id, case_id, expected_revision,
+                ),
+            )
+            if cursor.rowcount == 0:
+                raise KeyError("复盘记录不存在或已被其他操作更新")
+        return payload
+
+    def review_cases(self, owner_id: str) -> list[dict[str, Any]]:
+        with self._tx() as conn:
+            rows = conn.execute(
+                "SELECT payload FROM review_cases WHERE owner_id = ? "
+                "ORDER BY created_at DESC, id DESC",
+                (owner_id,),
+            ).fetchall()
+        return [json.loads(row["payload"]) for row in rows]
