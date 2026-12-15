@@ -4,6 +4,13 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### W06 G2 正式目标计划存储（默认关闭）
+
+- 新增独立表 `career_goal_plans`（迁移 `f2b3c4d5e6f7`）：`user_id + goal_id + request_key` 去重、`user_id + goal_id + version` 唯一、goal 级联删除；保存确认时的预算快照、来源 digest、目标 revision 与状态。
+- 新服务/API：确认前必须匹配 G2 只读预览 `expected_digest` 与目标预算；重复请求幂等、新请求递增版本；归档使用版本 CAS。不改 `LearningProgress.plan_id`（仍指 JobAnalysis）、分析计划、进度或历史报告。隐私导出/删除已登记新表。
+- `GOAL_PLAN_STORAGE_ENABLED=false` 默认关闭：关闭时 API 404、无前端保存入口；启用需用户价值证据、迁移演练与审批。新增 [ADR 0041](docs/adr/0041-goal-plan-storage-off-by-default.md)、`.env.example` 与文档口径同步。
+- 验证：新增 5 项存储测试（默认拒绝、零进度写入、幂等/版本、摘要冲突、跨用户与归档 CAS），目标聚合 10 项与隐私测试通过。
+
 ### W11/W12 发布与真实评测准备（外部阻塞保留）
 
 - 新增 `docker-compose.ghcr.yml` 显式 override（后端镜像承担 migrate/api/worker/mcp，web 独立；不臆造 Compose 中不存在的服务）与 `.github/workflows/publish-images.yml`：仅手动派发、校验版本、最小 packages 权限、版本+SHA 双标签、provenance/SBOM，不打 latest、不自动建 Release。

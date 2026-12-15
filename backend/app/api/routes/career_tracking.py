@@ -15,6 +15,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.database import get_session
 from app.models.career_documents import CareerDocumentVersion
 from app.models.career_tracking import CareerGoal, JobApplication
@@ -22,6 +23,7 @@ from app.models.job_analysis import JobAnalysis
 from app.models.learning import SavedJob
 from app.runtime.store import check_write_scope
 from app.security import authorize_user
+from app.services import goal_plan
 from app.services.goal_overview import build_goal_overview
 
 router = APIRouter()
@@ -114,6 +116,19 @@ class GoalUpdate(BaseModel):
     user_id: str = Field(min_length=1, max_length=128)
     fields: GoalFields
     expected_revision: int = Field(ge=0)
+
+
+class GoalPlanConfirm(BaseModel):
+    user_id: str = Field(min_length=1, max_length=128)
+    weekly_hours: int = Field(ge=1, le=80)
+    expected_digest: str = Field(min_length=64, max_length=64)
+    request_key: str = Field(min_length=1, max_length=80)
+    confirmed: bool = False
+
+
+class GoalPlanArchive(BaseModel):
+    user_id: str = Field(min_length=1, max_length=128)
+    expected_version: int = Field(ge=1)
 
 
 def _goal_out(row: CareerGoal) -> dict:
@@ -237,6 +252,75 @@ async def get_goal_overview(
     if overview is None:
         raise HTTPException(404, "Career goal not found")
     return overview
+
+
+@router.get("/career-goals/{goal_id}/plans", response_model=dict)
+async def list_goal_plans(
+    goal_id: str, user_id: str, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    """Versioned goal-plan snapshots; hidden while the storage flag is off."""
+    settings = get_settings()
+    if not goal_plan.enabled(settings):
+        raise HTTPException(404, "Goal plan storage is disabled")
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="read",
+    )
+    return {"items": await goal_plan.list_plans(session, user_id, goal_id)}
+
+
+@router.post("/career-goals/{goal_id}/plans", response_model=dict, status_code=201)
+async def confirm_goal_plan(
+    goal_id: str, payload: GoalPlanConfirm, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    """Persist the reviewed budget preview only after explicit confirmation."""
+    settings = get_settings()
+    if not goal_plan.enabled(settings):
+        raise HTTPException(404, "Goal plan storage is disabled")
+    if not payload.confirmed:
+        raise HTTPException(422, "Explicit confirmation is required")
+    await authorize_user(
+        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
+    )
+    await check_write_scope(session, payload.user_id)
+    try:
+        result = await goal_plan.create_plan(
+            session, payload.user_id, goal_id, settings=settings,
+            weekly_hours=payload.weekly_hours, expected_digest=payload.expected_digest,
+            request_key=payload.request_key,
+        )
+    except goal_plan.GoalPlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (goal_plan.GoalPlanConflict, goal_plan.GoalPlanDisabled) as exc:
+        raise HTTPException(409, str(exc)) from exc
+    await session.commit()
+    return result
+
+
+@router.post("/career-goals/{goal_id}/plans/{plan_id}/archive", response_model=dict)
+async def archive_goal_plan(
+    goal_id: str, plan_id: str, payload: GoalPlanArchive, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    settings = get_settings()
+    if not goal_plan.enabled(settings):
+        raise HTTPException(404, "Goal plan storage is disabled")
+    await authorize_user(
+        session, user_id=payload.user_id, authorization=authorization, required_scope="write",
+    )
+    await check_write_scope(session, payload.user_id)
+    try:
+        result = await goal_plan.archive_plan(
+            session, payload.user_id, goal_id, plan_id,
+            expected_version=payload.expected_version,
+        )
+    except goal_plan.GoalPlanNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except goal_plan.GoalPlanConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+    await session.commit()
+    return result
 
 
 @router.delete("/career-goals/{goal_id}", response_model=dict)
