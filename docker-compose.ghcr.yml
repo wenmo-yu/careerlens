@@ -1,0 +1,19 @@
+# Prebuilt-image override (W11 preparation; images are NOT published yet)
+
+# Use with the source Compose file so development behavior stays unchanged:
+#   CARERELENS_IMAGE_TAG=v0.5.0 \
+#   docker compose -f docker-compose.yml -f docker-compose.ghcr.yml up -d --no-build --pull always
+
+# migrate / api / worker / mcp share one backend image and different commands.
+# web is the only frontend image. postgres and qdrant stay upstream images.
+services:
+  migrate:
+    image: ghcr.io/wenmo-yu/careerlens-backend:${CARERELENS_IMAGE_TAG:?set CARERELENS_IMAGE_TAG to a published tag or digest}
+  api:
+    image: ghcr.io/wenmo-yu/careerlens-backend:${CARERELENS_IMAGE_TAG:?set CARERELENS_IMAGE_TAG to a published tag or digest}
+  worker:
+    image: ghcr.io/wenmo-yu/careerlens-backend:${CARERELENS_IMAGE_TAG:?set CARERELENS_IMAGE_TAG to a published tag or digest}
+  mcp:
+    image: ghcr.io/wenmo-yu/careerlens-backend:${CARERELENS_IMAGE_TAG:?set CARERELENS_IMAGE_TAG to a published tag or digest}
+  web:
+    image: ghcr.io/wenmo-yu/careerlens-web:${CARERELENS_IMAGE_TAG:?set CARERELENS_IMAGE_TAG to a published tag or digest}

@@ -28,14 +28,18 @@
 
 ## 预构建 Docker 镜像：评估中，未发布
 
-当前只有 `docker-compose.yml` 的源码构建路径，**没有**正式发布的 GHCR 预构建镜像。评估要点（尚未执行）：
+源码构建路径仍是默认的 `docker-compose.yml`；**目前没有正式发布、可拉取的 GHCR 镜像**。已做发布准备但未执行：
 
-- 复用同一后端镜像承担 API / Worker / MCP 不同命令角色，避免重复构建；
-- 固定镜像版本与平台架构，保留构建来源、依赖清单与升级说明；
-- 默认开发鉴权配置不可直接用于公网；
-- 验证启动、迁移、健康检查、持久化、回滚与源码部署兼容性。
+- [`docker-compose.ghcr.yml`](../docker-compose.ghcr.yml)：显式 override，后端镜像承担 migrate / api / worker / mcp 四种命令角色，前端单独镜像；postgres / qdrant 仍用上游镜像。必须显式同时指定两份 Compose 文件，默认开发命令不变。
+- [`publish-images.yml`](../.github/workflows/publish-images.yml)：仅手动派发且要求 `vMAJOR.MINOR.PATCH[-rc.N]`，最小 `packages: write` 权限，按版本与提交 SHA 双标签构建，附 provenance/SBOM；不自动创建 Release、不推送 latest。
+- 仍需验证：镜像实际拉取、PostgreSQL 迁移与健康检查、持久卷、Qdrant 索引兼容、双 Worker、升级与回退。本机无 Docker，且未取得 `packages: write` 发布许可，因此**不宣称镜像已发布或已验证**。
 
-在镜像真正发布并可访问前，README 不提供预构建镜像命令，避免指向不存在的资产。
+发布候选可拉取并通过上述检查后，才在 README 写明固定 tag/digest 命令；在此之前不要使用下面的占位命令访问不存在的资产：
+
+```bash
+CARERELENS_IMAGE_TAG=v0.5.0 \
+  docker compose -f docker-compose.yml -f docker-compose.ghcr.yml up -d --no-build --pull always
+```
 
 ## 版本与文档同步约定
 
