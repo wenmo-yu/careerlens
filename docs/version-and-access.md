@@ -26,20 +26,18 @@
 
 安装、升级、旧数据迁移、卸载再安装、恢复与首启失败提示的验收范围见 [Desktop Host 工作流](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml)；**工作流通过不等于所有 Windows 设备实测通过**。
 
-## 预构建 Docker 镜像：评估中，未发布
+## 预构建 Docker 镜像：候选已推送，未做运行验收
 
-源码构建路径仍是默认的 `docker-compose.yml`；**目前没有正式发布、可拉取的 GHCR 镜像**。已做发布准备但未执行：
+源码构建路径仍是默认的 `docker-compose.yml`。**预发布候选镜像已由工作流推送，但尚未做拉取与运行验收**，因此不把它当作可推荐的正式运行时资产：
 
-- [`docker-compose.ghcr.yml`](../docker-compose.ghcr.yml)：显式 override，后端镜像承担 migrate / api / worker / mcp 四种命令角色，前端单独镜像；postgres / qdrant 仍用上游镜像。必须显式同时指定两份 Compose 文件，默认开发命令不变。
-- [`publish-images.yml`](../.github/workflows/publish-images.yml)：仅手动派发且要求 `vMAJOR.MINOR.PATCH[-rc.N]`，最小 `packages: write` 权限，按版本与提交 SHA 双标签构建，附 provenance/SBOM；不自动创建 Release、不推送 latest。
-- 仍需验证：镜像实际拉取、PostgreSQL 迁移与健康检查、持久卷、Qdrant 索引兼容、双 Worker、升级与回退。本机无 Docker，且未取得 `packages: write` 发布许可，因此**不宣称镜像已发布或已验证**。
+- 源提交 `a5d999a6a444c586aec8ea380047111a138f3e80`；版本 `v0.5.1-rc.1`（不动已有 `v0.5.0` 标签）。
+- `ghcr.io/wenmo-yu/careerlens-backend:v0.5.1-rc.1` 与 `...:sha-a5d999a…`，manifest digest `sha256:b03a1b0bbe4241d4e8023f6879c9e6243ba9d4ae74e325dd4e25bb00c4ff3963`。
+- `ghcr.io/wenmo-yu/careerlens-web:v0.5.1-rc.1` 与 `...:sha-a5d999a…`，manifest digest `sha256:0df6c4fcc69eac0e8c5461377eaa9b4b411cefde389f35f5c87fda236e82879c`。
+- 发布运行：[Publish images #49510409734](https://github.com/wenmo-yu/careerlens/actions/runs/49510409734)（success）；工作流仅手动派发、`packages: write`、版本+SHA 双标签、provenance/SBOM，不打 latest、不创建 Release。
+- [`docker-compose.ghcr.yml`](../docker-compose.ghcr.yml) 是显式 override：后端镜像承担 migrate / api / worker / mcp 四种命令角色，web 独立；postgres / qdrant 保持上游镜像。默认开发命令不变。
+- **尚未验证**：匿名 manifest 请求返回 403（可见性未开放），本机无 Docker，未做实际拉取、迁移、健康检查、持久卷、Qdrant、双 Worker、升级与回退。README 不提供预构建镜像命令，避免把候选当正式资产。
 
-发布候选可拉取并通过上述检查后，才在 README 写明固定 tag/digest 命令；在此之前不要使用下面的占位命令访问不存在的资产：
-
-```bash
-CARERELENS_IMAGE_TAG=v0.5.0 \
-  docker compose -f docker-compose.yml -f docker-compose.ghcr.yml up -d --no-build --pull always
-```
+发布候选被拉取并通过上述检查后，才在 README 写明固定 tag/digest 命令；在此之前不提供可直接复制的镜像启动命令。
 
 ## 版本与文档同步约定
 
