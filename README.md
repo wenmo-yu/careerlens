@@ -155,6 +155,17 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 动手前先核对任务库"当前项目已有能力"一列：A2/A3/A6/A8 的基础机制项目里已经实现，完整源码路线要另找增量点。**课程复现 ≠ 独立开发完整产品**，这条路线会讲清边界，完成的真实改造还可以[带回职业档案](tutorials/个人作品/07-把实践成果带回职业档案.md)重新分析。
 
+### 作者示范：两个能直接跑的改造案例
+
+维护者提供两个真实跑过的教学示范（**不是学习者投稿，也不算你的个人贡献**）：[面试复盘闭环](examples/tutorials/course/bridge/cases/interview_review/README.md) 与 [RAG 查询改写对照](examples/tutorials/course/bridge/cases/rag_query_rewrite/README.md)。前者一条命令打印「复盘 → 确认 → 成果 → 画像提案草稿」；后者在固定合成集上实测 Recall@1 从 0.60 到 0.80，并保留一个「基线对、改造错」的失败例。
+
+```bash
+cd examples/tutorials/course/bridge
+tmp=$(mktemp -d); BRIDGE_DB="$tmp/case.db" python review_cli.py demo --owner demo-user
+```
+
+学习路线：先复跑示范 → 读每份案例里的「上游已有 / 作者示范新增 / 读者需自己实现」表 → 再按[个人作品路线](tutorials/个人作品/README.md)选 A4 或 A5 做自己的增量。注意：合成数据与确定性词法检索不等于真实质量，示范也没有进入生产功能。
+
 一个能写进简历的个人作品，建议至少具备这样的结构：
 
 ```text

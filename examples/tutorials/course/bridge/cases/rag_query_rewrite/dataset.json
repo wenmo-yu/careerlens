@@ -1,0 +1,21 @@
+{
+  "name": "bridge-rewrite-v1",
+  "recall_k": 1,
+  "cases": [
+    {
+      "id": "teaching-retrieval",
+      "evidence": [
+        { "id": "ev-deploy", "content": "使用 Docker 完成服务容器化部署。" },
+        { "id": "ev-python", "content": "使用 Python 和 FastAPI 构建异步后端服务。" },
+        { "id": "ev-agent", "content": "通过 LangGraph 做 Agent 状态管理与 RAG 检索。" }
+      ],
+      "retrieval_queries": [
+        { "id": "q1", "query": "Python FastAPI 后端", "relevant_evidence_ids": ["ev-python"] },
+        { "id": "q2", "query": "LangGraph Agent RAG", "relevant_evidence_ids": ["ev-agent"] },
+        { "id": "q3", "query": "容器 部署 服务", "relevant_evidence_ids": ["ev-deploy"] },
+        { "id": "q4", "query": "智能体 记忆", "relevant_evidence_ids": ["ev-agent"] },
+        { "id": "q5", "query": "Python 服务", "relevant_evidence_ids": ["ev-python"] }
+      ]
+    }
+  ]
+}
