@@ -1,6 +1,6 @@
 # CareerLens AI 上下文导航（AI 专用）
 
-> 更新时间：2026-12-15（W06 G1/G2 预览 / W07 / W08 / W09 / W10 局部收敛）。这个文件是给 AI 查阅用的代码与公开文档索引。
+> 更新时间：2026-12-15（W06–W12 可本机验证范围；发布与真实评测外部阻塞）。这个文件是给 AI 查阅用的代码与公开文档索引。
 > 目标：让 AI 在回答「某个功能在哪、以前怎么做、现在怎么做、改它要读什么」时，不必重新遍历整个仓库。
 > 入口规则见 [`AGENTS.md`](AGENTS.md)；仓库外的本地管理文档见 [`../AI查阅导航.md`](../AI查阅导航.md)。
 
@@ -398,6 +398,7 @@ HTTP/MCP 请求
 | `docs/data-and-evidence.md` | Evidence、画像、JD、报告的生命周期与删除联动 |
 | `docs/phase-1-2-validation.md` | 第一/二期 A–D 验收、工作台操作、迁移配置 |
 | `docs/phase-3-runtime.md` | 第三期 Worker、Run/Step/Event、审批、取消、重放、索引补偿 |
+| `docker-compose.ghcr.yml` / `.github/workflows/publish-images.yml` | W11 预构建镜像准备：显式 override + 仅手动派发的最小权限发布工作流；**未发布、未拉取验证**（ADR 0040） |
 | `docs/desktop-and-agent.md` | 桌面源码入口、持久会话、调度、审批、重连、通知及外部工具 |
 | `docs/assets/agent-workbench.jpg` | Windows 源码运行的持久 Agent 页面，截图使用合成数据 |
 | `docs/job-matching-and-planning.md` | 评分权重、算例、排期、历史分析失效、目标级只读聚合口径（ADR 0035） |

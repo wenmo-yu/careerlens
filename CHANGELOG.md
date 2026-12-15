@@ -4,6 +4,13 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### W11/W12 发布与真实评测准备（外部阻塞保留）
+
+- 新增 `docker-compose.ghcr.yml` 显式 override（后端镜像承担 migrate/api/worker/mcp，web 独立；不臆造 Compose 中不存在的服务）与 `.github/workflows/publish-images.yml`：仅手动派发、校验版本、最小 packages 权限、版本+SHA 双标签、provenance/SBOM，不打 latest、不自动建 Release。
+- `docs/version-and-access.md` 明确「预构建镜像未发布」及拉取/迁移/健康/持久卷/回退等待验证项；README 不提供不存在的镜像命令。新增 [ADR 0040](docs/adr/0040-release-and-evaluation-boundary.md)。
+- `docs/evaluation-and-operations.md`、`docs/community-projects.md` 增反馈模板与当前外部阻塞：无授权 JD/标注、无真实模型密钥、无自愿试学者、无 Traffic 权限、本机无 Docker 与 GHCR 发布许可；不编造真实准确率或试学数据。
+- 验证：YAML 解析、docs-site 链接与教程门禁通过；未构建/拉取镜像、未派发发布工作流。
+
 ### W06 G2 默认范围：统一预算只读预览
 
 - `GoalOverview` 新增 `budget_preview`：从 G1 `actions` 的来源分析读取已有 `learning_path.estimated_hours`，同一技能跨岗位只计一次；复用 `schedule_stages`（sequential-weeks-v1）按目标的**单一**每周预算排周，输出阶段、总工时/周数、来源/要求 ID 与稳定 digest；缺估算的能力进 `unestimated`，不猜工时。
