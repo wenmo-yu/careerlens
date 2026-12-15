@@ -1,0 +1,45 @@
+{
+  "status": "passed",
+  "dataset": "careerlens-dev-benchmark-v3",
+  "dataset_sha256": "a2dddb525be92c4d830e9a9bf862293c78f1528ef0927a6708af650d06cb307d",
+  "evaluation_params": {
+    "recall_k": 5,
+    "case_count": 20,
+    "minimums": {
+      "profile_extraction_f1": 1.0,
+      "evidence_recall_at_k": 1.0,
+      "supported_claim_rate": 1.0,
+      "requirement_matching_f1": 1.0
+    },
+    "baseline_file": "careerlens-dev-benchmark-v3.json"
+  },
+  "metrics": {
+    "profile_extraction_f1": 1.0,
+    "evidence_recall_at_k": 1.0,
+    "supported_claim_rate": 1.0,
+    "requirement_matching_f1": 1.0,
+    "profile_precision": 1.0,
+    "profile_recall": 1.0,
+    "requirement_precision": 1.0,
+    "requirement_recall": 1.0,
+    "case_count": 20,
+    "query_count": 40,
+    "claim_count": 70,
+    "recall_k": 5
+  },
+  "minimums": {
+    "profile_extraction_f1": 1.0,
+    "evidence_recall_at_k": 1.0,
+    "supported_claim_rate": 1.0,
+    "requirement_matching_f1": 1.0
+  },
+  "failures": [],
+  "environment": {
+    "git_sha": "21a15a5901c0196ea545d8cb5296f020877bc376",
+    "python": "3.13.14",
+    "model": "none (deterministic rules / local lexical retrieval)",
+    "dataset_source": "backend/app/evaluation/dev_benchmark_v3.json (synthetic dev benchmark)",
+    "ran_at": "2026-12-15T09:39:53+00:00"
+  },
+  "interpretation": "仅在冻结合成开发集上回归通过；不是真实用户/JD 准确率，也不评估真实模型或 Qdrant 端到端效果。"
+}
