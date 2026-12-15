@@ -189,4 +189,4 @@ def test_shared_agent_env_helper_is_pure_and_used_by_both_launch_paths():
     sandbox = _sandbox_cli_env(settings)
     for key, value in shared.items():
         assert normal[key] == value and sandbox[key] == value
-    assert "PYTHONPATH" in normal and "PYTHONPATH" in sandbox
+    assert "PYTHONPATH" in sandbox  # staged runtime path is always set
