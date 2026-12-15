@@ -17,7 +17,8 @@ All notable changes to CareerLens are documented here.
 - `docs/version-and-access.md` 明确「预构建镜像未发布」及拉取/迁移/健康/持久卷/回退等待验证项；README 不提供不存在的镜像命令。新增 [ADR 0040](docs/adr/0040-release-and-evaluation-boundary.md)。
 - `docs/evaluation-and-operations.md`、`docs/community-projects.md` 增反馈模板与当前外部阻塞：无授权 JD/标注、无真实模型密钥、无自愿试学者、无 Traffic 权限、本机无 Docker 与 GHCR 发布许可；不编造真实准确率或试学数据。
 - W12 本机实际运行冻结合成集 `dev_benchmark_v3`：四项核心指标均 1.0（passed），数据集 SHA256 `a2dddb525be9…`，运行提交 `21a15a5`，原始输出存 `eval/results/w12-synthetic.json`；**仅为合成回归，不是真实准确率**。
-- 验证：YAML 解析、docs-site 链接与教程门禁通过；未构建/拉取镜像、未派发发布工作流。
+- 实际发布：工作流 `Publish images #49510409734`（源提交 `a5d999a…`）手动派发 success，推送 `v0.5.1-rc.1` + `sha-a5d999a…` 双标签；backend digest `sha256:b03a1b0bbe42…`，web digest `sha256:0df6c4fcc69e…`。未移动 `v0.5.0`、未打 latest；匿名 manifest 403、本机无 Docker，未做拉取/迁移/健康验收，README 不提供镜像命令。
+- 验证：YAML 解析、docs-site 链接与教程门禁通过。
 
 ### W06 G2 默认范围：统一预算只读预览
 
