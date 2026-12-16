@@ -202,6 +202,40 @@ def job_analysis_is_current(
     return analysis.matches == matches and analysis.score == score
 
 
+def analysis_availability(
+    analysis: JobAnalysis,
+    profile: list[ProfileItem],
+    valid_ids: set[str],
+    freshness: dict | None,
+    live_ids: set[str] | None,
+    *,
+    source_status: str = "unlinked",
+) -> dict:
+    """A2: one read projection for content freshness and operation capability."""
+    current = job_analysis_is_current(analysis, profile, valid_ids, freshness, live_ids)
+    reasons = snapshot_disagreements(
+        (analysis.report or {}).get("input_snapshot"), analysis, freshness,
+    ) if freshness is not None else ["profile_freshness"]
+    if analysis.privacy_redacted:
+        reasons.append("privacy_redacted")
+    if not current and not reasons:
+        reasons.append("rule_state_mismatch")
+    report = analysis.report if isinstance(analysis.report, dict) else {}
+    return {
+        "id": analysis.id,
+        "saved_job_id": analysis.saved_job_id,
+        "freshness": "current" if current else "historical",
+        "freshness_reasons": reasons,
+        "source_status": source_status,
+        "capabilities": {
+            "view_history": True,
+            "generate_current_report": current,
+            "use_as_current_job": current and source_status == "linked_current",
+        },
+        "analysis_schema_version": report.get("analysis_schema_version", 1),
+    }
+
+
 def job_decision_fields(report: dict) -> dict:
     coverage = report.get("match_coverage", {})
     qualifiers = [

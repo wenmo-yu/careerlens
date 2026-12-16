@@ -104,10 +104,25 @@ export type RequirementReview = {
   diagnostics?: { reason?: string | null; backend?: string; candidate_count?: number };
 };
 
+export type AnalysisAvailability = {
+  id: string;
+  saved_job_id?: string | null;
+  freshness: "current" | "historical";
+  freshness_reasons: string[];
+  source_status: "linked_current" | "linked_edited" | "linked_deleted" | "unlinked";
+  capabilities: {
+    view_history: boolean;
+    generate_current_report: boolean;
+    use_as_current_job: boolean;
+  };
+  analysis_schema_version: number;
+};
+
 export type JobAnalysis = {
   id: string;
   user_id: string;
   saved_job_id?: string | null;
+  availability?: AnalysisAvailability | null;
   title: string;
   jd_text: string;
   score: number;

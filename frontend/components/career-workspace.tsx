@@ -195,7 +195,10 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
     recordAvailable, recordError, retryRecord, learningPlan, applySchedule, addCaseEvidence,
     evidenceText, setEvidenceText, profile, overview, evidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, roleSuggestions, courses, savedJobs, savedJobTitle, setSavedJobTitle, report, memoryInput, setMemoryInput, proposal, evaluation, telemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, busy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, importResult, setImportResult, tasksVersion, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, savedFilter, setSavedFilter, handleEditSavedJob, handleDeleteSavedJob, jobHistory, loadJobHistory, handleRecommendRoles, planProgress, handleProgress, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
   } = workspace;
-  const currentAnalysis = analysisChanged ? null : analysis;
+  // A2: the server projection decides whether an analysis can drive current
+  // actions; the form comparison only describes an unsaved local draft.
+  const serverAnalysisHistorical = analysis?.availability?.freshness === "historical";
+  const currentAnalysis = analysisChanged || serverAnalysisHistorical ? null : analysis;
   const planWeeks = Math.max(1, ...(learningPlan?.effective_schedule?.stages ?? currentAnalysis?.learning_path ?? []).map(
     (step) => (step.start_week ?? 1) + step.weeks - 1,
   ));
@@ -361,7 +364,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
               ? <>{currentAnalysis.skill_match_score}<small>%</small></>
               : <span className="score-empty">{currentAnalysis?.score_applicable === false
                 ? "本次无技能分" : currentAnalysis ? "历史分析" : "待分析"}</span>}</strong>
-            <p>{analysisChanged ? "岗位输入已变化，请重新分析。" : currentAnalysis?.report.recommendation ?? "完成画像后提交岗位描述"}</p>
+            <p>{analysisChanged ? "岗位输入已变化，请重新分析。" : serverAnalysisHistorical ? "服务端资料已变化，此分析仅供历史查看，请重新分析。" : currentAnalysis?.report.recommendation ?? "完成画像后提交岗位描述"}</p>
             {currentAnalysis && <small className="score-disclaimer">
               规则匹配分，不是录用概率
               {currentAnalysis.report.required_unknown_count !== undefined && ` · 待核实的必需能力 ${currentAnalysis.report.required_unknown_count} 项`}
@@ -562,7 +565,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
               </label>)}
             </details>
             {currentAnalysis && <small>生成依据为 {currentAnalysis.title}（分析 {currentAnalysis.id.slice(0, 8)}）</small>}
-            {analysisChanged && <small>岗位输入已变化，请先重新分析。</small>}
+            {(analysisChanged || serverAnalysisHistorical) && <small>{analysisChanged ? "岗位输入已变化，请先重新分析。" : "服务端资料已变化，请重新分析后再用于当前任务。"}</small>}
             {report && <div className="report-meta"><span>VERSION {report.version}</span><span>{report.model_diagnostics.provider} / {report.model_diagnostics.model}</span><span>{report.content.referenced_evidence_ids.length} 条证据</span>
               <span>{report.content.learning_schedule_version ? `依据排期 v${report.content.learning_schedule_version}` : "依据原始安排"}</span>{report.is_stale && <span className="stale">STALE</span>}</div>}
             {report && learningPlan?.effective_schedule
