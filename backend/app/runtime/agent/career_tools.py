@@ -101,6 +101,7 @@ def has_self_assessment(report: dict) -> bool:
 def _analysis_result(row):
     return {
         **job_comparison_fields(row), "title": row.title, "score": row.score,
+        "saved_job_id": row.saved_job_id,
         "matches": row.matches, "gaps": row.gaps, "summary": row.report["summary"],
         "verify": row.report.get("verification_items", []),
         "extraction": row.report.get("requirement_extraction", {}),

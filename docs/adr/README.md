@@ -57,3 +57,4 @@
 | [0039](0039-shared-budget-preview-only.md) | W06 G2 默认只做统一预算预览（正式计划存储条件阻塞） | Accepted（只读预览已实现，存储未做） | 业务成长 |
 | [0040](0040-release-and-evaluation-boundary.md) | W11/W12 发布与真实评测只做本机可验证准备 | Accepted（准备已做，外部资源阻塞） | 部署/评测 |
 | [0041](0041-goal-plan-storage-off-by-default.md) | 目标级正式计划存储：独立实体、默认关闭 | Accepted（代码/迁移已实现，未启用） | 业务成长 |
+| [0042](0042-saved-job-link-authority.md) | 岗位身份由 saved_job_id 决定，不用 JD 文本认领分析 | Accepted | 业务/一致性 |

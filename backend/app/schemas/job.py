@@ -30,6 +30,8 @@ class JobAnalyzeRequest(JobAnalysisInput):
 class JobAnalysisRead(BaseModel):
     id: str
     user_id: str
+    # A1: authoritative saved-job link; null means historical/unlinked input.
+    saved_job_id: str | None = None
     title: str
     jd_text: str
     score: float
