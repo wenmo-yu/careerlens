@@ -24,6 +24,13 @@
 - `backend/tests/test_goal_overview.py` 新增 1 项：Docker 出现在两个岗位时只计一次 18h，Redis 18h；每周 6h → 共 36h / 6 周，阶段 1–3 与 4–6 顺序正确；两次读取 digest 稳定；`LearningProgress` 记录数与目标 revision 不变。
 - 该测试文件 10 项通过；前端类型检查、ESLint、单测与构建通过（结果见实施台账）。
 
+## B1 增补：行动分层与有效排期工时（2026-12-16）
+
+- `actions` 增加 `action_type`：`learn_skill` / `verify_requirement` / `verify_qualification` / `choose_alternative` / `review_requirement`；资格、任选与证据不足项进入 `needs_attention`，不再混成学习工时。
+- 同一规范技能 + 优先级 + 类别合并成一个行动，来源 analysis/requirement ID 全部保留，`minimum_level` 取更严格值，状态取更差者；资格与任选组不参与技能合并。
+- 估算优先取该来源分析最新 `LearningScheduleVersion` 的有效 `estimated_hours`；没有有效排期才回退原始 `learning_path`。同一技能跨岗位取**更大**估算，避免用宽松目标低估共同预算；`estimate_basis` 标明来源。摘要覆盖这些字段与 `needs_attention`。
+- 前端展示待核实项数量；资格/任选不假装能排期。新增 2 项测试（待核实不排期、有效排期覆盖原始估算）通过。
+
 ## 未验证 / 未做
 
 真实用户是否觉得跨岗位聚合有价值：未验证（W12）。正式目标计划实体、Alembic 双数据库迁移、导出/删除、Agent 工具开放、跨计划成果关联均**未实现**；不能把本预览描述为已保存的目标计划。

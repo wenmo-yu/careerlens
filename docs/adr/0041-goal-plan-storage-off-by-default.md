@@ -31,6 +31,10 @@ W06 G2 要求正式目标计划不得复用 `LearningProgress.plan_id == JobAnal
 - 前端按 `{workspaceServiceIdentity, userId, goalId, digest}` 稳定 request key，重试不再生成新 key；计划列表/反馈按 `{service, userId, caseMode, goal}` 资源身份门控，切目标时旧响应不覆盖当前视图。
 - 新增测试覆盖同键同内容、同键不同内容、错误目标 revision；相关 16 项目标测试通过。功能仍默认关闭。
 
+## B3a 增补：准确命名快照（2026-12-16）
+
+API 投影增加 `kind=goal_budget_snapshot` 与 `executable=false`；前端按钮与回执改为「确认保存预算快照」，明确它不是可执行任务或自动排期，不与 `LearningProgress` 混写。ADR 标题与文档口径保持一致。
+
 ## 未验证 / 启用条件
 
 - **未启用**：默认 flag 关闭，没有生产数据，也没有前端写入按钮；不声称用户已获得正式目标计划功能。

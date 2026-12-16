@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.career_tracking import CareerGoal
 from app.models.job_analysis import JobAnalysis
-from app.models.learning import SavedJob
+from app.models.learning import LearningScheduleVersion, SavedJob
 from app.services import job_links
 from app.services.job_requirements import normalize_skill
 from app.services.jobs import (
@@ -224,33 +224,149 @@ def _focus_view(job_id: str, analysis: JobAnalysis) -> dict:
     }
 
 
+def _action_type(row: dict) -> str:
+    """B1: keep decision/verification work distinct from learning work."""
+    if row.get("alternative"):
+        return "choose_alternative"
+    if row.get("category") == "qualification":
+        return "verify_qualification"
+    if row.get("status") == "unknown":
+        return "verify_requirement"
+    if row.get("category") in {"skill", "knowledge", "tool"}:
+        return "learn_skill"
+    return "review_requirement"
+
+
+def _merge_action_rows(requirements: list[dict]) -> list[dict]:
+    """One task per canonical skill + priority, keeping the stricter level."""
+    merged: dict[tuple, dict] = {}
+    order = []
+    for row in requirements:
+        if row.get("status") == "covered":
+            continue
+        key = (
+            row.get("category"), row.get("priority"), _canonical(row.get("name")),
+        )
+        if row.get("alternative") or row.get("category") == "qualification":
+            key = (row["key"],)
+        if key not in merged:
+            merged[key] = row
+            order.append(key)
+            continue
+        prior = merged[key]
+        level = row.get("minimum_level")
+        if isinstance(level, int) and (
+            not isinstance(prior.get("minimum_level"), int) or level > prior["minimum_level"]
+        ):
+            prior["minimum_level"] = level
+        prior["status"] = _worst(prior["status"], row["status"])
+        jobs = {item["saved_job_id"]: item["status"] for item in prior["jobs"]}
+        for item in row["jobs"]:
+            jobs[item["saved_job_id"]] = _worst(
+                jobs.get(item["saved_job_id"]), item["status"],
+            )
+        prior["jobs"] = [
+            {"saved_job_id": job_id, "status": status} for job_id, status in jobs.items()
+        ]
+        sources = {item["analysis_id"]: list(item["requirement_ids"])
+                   for item in prior["sources"]}
+        for item in row["sources"]:
+            bucket = sources.setdefault(item["analysis_id"], [])
+            for requirement_id in item["requirement_ids"]:
+                if requirement_id not in bucket:
+                    bucket.append(requirement_id)
+        prior["sources"] = [
+            {"analysis_id": key, "requirement_ids": ids} for key, ids in sources.items()
+        ]
+        prior["job_count"] = len(prior["jobs"])
+        for status in _STATUS_RANK:
+            prior[f"{status}_jobs"] = sum(
+                1 for item in prior["jobs"] if item["status"] == status
+            )
+    return [merged[key] for key in order]
+
+
+async def _schedule_estimates(
+    session: AsyncSession, user_id: str, analysis_ids: list[str],
+) -> dict[str, dict[tuple[int, str], float]]:
+    """B1: prefer the latest saved effective schedule over raw analysis steps."""
+    result: dict[str, dict[tuple[int, str], float]] = {}
+    if not analysis_ids:
+        return result
+    rows = await session.scalars(
+        select(LearningScheduleVersion).where(
+            LearningScheduleVersion.user_id == user_id,
+            LearningScheduleVersion.plan_id.in_(analysis_ids),
+        ).order_by(LearningScheduleVersion.version.desc())
+    )
+    for row in rows:
+        if row.plan_id in result:
+            continue
+        estimates: dict[tuple[int, str], float] = {}
+        for stage in row.stages or []:
+            if not isinstance(stage, dict):
+                continue
+            skill = stage.get("skill")
+            hours = stage.get("estimated_hours")
+            if not isinstance(skill, str) or not isinstance(hours, (int, float)):
+                continue
+            estimates[(int(stage.get("stage", 0)), normalize_skill(skill).casefold())] = hours
+        result[row.plan_id] = estimates
+    return result
+
+
 def _budget_preview(
     actions: list[dict], current_analyses: list[tuple[str, Any]], weekly_hours: int,
     *, goal_id: str, goal_revision: int, saved_job_ids: list[str],
+    schedule_estimates: dict[str, dict[tuple[int, str], float]],
 ) -> dict:
-    """G2 default: read-only, shared-budget preview from existing source steps.
+    """B1: budget only executable learning tasks, using saved schedule estimates.
 
-    No new plan table and no write: hours come from the source analyses'
-    `learning_path` (one shared estimate per canonical skill), then the existing
-    sequential scheduling helper packs them into weeks with the goal's single
-    weekly budget. Skills without a source estimate are reported, not guessed.
+    Same-skill estimates are combined conservatively (the stricter/longer
+    estimate wins). Non-learning actions stay visible as explicit attention
+    items instead of being silently turned into study hours.
     """
-    hours_by_skill: dict[str, float] = {}
+    estimates: dict[str, tuple[float, str]] = {}
     for _, analysis in current_analyses:
+        effective = schedule_estimates.get(analysis.id, {})
         for step in analysis.learning_path or []:
             skill = step.get("skill")
-            hours = step.get("estimated_hours")
-            if not isinstance(skill, str) or not isinstance(hours, (int, float)) or hours <= 0:
+            raw_hours = step.get("estimated_hours")
+            if not isinstance(skill, str) or not isinstance(raw_hours, (int, float)):
                 continue
-            key = normalize_skill(skill).casefold()
-            hours_by_skill[key] = min(hours_by_skill.get(key, hours), hours)
+            stage_index = int(step.get("stage", 0))
+            key = (stage_index, normalize_skill(skill).casefold())
+            hours = effective.get(key, raw_hours)
+            if not isinstance(hours, (int, float)) or hours <= 0:
+                continue
+            basis = "effective_schedule" if key in effective else "analysis_learning_path"
+            prior = estimates.get(key[1])
+            if prior is None or hours > prior[0] or (
+                hours == prior[0] and basis == "effective_schedule"
+            ):
+                estimates[key[1]] = (float(hours), basis)
 
     stages: list[dict] = []
     unestimated: list[dict] = []
-    for index, action in enumerate(actions, start=1):
+    needs_attention: list[dict] = []
+    for action in actions:
+        if action["action_type"] != "learn_skill":
+            needs_attention.append({
+                "key": action["key"], "skill": action["skill"],
+                "action_type": action["action_type"], "priority": action["priority"],
+                "status": action["status"],
+                "source_analysis_ids": action["source_analysis_ids"],
+                "requirement_ids": action["requirement_ids"],
+                "reason": {
+                    "choose_alternative": "任选条件需用户选择，不自动并入学习工时。",
+                    "verify_qualification": "资格/证明条件需用户核对，不能当成技能学习。",
+                    "verify_requirement": "证据不足，先核实要求，不猜测工时。",
+                }.get(action["action_type"], "需用户判断，未计入学习工时。"),
+            })
+            continue
         key = normalize_skill(action["skill"]).casefold()
-        hours = hours_by_skill.get(key)
-        if hours is None:
+        found = estimates.get(key)
+        if found is None:
             unestimated.append({
                 "skill": action["skill"], "priority": action["priority"],
                 "source_analysis_ids": action["source_analysis_ids"],
@@ -258,10 +374,13 @@ def _budget_preview(
             })
             continue
         stages.append({
-            "stage": index,
+            "stage": len(stages) + 1,
             "skill": action["skill"],
+            "action_type": "learn_skill",
             "priority": action["priority"],
-            "estimated_hours": hours,
+            "minimum_level": action.get("minimum_level"),
+            "estimate_basis": found[1],
+            "estimated_hours": found[0],
             "source_analysis_ids": action["source_analysis_ids"],
             "requirement_ids": action["requirement_ids"],
         })
@@ -280,6 +399,7 @@ def _budget_preview(
         "stages": [
             {
                 "skill": row["skill"], "hours": row["estimated_hours"],
+                "action_type": row["action_type"], "estimate_basis": row["estimate_basis"],
                 "start_week": row["start_week"], "weeks": row["weeks"],
                 "source_analysis_ids": row["source_analysis_ids"],
                 "requirement_ids": row["requirement_ids"],
@@ -287,6 +407,7 @@ def _budget_preview(
             for row in timed
         ],
         "unestimated": [row["skill"] for row in unestimated],
+        "needs_attention": [row["key"] for row in needs_attention],
     }
     digest = hashlib.sha256(json.dumps(
         fingerprint_source, ensure_ascii=False, sort_keys=True,
@@ -299,10 +420,12 @@ def _budget_preview(
         "total_weeks": total_weeks,
         "stages": timed,
         "unestimated": unestimated,
+        "needs_attention": needs_attention,
         "digest": digest,
         "note": (
-            "统一预算只读预览：同一技能跨岗位只计一次估算，"
-            "不保存目标级正式计划、不改原分析排期/进度/历史报告；正式存储需另行批准。"
+            "统一预算只读预览：只排可执行技能任务，同一技能按更严格估算计一次，"
+            "优先采用已保存的有效排期工时；资格、任选与待核实项单独提示。"
+            "不保存目标级正式计划、不改原分析排期/进度/历史报告。"
         ),
     }
 
@@ -463,6 +586,8 @@ async def build_goal_overview(
     actions = [
         {
             "key": row["key"],
+            "action_type": _action_type(row),
+            "minimum_level": row.get("minimum_level"),
             "skill": row["name"],
             "category": row["category"],
             "priority": row["priority"],
@@ -483,8 +608,7 @@ async def build_goal_overview(
                 for item in row["sources"] for requirement_id in item["requirement_ids"]
             }),
         }
-        for row in requirements
-        if row["status"] != "covered"
+        for row in _merge_action_rows(requirements)
     ]
 
     focus = None
@@ -496,6 +620,10 @@ async def build_goal_overview(
             ),
         )
         focus = _focus_view(focus_job_id, focus_analysis)
+
+    schedule_estimates = await _schedule_estimates(
+        session, user_id, [analysis.id for _, analysis in current_analyses],
+    )
 
     deleted_ids = [job_id for job_id in job_ids if job_id not in jobs]
     complete = bool(job_ids) and not (
@@ -527,6 +655,7 @@ async def build_goal_overview(
         "budget_preview": _budget_preview(
             actions, current_analyses, goal.weekly_hours,
             goal_id=goal.id, goal_revision=goal.revision, saved_job_ids=job_ids,
+            schedule_estimates=schedule_estimates,
         ),
         "warnings": warnings,
         "disclaimer": (

@@ -1803,7 +1803,10 @@ export type GoalOverviewAction = {
 export type GoalOverviewBudgetStage = {
   stage: number;
   skill: string;
+  action_type: "learn_skill";
   priority: "required" | "preferred";
+  minimum_level?: number | null;
+  estimate_basis: "effective_schedule" | "analysis_learning_path";
   estimated_hours: number;
   start_week: number;
   weeks: number;
@@ -1818,6 +1821,9 @@ export type GoalOverviewBudgetPreview = {
   total_hours: number;
   total_weeks: number;
   stages: GoalOverviewBudgetStage[];
+  needs_attention: Array<{ key: string; skill: string; action_type: string;
+    priority: "required" | "preferred"; status: string; reason: string;
+    source_analysis_ids: string[]; requirement_ids: string[] }>;
   unestimated: Array<{ skill: string; priority: "required" | "preferred";
     source_analysis_ids: string[]; requirement_ids: string[] }>;
   digest: string;
@@ -1834,6 +1840,8 @@ export type GoalPlan = {
   source_goal_revision: number;
   request_key: string;
   snapshot: GoalOverviewBudgetPreview;
+  kind: "goal_budget_snapshot";
+  executable: false;
   created_at: string | null;
   updated_at: string | null;
   dedup: boolean;

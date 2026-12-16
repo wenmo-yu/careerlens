@@ -37,6 +37,7 @@ def _out(row: CareerGoalPlan, *, dedup: bool = False) -> dict[str, Any]:
         "status": row.status, "weekly_hours": row.weekly_hours,
         "source_digest": row.source_digest, "source_goal_revision": row.source_goal_revision,
         "request_key": row.request_key, "snapshot": row.snapshot,
+        "kind": "goal_budget_snapshot", "executable": False,
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
         "dedup": dedup,
