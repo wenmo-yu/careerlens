@@ -24,6 +24,13 @@ W06 G2 要求正式目标计划不得复用 `LearningProgress.plan_id == JobAnal
 - 前端：首页目标卡片仅在新 API 返回 200 时显示「确认保存为目标计划」；按钮携带当前预览 digest 与一次性 request key，已保存同 digest 时改为版本提示，不产生新版本。Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
 - 迁移演练：SQLite 副本 `alembic upgrade head` 全链成功，`f2b3c4d5e6f7` 单独 `downgrade -1` 后再 `upgrade head` 回到 head；没有修改已发布迁移历史。PostgreSQL 演练仍待有数据库权限的环境。
 
+## B2 增补：确认请求绑定与资源身份（2026-12-16）
+
+- `budget_preview.digest` 现在还覆盖 `goal_id`、`goal_revision`、关联 `saved_job_ids`、来源 analysis IDs、预算与阶段/缺估算明细；范围外的 UI 状态不进入摘要。
+- 请求体可带 `expected_goal_revision`。同一 `request_key` 相同规范化输入返回原记录（`dedup=true`），不同内容返回 409；目标 revision 变化时要求重新预览。请求指纹随快照保存，旧记录保守处理。
+- 前端按 `{workspaceServiceIdentity, userId, goalId, digest}` 稳定 request key，重试不再生成新 key；计划列表/反馈按 `{service, userId, caseMode, goal}` 资源身份门控，切目标时旧响应不覆盖当前视图。
+- 新增测试覆盖同键同内容、同键不同内容、错误目标 revision；相关 16 项目标测试通过。功能仍默认关闭。
+
 ## 未验证 / 启用条件
 
 - **未启用**：默认 flag 关闭，没有生产数据，也没有前端写入按钮；不声称用户已获得正式目标计划功能。

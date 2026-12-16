@@ -9,6 +9,11 @@ All notable changes to CareerLens are documented here.
 - 前端首页目标卡片在存储功能可用时提供确认保存与版本列表；同 digest 不重复保存，Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
 - SQLite 副本完成 Alembic 全链升级与 `f2b3c4d5e6f7` 降级/恢复演练；PostgreSQL 演练仍需数据库权限。功能仍默认关闭。
 
+### B2 目标计划确认幂等与资源隔离（全链路一致性整改）
+
+- 预览摘要覆盖目标 ID/revision、关联岗位、来源分析与预算明细；请求体支持 `expected_goal_revision`。同一 request key 同内容返回原版本，不同内容或目标已变化返回 409。
+- 前端稳定请求键并按工作区/用户/目标资源身份门控计划列表与反馈；新增 1 项幂等测试，相关 16 项与前端 31 单测通过。功能仍默认关闭。
+
 ### A3 目标计划快照删除传播（全链路一致性整改）
 
 - `privacy.py::_redact_derived_data()` 在单 Evidence 删除时同步红删 `CareerGoalPlan`：来源 analysis ID 或快照内容命中即清整份快照、标记 `redacted`、清空 digest；无关计划不受影响。
