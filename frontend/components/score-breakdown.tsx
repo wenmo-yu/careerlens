@@ -1,11 +1,12 @@
 "use client";
 
 import {
-  getEvidence, type CareerReport, type EvidenceItem, type JobAnalysis, type Match,
-  type RequirementReview,
+  getEvidence, listReviewDecisions, recordReviewDecision, type CareerReport,
+  type EvidenceItem, type JobAnalysis, type Match, type RequirementReview,
+  type ReviewDecision,
 } from "@/lib/api";
 import { buildScoreBreakdown } from "@/lib/profile-views";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function matchStatus(match: Match) {
   if (match.unresolved_group) return "条件尚未完整解析";
@@ -49,10 +50,46 @@ const reviewStatusLabel: Record<RequirementReview["review_status"], string> = {
   conflicting: "存在反证待确认",
 };
 
-function RequirementReviews({ reviews, diagnostics }: {
+function RequirementReviews({ reviews, diagnostics, analysisId, userId }: {
   reviews: RequirementReview[];
   diagnostics?: JobAnalysis["report"]["review_diagnostics"];
+  analysisId?: string;
+  userId?: string;
 }) {
+  const [decisions, setDecisions] = useState<ReviewDecision[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (!analysisId || !userId) return;
+    let active = true;
+    const controller = new AbortController();
+    void listReviewDecisions(analysisId, userId, controller.signal).then(
+      (data) => { if (active) setDecisions(data.items); },
+      () => { if (active) setDecisions([]); },
+    );
+    return () => { active = false; controller.abort(); };
+  }, [analysisId, userId]);
+
+  async function decide(requirementId: string, evidenceId: string,
+    decision: ReviewDecision["decision"]) {
+    if (!analysisId || !userId || busy) return;
+    setBusy(true); setMessage("");
+    try {
+      const current = decisions.find((row) => row.requirement_id === requirementId
+        && row.evidence_id === evidenceId && row.status === "draft");
+      const saved = await recordReviewDecision(analysisId, {
+        user_id: userId, requirement_id: requirementId, evidence_id: evidenceId,
+        decision, ...(current ? { expected_revision: current.revision } : {}),
+      });
+      setDecisions((rows) => [saved, ...rows.filter((row) => row.id !== saved.id)]);
+      setMessage("已记录为待核对草稿，画像未改变。");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "记录失败，请重试。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!reviews.length) return null;
   return (
     <div className="insight-note">
@@ -65,12 +102,34 @@ function RequirementReviews({ reviews, diagnostics }: {
         {review.candidates.length > 0 && <ul>{review.candidates.map((candidate) => <li key={candidate.evidence_id}>
           <EvidenceReference
             id={candidate.evidence_id}
-            label={`${candidate.source_name || candidate.evidence_id}：${candidate.quote || "未截取到直接引文"}`}
+            label={`${candidate.source_name || candidate.evidence_id}：${candidate.quote || candidate.reference_check === "normalized_match" ? "空白归一化匹配，非逐字引文" : "未截取到直接引文"}`}
           />
+          {analysisId && userId && <>
+            <button type="button" disabled={busy} onClick={() => void decide(
+              String(review.requirement_id ?? review.requirement_name),
+              candidate.evidence_id, "maybe_support",
+            )}>可能支持</button>
+            <button type="button" disabled={busy} onClick={() => void decide(
+              String(review.requirement_id ?? review.requirement_name),
+              candidate.evidence_id, "irrelevant",
+            )}>无关/反证</button>
+            <button type="button" disabled={busy} onClick={() => void decide(
+              String(review.requirement_id ?? review.requirement_name),
+              candidate.evidence_id, "uncertain",
+            )}>暂不确定</button>
+            {decisions.find((row) => row.requirement_id === String(review.requirement_id ?? review.requirement_name)
+              && row.evidence_id === candidate.evidence_id && row.status === "draft")
+              && <small> · 已记录待核对草稿</small>}
+          </>}
         </li>)}</ul>}
       </li>)}</ul>
       <small>线索只说明原文提到过，不等于能力已证实，也不参与评分与学习计划；删除对应资料后这些线索会一并清除。</small>
-      {diagnostics?.status === "degraded" && <small>本轮检索未全部完成，缺口结论仍来自证据规则。</small>}
+      {diagnostics && <small>
+        本轮检查 {diagnostics.requirements_checked ?? 0}/{diagnostics.requirements_pending ?? 0} 项
+        {diagnostics.partial_coverage ? " · 局部覆盖，未检查项仍可补充" : ""}。
+      </small>}
+      {diagnostics?.status === "not_checked" && <small>检索未启用或预算耗尽，未凭空生成候选。</small>}
+      {message && <small role="status">{message}</small>}
     </div>
   );
 }
@@ -112,6 +171,7 @@ export function ScoreBreakdown({ analysis }: { analysis: JobAnalysis | null }) {
       <RequirementReviews
         reviews={analysis.report.requirement_reviews ?? []}
         diagnostics={analysis.report.review_diagnostics}
+        analysisId={analysis.id} userId={analysis.user_id}
       />
       {analysis.report.unresolved_required && <p className="insight-note">有必需条件需对照原文核实。</p>}
       <p className="insight-note">{data.note}</p>

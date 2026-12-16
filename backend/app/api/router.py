@@ -24,6 +24,7 @@ from app.api.routes import (
     profile_extensions,
     recommendations,
     reports,
+    review_decisions,
     runs,
     wiki,
 )
@@ -53,6 +54,7 @@ router.include_router(privacy.router, prefix="/privacy", tags=["privacy"])
 router.include_router(wiki.router, prefix="/wiki", tags=["wiki"])
 router.include_router(catalog.router, prefix="/catalog", tags=["catalog"])
 router.include_router(recommendations.router, prefix="/recommendations", tags=["recommendations"])
+router.include_router(review_decisions.router, prefix="/reviews", tags=["reviews"])
 router.include_router(learning.router, tags=["learning"])
 router.include_router(assessment.router, tags=["assessments"])
 router.include_router(profile_extensions.router, tags=["profile-extensions"])

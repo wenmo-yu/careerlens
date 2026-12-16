@@ -10,6 +10,7 @@ until W04 lands a real review pass.
 """
 
 import asyncio
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
@@ -39,6 +40,9 @@ class ReviewBudget:
     top_k: int = 3
     max_candidates: int = 12
     timeout_seconds: float = 6.0
+    # C2.1: per-requirement timeout is not a task-level budget.
+    max_total_requests: int = 12
+    total_timeout_seconds: float = 25.0
 
 
 def budget_from_settings() -> ReviewBudget:
@@ -48,6 +52,14 @@ def budget_from_settings() -> ReviewBudget:
         top_k=settings.requirement_review_top_k,
         max_candidates=settings.requirement_review_max_candidates,
         timeout_seconds=settings.requirement_review_timeout_seconds,
+        max_total_requests=max(
+            settings.requirement_review_max_requirements,
+            settings.requirement_review_max_candidates,
+        ),
+        total_timeout_seconds=max(
+            10.0, min(60.0, settings.requirement_review_max_requirements
+                      * settings.requirement_review_timeout_seconds),
+        ),
     )
 
 
@@ -76,9 +88,10 @@ def _terms(requirement: dict) -> list[str]:
 def excerpt(content: str, requirement: dict) -> tuple[str, str]:
     """Return (quote, reference_check).
 
-    The quote is always a verbatim slice of `content`; `reference_check` only
-    states that the excerpt can be looked up in the original, never that it
-    supports the requirement.
+    A quote is only marked `exact_quote` when the normalized excerpt is a
+    verbatim substring of the original content; otherwise the excerpt is
+    labelled `normalized_match` and must never be presented as a verbatim
+    citation. Neither state claims semantic support.
     """
     terms = _terms(requirement)
     text = " ".join(str(content or "").split())
@@ -93,7 +106,9 @@ def excerpt(content: str, requirement: dict) -> tuple[str, str]:
             best, best_hits = segment, hits
     if not best:
         return "", "reference_only"
-    return best[:EXCERPT_CHARS], "exact_quote"
+    excerpt_text = best[:EXCERPT_CHARS]
+    check = "exact_quote" if best in str(content or "") else "normalized_match"
+    return excerpt_text, check
 
 
 def _split_segments(text: str) -> list[str]:
@@ -148,6 +163,21 @@ def pending_requirements(
     return pending
 
 
+def prioritized_pending(pending: list[dict]) -> list[dict]:
+    """C2.1: required/unknown first, then stable by original order and id."""
+    return [
+        row for _, row in sorted(
+            enumerate(pending),
+            key=lambda item: (
+                0 if item[1].get("priority") == "required" else 1,
+                0 if item[1].get("baseline_status") == "unknown" else 1,
+                item[0],
+                str(item[1].get("id") or item[1].get("name") or ""),
+            ),
+        )
+    ]
+
+
 async def review_requirements(
     session: AsyncSession,
     user_id: str,
@@ -169,7 +199,9 @@ async def review_requirements(
             "policy_version": REVIEW_POLICY_VERSION,
         }
 
-    pending = pending_requirements(requirements, matches, confirmed_gaps)
+    pending = prioritized_pending(pending_requirements(
+        requirements, matches, confirmed_gaps,
+    ))
     if not pending:
         return [], {
             "status": "not_checked",
@@ -178,12 +210,35 @@ async def review_requirements(
         }
 
     search = search or default_search
-    selected = pending[: budget.max_requirements]
+    selected = pending[: max(0, budget.max_requirements)]
     reviews: list[dict] = []
     total_candidates = 0
     degraded = 0
     truncated = len(pending) > len(selected)
+    unchecked: list[dict] = [
+        {
+            "requirement_id": row.get("id"), "requirement_name": row.get("name"),
+            "reason": "budget_exhausted",
+        }
+        for row in pending[len(selected):]
+    ]
+    if not selected:
+        return [], {
+            "status": "not_checked",
+            "reason": "budget_exhausted",
+            "policy_version": REVIEW_POLICY_VERSION,
+            "requirements_pending": len(pending),
+            "requirements_checked": 0,
+            "requirements_unchecked": len(pending),
+            "unchecked": unchecked,
+            "degraded_requirements": 0,
+            "candidates": 0,
+            "truncated": bool(pending),
+            "partial_coverage": bool(pending),
+        }
 
+    deadline = time.monotonic() + budget.total_timeout_seconds
+    requests_made = 0
     for requirement in selected:
         query = build_query(requirement)
         entry = {
@@ -197,8 +252,23 @@ async def review_requirements(
         }
         if not query:
             entry["diagnostics"] = {"reason": "empty_query"}
+            unchecked.append({
+                "requirement_id": entry["requirement_id"],
+                "requirement_name": entry["requirement_name"], "reason": "empty_query",
+            })
             reviews.append(entry)
             continue
+        if requests_made >= budget.max_total_requests or time.monotonic() >= deadline:
+            entry["diagnostics"] = {"reason": "global_budget_exhausted"}
+            unchecked.append({
+                "requirement_id": entry["requirement_id"],
+                "requirement_name": entry["requirement_name"],
+                "reason": "global_budget_exhausted",
+            })
+            truncated = True
+            reviews.append(entry)
+            continue
+        requests_made += 1
         try:
             results, diagnostics = await asyncio.wait_for(
                 search(
@@ -210,6 +280,11 @@ async def review_requirements(
             degraded += 1
             entry["review_status"] = "degraded"
             entry["diagnostics"] = {"reason": type(exc).__name__, "candidate_count": 0}
+            unchecked.append({
+                "requirement_id": entry["requirement_id"],
+                "requirement_name": entry["requirement_name"],
+                "reason": type(exc).__name__,
+            })
             reviews.append(entry)
             continue
 
@@ -237,21 +312,31 @@ async def review_requirements(
         reviews.append(entry)
 
     found = sum(entry["review_status"] == "candidates_found" for entry in reviews)
-    if degraded:
-        status = "degraded"
+    completed = sum(
+        entry["review_status"] in {"candidates_found", "no_candidate"} for entry in reviews
+    )
+    partial = truncated or degraded or completed < len(pending)
+    if requests_made == 0:
+        status, reason = "not_checked", "budget_exhausted"
+    elif degraded:
+        status, reason = "degraded", "partial_coverage"
     elif found:
-        status = "candidates_found"
+        status, reason = "candidates_found", "partial_coverage" if partial else None
     else:
-        status = "no_candidate"
+        status, reason = "no_candidate", None
     return reviews, {
         "status": status,
-        "reason": None,
+        "reason": reason,
         "policy_version": REVIEW_POLICY_VERSION,
         "requirements_pending": len(pending),
-        "requirements_checked": len(selected),
+        "requirements_attempted": requests_made,
+        "requirements_checked": completed,
+        "requirements_unchecked": len(unchecked),
+        "unchecked": unchecked[:20],
         "degraded_requirements": degraded,
         "candidates": total_candidates,
         "truncated": truncated,
+        "partial_coverage": partial,
     }
 
 

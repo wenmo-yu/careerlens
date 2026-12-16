@@ -61,6 +61,28 @@ function demoGoalOverview(store: Store, goal: CareerGoal): GoalOverview {
     })),
     ...(jobs.length ? [] : [{ code: "goal_has_no_jobs", saved_job_id: null, message: "目标尚未关联收藏岗位，暂无可聚合的要求。" }]),
   ];
+  const problem = jobs.find((job) => ["deleted", "candidate", "missing", "stale"].includes(job.state));
+  const decision = problem ? {
+    primary: {
+      priority: 3, code: `job_${problem.state}`,
+      message: `岗位 ${problem.title ?? "收藏岗位"}：请先处理该岗位的分析状态。`,
+      target: {
+        pane: "matching" as const,
+        detail: { savedJob: problem.saved_job_id },
+        scope: "goal" as const,
+      },
+    },
+    candidates: [], remaining_count: 0,
+    counts: { jobs_needing_attention: 1, learning_tasks: 0 },
+  } : {
+    primary: {
+      priority: 6, code: "prepare_outputs",
+      message: "关键要求已处理，可整理成果与投递材料（不代表已就业）。",
+      target: { pane: "dossier" as const, detail: {}, scope: "goal" as const },
+    },
+    candidates: [], remaining_count: 0,
+    counts: { jobs_needing_attention: 0, learning_tasks: 0 },
+  };
   return {
     schema: "goal_overview_v1",
     goal: {
@@ -79,6 +101,7 @@ function demoGoalOverview(store: Store, goal: CareerGoal): GoalOverview {
     },
     complete: jobs.length > 0 && analyzedCurrent === jobs.length,
     focus,
+    decision,
     jobs,
     requirements,
     actions: [],

@@ -9,6 +9,7 @@ from app.services.evidence_dependencies import artifact_dependencies, depends_on
 from app.services.jobs import job_analysis_is_current
 from app.services.requirement_review import (
     ReviewBudget,
+    excerpt,
     review_requirements,
 )
 
@@ -279,3 +280,32 @@ async def test_rest_analysis_exposes_candidates_without_changing_the_score(clien
     assert reviewed["skill_match_score"] == baseline["skill_match_score"]
     for row, original in zip(reviewed["matches"], baseline["matches"], strict=True):
         assert row["status"] == original["status"]
+
+
+def test_pending_requirements_are_prioritized_deterministically():
+    matches = _matches(python_status="unknown")
+    reviews, diagnostics = _run(
+        review_requirements, _requirements(), matches,
+        search=_search_stub([]),
+    )
+    assert [row["requirement_name"] for row in reviews] == ["Kubernetes", "Python"]
+    assert diagnostics["requirements_pending"] == 2
+    assert diagnostics["requirements_checked"] == 2
+
+
+def test_zero_budget_is_reported_as_not_checked_not_no_candidate():
+    _, diagnostics = _run(
+        review_requirements, _requirements(), _matches(),
+        budget=ReviewBudget(max_requirements=0),
+    )
+    assert diagnostics["status"] == "not_checked"
+    assert diagnostics["reason"] == "budget_exhausted"
+    assert diagnostics["requirements_unchecked"] == 1
+    assert diagnostics["partial_coverage"] is True
+
+
+def test_normalized_whitespace_is_never_labelled_verbatim():
+    requirement = _requirements()[1]
+    quote, check = excerpt("使用  Python\n开发服务。", requirement)
+    assert "Python" in quote
+    assert check == "normalized_match"
