@@ -1,4 +1,5 @@
 import hashlib
+import json
 from datetime import UTC, datetime
 
 from sqlalchemy import delete, func, select
@@ -105,6 +106,31 @@ async def _redact_derived_data(session: AsyncSession, record: Evidence) -> set[s
         item.matches, item.gaps, item.learning_path = [], [], []
         item.score = 0.0  # Database placeholder, unavailable at every public reader.
         item.report = {"privacy_redacted": True}
+
+    # A3: goal-plan snapshots are derived data. If their source analysis or
+    # evidence is redacted, keep only minimal version metadata.
+    goal_plans = list(await session.scalars(
+        select(CareerGoalPlan).where(CareerGoalPlan.user_id == user_id)
+    ))
+    for plan in goal_plans:
+        snapshot = plan.snapshot if isinstance(plan.snapshot, dict) else {}
+        serialized = json.dumps(snapshot, ensure_ascii=False, sort_keys=True)
+        source_ids = set()
+        for stage in snapshot.get("stages") or []:
+            if isinstance(stage, dict):
+                source_ids.update(stage.get("source_analysis_ids") or [])
+        for item in snapshot.get("unestimated") or []:
+            if isinstance(item, dict):
+                source_ids.update(item.get("source_analysis_ids") or [])
+        if source_ids & affected_analyses or evidence_id in serialized:
+            plan.snapshot = {
+                "redacted": True,
+                "reason": "source_evidence_deleted",
+                "source_schema": "redacted-v1",
+            }
+            plan.status = "redacted"
+            plan.source_digest = ""
+            plan.source_goal_revision = 0
 
     if affected_analyses:
         await session.execute(delete(LearningScheduleVersion).where(
