@@ -342,7 +342,10 @@ export function useWorkspace(
 
   function restoreAnalysis(saved: JobAnalysis) {
     setJobComparison([]);
-    setSavedJobSource(null);
+    // A1: restore the true source instead of silently unlinking the analysis.
+    setSavedJobSource(saved.saved_job_id
+      ? { id: saved.saved_job_id, jd_text: saved.jd_text }
+      : null);
     setJobTitle(saved.title);
     setJdText(saved.jd_text);
     setWeeklyHours(saved.report.weekly_hours ?? 10);

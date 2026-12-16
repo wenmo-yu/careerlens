@@ -59,9 +59,12 @@ async def test_saved_job_comparison_uses_owned_current_analysis(client):
     assert response.is_success, response.text
     response = await client.post(f"/api/v1/profiles/{user_id}/rebuild")
     assert response.is_success, response.text
-    for text in (qualification_jd, skill_jd):
+    # A1: a current comparison requires the analysis to be linked to its
+    # saved job; an unlinked analysis with the same JD is only a candidate.
+    for text, saved_job_id in zip((qualification_jd, skill_jd), ids, strict=True):
         response = await client.post("/api/v1/jobs/analyze", json={
             "user_id": user_id, "title": text, "jd_text": text,
+            "saved_job_id": saved_job_id,
         })
         assert response.is_success, response.text
     compare = await client.get("/api/v1/saved-jobs/compare", params=params)

@@ -15,10 +15,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
-from app.models.job_analysis import JobAnalysis
 from app.models.learning import LearningScheduleVersion, SavedJob
 from app.runtime.store import check_write_scope
 from app.security import authorize_user
+from app.services import job_links
 from app.services.jobs import (
     job_analysis_is_current,
     job_comparison_fields,
@@ -221,29 +221,23 @@ async def compare_saved_jobs(
         rows = [by_id[id] for id in ids]
     else:
         rows = list(await session.scalars(query.order_by(SavedJob.created_at.desc()).limit(3)))
-    positions = func.row_number().over(
-        partition_by=JobAnalysis.jd_text,
-        order_by=(JobAnalysis.created_at.desc(), JobAnalysis.id.desc()),
-    ).label("position")
-    jd_texts = {text for row in rows for text in (row.jd_text, row.jd_text.strip())}
-    candidates = select(JobAnalysis.id, positions).where(
-        JobAnalysis.user_id == user_id,
-        JobAnalysis.jd_text.in_(jd_texts),
-    ).subquery()
-    analyses = {analysis.jd_text: analysis for analysis in await session.scalars(
-        select(JobAnalysis).join(candidates, JobAnalysis.id == candidates.c.id)
-        .where(candidates.c.position == 1)
-    ) if not analysis.privacy_redacted}
+    # A1: analysis ownership comes from saved_job_id, never from JD text.
+    linked = await job_links.resolve_exact_links(
+        session, user_id, {row.id: row for row in rows},
+    )
     profile, valid_ids = await job_inputs(session, user_id, require_profile=False)
     freshness = await read_build_status(session, user_id)
     live_ids = await live_evidence_ids(session, user_id)
     jobs = []
     for row in rows:
-        analysis = analyses.get(row.jd_text.strip()) or analyses.get(row.jd_text)
+        analysis = linked.get(row.id)
         comparison = {"freshness": "missing"}
         if analysis is not None:
             comparison = (
-                job_comparison_fields(analysis)
+                {
+                    **job_comparison_fields(analysis),
+                    "saved_job_id": analysis.saved_job_id,
+                }
                 if job_analysis_is_current(
                     analysis, profile, valid_ids, freshness, live_ids,
                 )

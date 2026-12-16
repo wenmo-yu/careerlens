@@ -9,6 +9,11 @@ All notable changes to CareerLens are documented here.
 - 前端首页目标卡片在存储功能可用时提供确认保存与版本列表；同 digest 不重复保存，Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
 - SQLite 副本完成 Alembic 全链升级与 `f2b3c4d5e6f7` 降级/恢复演练；PostgreSQL 演练仍需数据库权限。功能仍默认关闭。
 
+### A1 统一岗位归属（全链路一致性整改）
+
+- 新增共享 `services/job_links.py`：精确 `saved_job_id` 决定岗位分析；旧无归属分析只在唯一且未脱敏时作为候选，不自动认领。目标聚合与普通对比共用，不再按 JD 文本把 A 的分析显示给 B。
+- `JobAnalysisRead`、比较结果与 Agent 投影输出可选 `saved_job_id`；前端历史恢复保留真实来源而非清空。新增反例测试先失败后通过，相关 28 项测试与前端 31 单测通过。ADR 0042。
+
 ### GHCR 候选镜像验证工作流
 
 - 新增 `.github/workflows/verify-images.yml`：手动派发、按 digest 拉取候选镜像、用显式 Compose override 启动、等待迁移与 `/health/ready`、始终清理卷；`packages: read` 最小权限，不改动默认源码启动路径。首轮验证因 `ps`/`down` 步骤未传 `CARERELENS_IMAGE_TAG` 失败（启动与健康检查本身通过），已补齐环境变量后重跑。

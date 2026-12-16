@@ -107,6 +107,7 @@ export type RequirementReview = {
 export type JobAnalysis = {
   id: string;
   user_id: string;
+  saved_job_id?: string | null;
   title: string;
   jd_text: string;
   score: number;

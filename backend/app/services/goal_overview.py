@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.career_tracking import CareerGoal
 from app.models.job_analysis import JobAnalysis
 from app.models.learning import SavedJob
+from app.services import job_links
 from app.services.job_requirements import normalize_skill
 from app.services.jobs import (
     aggregate_groups,
@@ -327,64 +328,21 @@ async def build_goal_overview(
     for digest in digests.values():
         job_digest_counts[digest] = job_digest_counts.get(digest, 0) + 1
 
-    linked: dict[str, JobAnalysis] = {}
-    if jobs:
-        rows = await session.scalars(
-            select(JobAnalysis).where(
-                JobAnalysis.user_id == user_id, JobAnalysis.saved_job_id.in_(list(jobs)),
-            ).order_by(JobAnalysis.created_at.desc(), JobAnalysis.id.desc())
-        )
-        for row in rows:
-            if row.saved_job_id in jobs and row.saved_job_id not in linked:
-                linked[row.saved_job_id] = row
-
-    # Legacy unlinked analyses can only be *candidates*. Bound the query by the
-    # linked jobs' JD text (exact and trimmed) and verify the digest in Python.
-    texts = {text for row in jobs.values() for text in (row.jd_text, row.jd_text.strip())}
-    unlinked_by_digest: dict[str, list[JobAnalysis]] = {}
-    if jobs and texts:
-        unlinked = await session.scalars(
-            select(JobAnalysis).where(
-                JobAnalysis.user_id == user_id, JobAnalysis.saved_job_id.is_(None),
-                JobAnalysis.jd_text.in_(list(texts)),
-            ).order_by(JobAnalysis.created_at.desc(), JobAnalysis.id.desc())
-        )
-        for analysis in unlinked:
-            if analysis.privacy_redacted:
-                continue
-            unlinked_by_digest.setdefault(saved_job_digest(analysis.jd_text), []).append(analysis)
-
-    needs_legacy = bool(jobs) and any(
-        job_id not in linked and digests[job_id] in unlinked_by_digest for job_id in jobs
+    linked = await job_links.resolve_exact_links(session, user_id, jobs)
+    # Legacy unlinked analyses remain unconfirmed candidates only.
+    legacy_candidates = await job_links.resolve_legacy_candidates(
+        session, user_id, jobs, digests, linked,
     )
-    owner_count_by_digest: dict[str, int] = {}
-    if needs_legacy:
-        # Rare legacy path: count saved jobs user-wide so a candidate is only
-        # offered when no other saved job could own the same JD text.
-        all_jobs = await session.scalars(select(SavedJob).where(SavedJob.user_id == user_id))
-        for row in all_jobs:
-            digest = saved_job_digest(row.jd_text)
-            owner_count_by_digest[digest] = owner_count_by_digest.get(digest, 0) + 1
 
     def candidate_for(job_id: str) -> JobAnalysis | None:
-        if job_id in linked:
-            return None
-        digest = digests[job_id]
-        matches = unlinked_by_digest.get(digest, [])
-        if len(matches) != 1:
-            return None
-        if job_digest_counts.get(digest) != 1:
-            return None
-        if owner_count_by_digest.get(digest, 0) != 1:
-            return None
-        return matches[0]
+        return legacy_candidates.get(job_id)
 
-    has_linked = bool(linked)
+    has_linked = any(linked.values())
     profile: list | None = None
     valid_ids: set[str] = set()
     freshness = None
     live_ids: set[str] | None = None
-    if has_linked or unlinked_by_digest:
+    if has_linked or legacy_candidates:
         profile, valid_ids = await job_inputs(session, user_id, require_profile=False)
         freshness = await read_build_status(session, user_id)
         live_ids = await live_evidence_ids(session, user_id)

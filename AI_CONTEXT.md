@@ -187,6 +187,7 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `source_ingestion.py` | 标准化导入流程，把 SourceDocument/ParsedBlock 转成 Evidence |
 | `profile.py` / `profile_updates.py` | 画像重建、条目抽取、修正提案的原子确认 |
 | `jobs.py` / `job_requirements.py` / `learning_path.py` | JD 逐条匹配、权重评分、按每周小时排学习路线；`jobs.py` 另负责输入快照与「当前/历史」判定（ADR 0034） |
+| `job_links.py` | A1：用户范围内精确 `saved_job_id` 解析 + 唯一旧候选判定，目标聚合/岗位对比共用；不用 JD 文本认领分析（ADR 0042） |
 | `goal_overview.py` | 目标的只读跨岗位聚合（W06 G1）：按 `saved_job_ids` 精确读取、`saved_job_id` 链接与旧分析候选判定、要求归并与候选行动；不调模型/检索、不写库（ADR 0035） |
 | `goal_overview.py::budget_preview` | W06 G2 默认：按来源分析已有工时做同技能单次计数的统一预算预览，复用 `schedule_stages`，无新表/无写入；正式目标计划存储仍条件阻塞（ADR 0039） |
 | `goal_plan.py` / `career_goal_plans` | W06 G2 正式存储（默认关闭）：摘要确认、request key 幂等、版本 CAS、隐私导出/删除；不改 `LearningProgress.plan_id`（ADR 0041） |
