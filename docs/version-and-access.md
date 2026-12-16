@@ -30,12 +30,12 @@
 
 源码构建路径仍是默认的 `docker-compose.yml`。**预发布候选镜像已由工作流推送，但尚未做拉取与运行验收**，因此不把它当作可推荐的正式运行时资产：
 
-- 源提交 `a5d999a6a444c586aec8ea380047111a138f3e80`；版本 `v0.5.1-rc.1`（不动已有 `v0.5.0` 标签）。
-- `ghcr.io/wenmo-yu/careerlens-backend:v0.5.1-rc.1` 与 `...:sha-a5d999a…`，manifest digest `sha256:b03a1b0bbe4241d4e8023f6879c9e6243ba9d4ae74e325dd4e25bb00c4ff3963`。
-- `ghcr.io/wenmo-yu/careerlens-web:v0.5.1-rc.1` 与 `...:sha-a5d999a…`，manifest digest `sha256:0df6c4fcc69eac0e8c5461377eaa9b4b411cefde389f35f5c87fda236e82879c`。
-- 发布运行：[Publish images #49510409734](https://github.com/wenmo-yu/careerlens/actions/runs/49510409734)（success）；工作流仅手动派发、`packages: write`、版本+SHA 双标签、provenance/SBOM，不打 latest、不创建 Release。
+- 当前候选源提交 `9f140ceea24ed4f034ac859a2aa952862afc0b23`；版本 `v0.5.1-rc.2`（不动已有 `v0.5.0` 与 `v0.5.1-rc.1` 标签）。
+- `ghcr.io/wenmo-yu/careerlens-backend:v0.5.1-rc.2` 与 `...:sha-9f140ce…`，manifest digest `sha256:4ae35b14b00d31550e1231cf227f2323cb912cbc04ff53b75a9a96bbffcb258d`。
+- `ghcr.io/wenmo-yu/careerlens-web:v0.5.1-rc.2` 与 `...:sha-9f140ce…`，manifest digest `sha256:dd325a6be36d79e077a7b972716683dfaf5c0a27a39c92d405a9611786a196bb`。
+- 发布运行：[Publish images #49695018806](https://github.com/wenmo-yu/careerlens/actions/runs/49695018806)（success）；工作流仅手动派发、`packages: write`、版本+SHA 双标签、provenance/SBOM，不打 latest、不创建 Release。
 - [`docker-compose.ghcr.yml`](../docker-compose.ghcr.yml) 是显式 override：后端镜像承担 migrate / api / worker / mcp 四种命令角色，web 独立；postgres / qdrant 保持上游镜像。默认开发命令不变。
-- **已验证**：[Verify published images #49691762503](https://github.com/wenmo-yu/careerlens/actions/runs/49691762503)（success）拉取两个候选镜像并逐一比对 manifest digest，使用显式 Compose override 启动、迁移服务完成、API `/health/ready` 响应，随后清理卷。
+- **已验证**：[Verify published images #49695411074](https://github.com/wenmo-yu/careerlens/actions/runs/49695411074)（success，对应 rc.2；rc.1 的 #49691762503 也曾 success）拉取两个候选镜像并逐一比对 manifest digest，使用显式 Compose override 启动、迁移服务完成、API `/health/ready` 响应，随后清理卷。
 - **尚未验证**：匿名 manifest 请求返回 403（包未对匿名用户开放）；持久化数据、Qdrant 索引兼容、双 Worker 与升级/回退仍未实测。README 不提供预构建镜像命令，避免把候选当正式资产。
 
 发布候选被拉取并通过上述检查后，才在 README 写明固定 tag/digest 命令；在此之前不提供可直接复制的镜像启动命令。

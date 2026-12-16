@@ -28,6 +28,7 @@ All notable changes to CareerLens are documented here.
 - W12 本机实际运行冻结合成集 `dev_benchmark_v3`：四项核心指标均 1.0（passed），数据集 SHA256 `a2dddb525be9…`，运行提交 `21a15a5`，原始输出存 `eval/results/w12-synthetic.json`；**仅为合成回归，不是真实准确率**。
 - 实际发布：工作流 `Publish images #49510409734`（源提交 `a5d999a…`）手动派发 success，推送 `v0.5.1-rc.1` + `sha-a5d999a…` 双标签；backend digest `sha256:b03a1b0bbe42…`，web digest `sha256:0df6c4fcc69e…`。未移动 `v0.5.0`、未打 latest。
 - 运行验收：`Verify published images #49691762503` success——按 digest 拉取、显式 Compose 启动、迁移完成、API `/health/ready` 响应；匿名 manifest 仍 403，持久卷/Qdrant/升级回退未实测，README 仍不提供镜像命令。
+- 收尾一致性：审计发现 rc.1 来自旧提交 `a5d999a…`，故从当前 `main`（`9f140ce…`）另发 `v0.5.1-rc.2`（`Publish images #49695018806` success；backend `sha256:4ae35b14b00d…`、web `sha256:dd325a6be36d…`），并由 `Verify published images #49695411074` 再次通过 digest 拉取与启动验证；旧标签未移动。
 - 验证：YAML 解析、docs-site 链接与教程门禁通过。
 
 ### W06 G2 默认范围：统一预算只读预览
