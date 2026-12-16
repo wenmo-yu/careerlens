@@ -24,7 +24,7 @@ W11 要求先核对真实服务清单再发布版本化镜像；W12 要求真实
 
 ## 同日实际发布结果
 
-工作流 [`Publish images #49510409734`](https://github.com/wenmo-yu/careerlens/actions/runs/49510409734) 于源提交 `a5d999a…` 手动派发并 success，按 `v0.5.1-rc.1` + `sha-a5d999a…` 推送两个候选包：backend digest `sha256:b03a1b0bbe42…`，web digest `sha256:0df6c4fcc69e…`。没有移动既有 `v0.5.0` 标签、没有 latest、没有创建 Release。随后 [`Verify published images #49691762503`](https://github.com/wenmo-yu/careerlens/actions/runs/49691762503) 在 CI 中按 digest 拉取两个镜像、用显式 Compose override 启动、迁移完成且 `/health/ready` 响应，运行 success；匿名 manifest 仍为 403（包未对匿名用户开放），持久卷/Qdrant/升级回退仍未实测。文档不提供普适启动命令，状态是「候选已推送且 CI 运行验收通过」，不是「匿名用户可直接拉取的正式镜像」。
+工作流 [`Publish images #49510409734`](https://github.com/wenmo-yu/careerlens/actions/runs/49510409734) 于源提交 `a5d999a…` 推送 `v0.5.1-rc.1`；收尾审计发现它落后于 `main`，于是从 `9f140ce…` 再派发 [`Publish images #49695018806`](https://github.com/wenmo-yu/careerlens/actions/runs/49695018806) 推送当前候选 `v0.5.1-rc.2` + `sha-9f140ce…`：backend digest `sha256:4ae35b14b00d…`，web digest `sha256:dd325a6be36d…`。没有移动旧标签。没有移动既有 `v0.5.0` 标签、没有 latest、没有创建 Release。随后 [`Verify published images #49695411074`](https://github.com/wenmo-yu/careerlens/actions/runs/49695411074) 在 CI 中按 digest 拉取 rc.2 两个镜像、用显式 Compose override 启动、迁移完成且 `/health/ready` 响应，运行 success；匿名 manifest 仍为 403（包未对匿名用户开放），持久卷/Qdrant/升级回退仍未实测。文档不提供普适启动命令，状态是「候选已推送且 CI 运行验收通过」，不是「匿名用户可直接拉取的正式镜像」。
 
 ## 风险与后续
 
