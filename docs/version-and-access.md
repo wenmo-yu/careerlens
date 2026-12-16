@@ -35,7 +35,8 @@
 - `ghcr.io/wenmo-yu/careerlens-web:v0.5.1-rc.1` 与 `...:sha-a5d999a…`，manifest digest `sha256:0df6c4fcc69eac0e8c5461377eaa9b4b411cefde389f35f5c87fda236e82879c`。
 - 发布运行：[Publish images #49510409734](https://github.com/wenmo-yu/careerlens/actions/runs/49510409734)（success）；工作流仅手动派发、`packages: write`、版本+SHA 双标签、provenance/SBOM，不打 latest、不创建 Release。
 - [`docker-compose.ghcr.yml`](../docker-compose.ghcr.yml) 是显式 override：后端镜像承担 migrate / api / worker / mcp 四种命令角色，web 独立；postgres / qdrant 保持上游镜像。默认开发命令不变。
-- **尚未验证**：匿名 manifest 请求返回 403（可见性未开放），本机无 Docker，未做实际拉取、迁移、健康检查、持久卷、Qdrant、双 Worker、升级与回退。README 不提供预构建镜像命令，避免把候选当正式资产。
+- **已验证**：[Verify published images #49691762503](https://github.com/wenmo-yu/careerlens/actions/runs/49691762503)（success）拉取两个候选镜像并逐一比对 manifest digest，使用显式 Compose override 启动、迁移服务完成、API `/health/ready` 响应，随后清理卷。
+- **尚未验证**：匿名 manifest 请求返回 403（包未对匿名用户开放）；持久化数据、Qdrant 索引兼容、双 Worker 与升级/回退仍未实测。README 不提供预构建镜像命令，避免把候选当正式资产。
 
 发布候选被拉取并通过上述检查后，才在 README 写明固定 tag/digest 命令；在此之前不提供可直接复制的镜像启动命令。
 
