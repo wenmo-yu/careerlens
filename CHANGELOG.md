@@ -9,6 +9,11 @@ All notable changes to CareerLens are documented here.
 - 前端首页目标卡片在存储功能可用时提供确认保存与版本列表；同 digest 不重复保存，Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
 - SQLite 副本完成 Alembic 全链升级与 `f2b3c4d5e6f7` 降级/恢复演练；PostgreSQL 演练仍需数据库权限。功能仍默认关闭。
 
+### B1/B3a 行动分层、有效排期工时与快照命名（全链路一致性整改）
+
+- 目标行动区分技能学习、要求核实、资格核对、任选判断；同技能按更严格等级合并并保留全部来源。预算优先取最新有效排期的工时，跨岗位取更大估算；资格/任选/待核实项不排入学习周数，单独提示。
+- 目标计划投影明确 `kind=goal_budget_snapshot`、`executable=false`，前端改为「预算快照」措辞，不冒充可执行排期。新增 2 项聚合测试；前端 31 单测通过。
+
 ### B2 目标计划确认幂等与资源隔离（全链路一致性整改）
 
 - 预览摘要覆盖目标 ID/revision、关联岗位、来源分析与预算明细；请求体支持 `expected_goal_revision`。同一 request key 同内容返回原版本，不同内容或目标已变化返回 409。

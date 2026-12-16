@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.api.routes.career_tracking import get_goal_overview
 from app.models.career_tracking import CareerGoal
 from app.models.evidence import Evidence
-from app.models.learning import LearningProgress, SavedJob
+from app.models.learning import LearningProgress, LearningScheduleVersion, SavedJob
 from app.models.profile import ProfileBuildState, ProfileItem
 from app.services import jobs as jobs_service
 from app.services.goal_overview import build_goal_overview
@@ -443,6 +443,59 @@ async def test_shared_budget_preview_uses_one_budget_and_no_persistence(session_
     assert len(docker["source_analysis_ids"]) == 2
     assert preview["digest"] == again["budget_preview"]["digest"]
     assert preview["unestimated"] == []
-    assert "正式目标计划存储未启用" in preview["note"] or "正式存储需另行批准" in preview["note"]
+    assert "不保存目标级正式计划" in preview["note"]
     assert before_progress == after_progress == 0
     assert overview["goal"]["revision"] == 1
+
+
+async def test_budget_preview_separates_verification_from_learning(session_factory):
+    await _seed(session_factory)
+    jd = "岗位必需条件：先核实 Kubernetes 的具体要求。"
+    async with session_factory() as session:
+        _job(session, "verify-job", "岗位", jd)
+        goal = _goal(session, USER, "核实目标", ["verify-job"])
+        await _analyze(
+            session, "岗位", jd, requirements=[_req("r-k8s", "Kubernetes")],
+            saved_job_id="verify-job",
+        )
+        await session.commit()
+        overview = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+
+    action = next(row for row in overview["actions"] if row["skill"] == "Kubernetes")
+    assert action["action_type"] == "verify_requirement"
+    assert all(row["skill"] != "Kubernetes" for row in overview["budget_preview"]["stages"])
+    attention = overview["budget_preview"]["needs_attention"]
+    assert any(row["skill"] == "Kubernetes" and row["action_type"] == "verify_requirement"
+               for row in attention)
+
+
+async def test_budget_preview_prefers_effective_schedule_and_stricter_estimate(session_factory):
+    await _seed(session_factory)
+    jd = "岗位必需条件：能使用 Docker 容器。"
+    gaps = {"confirmed_gaps": ["Docker"], "education": None}
+    async with session_factory() as session:
+        _job(session, "schedule-job", "岗位", jd)
+        goal = _goal(session, USER, "排期目标", ["schedule-job"])
+        analysis = await _analyze(
+            session, "岗位", jd, requirements=[_req("r-docker", "Docker")],
+            saved_job_id="schedule-job", self_assessment=gaps,
+        )
+        step = analysis.learning_path[0]
+        session.add(LearningScheduleVersion(
+            user_id=USER, plan_id=analysis.id, version=1, weekly_hours=6,
+            algorithm="sequential-weeks-v1", request_key="schedule-key",
+            fingerprint="0" * 64,
+            stages=[{
+                "stage": step["stage"], "skill": step["skill"],
+                "estimated_hours": 30, "start_week": 1, "weeks": 5,
+            }],
+        ))
+        await session.commit()
+        preview = (await build_goal_overview(
+            session, user_id=USER, goal_id=goal.id,
+        ))["budget_preview"]
+
+    stage = next(row for row in preview["stages"] if row["skill"] == "Docker")
+    assert stage["estimated_hours"] == 30
+    assert stage["estimate_basis"] == "effective_schedule"
+    assert preview["total_hours"] == 30 and preview["total_weeks"] == 5

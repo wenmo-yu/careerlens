@@ -89,6 +89,7 @@ function demoGoalOverview(store: Store, goal: CareerGoal): GoalOverview {
       total_hours: 0,
       total_weeks: 0,
       stages: [],
+      needs_attention: [],
       unestimated: [],
       digest: "demo-budget-empty",
       note: "统一预算只读预览：同一技能跨岗位只计一次估算；正式目标计划存储未启用。",

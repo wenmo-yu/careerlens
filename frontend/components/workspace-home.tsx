@@ -133,7 +133,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
         expected_goal_revision: goal.revision, confirmed: true,
       });
       setGoalPlans((current) => [saved, ...current.filter((row) => row.id !== saved.id)]);
-      setPlanFeedback(`已保存目标计划 v${saved.version}（原排期与进度未改动）。`);
+      setPlanFeedback(`已保存目标预算快照 v${saved.version}；不是可执行排期，原排期与进度未改动。`);
     } catch (error) {
       setPlanFeedback(error instanceof ApiError ? error.message : "保存失败，请重新确认预览。");
     } finally {
@@ -296,13 +296,16 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
             ).join("、")}
             {goalOverview.budget_preview.stages.length > 3 ? "…" : ""} · 只读，不覆盖原排期
           </small>}
+          {goalOverview.budget_preview.needs_attention.length > 0 && <small>
+            另有 {goalOverview.budget_preview.needs_attention.length} 项待核实/任选，未计入学习工时。
+          </small>}
           {goalPlansEnabled && planResourceKey === planIdentity && <div className="goal-plan-actions">
             {goalPlans.some((row) => row.source_digest === goalOverview.budget_preview.digest)
-              ? <small>该预览已保存为 v{goalPlans.find(
+              ? <small>该预算快照已保存为 v{goalPlans.find(
                   (row) => row.source_digest === goalOverview.budget_preview.digest,
                 )?.version}；重复确认不会生成新版本。</small>
               : <button type="button" disabled={planBusy} onClick={() => void saveGoalPlan()}>
-                  {planBusy ? "保存中…" : "确认保存为目标计划"}
+                  {planBusy ? "保存中…" : "确认保存预算快照"}
                 </button>}
             {goalPlans.length > 0 && <small>已存版本：{goalPlans.slice(0, 3).map(
               (row) => `v${row.version}（${row.status}）`,
