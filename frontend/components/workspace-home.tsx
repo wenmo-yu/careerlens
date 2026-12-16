@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ApiError, getGoalOverview, listCareerGoals, listJobApplications, listLearningSchedules,
+import { ApiError, confirmGoalPlan, getGoalOverview, listCareerGoals, listGoalPlans,
+  listJobApplications, listLearningSchedules,
   previewLearningSchedule, saveLearningSchedule, workspaceServiceIdentity,
-  type CareerGoal, type CareerReport, type GoalOverview, type GoalRequirementStatus,
+  type CareerGoal, type CareerReport, type GoalOverview, type GoalPlan, type GoalRequirementStatus,
   type JobAnalysis, type JobApplication, type LearningProgressEntry, type LearningSchedule,
   type Profile, type ScheduleDraft } from "@/lib/api";
 import { recordGuideStep } from "@/lib/demo-guide";
@@ -26,6 +27,10 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
 }) {
   const [goals, setGoals] = useState<CareerGoal[] | null>(null);
   const [overview, setOverview] = useState<GoalOverview | null>(null);
+  const [goalPlans, setGoalPlans] = useState<GoalPlan[]>([]);
+  const [goalPlansEnabled, setGoalPlansEnabled] = useState(false);
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planFeedback, setPlanFeedback] = useState("");
   const [overviewErrorGoal, setOverviewErrorGoal] = useState<string | null>(null);
   const [selectedGoal, setSelectedGoal] = useState("");
   const [goalFeedback, setGoalFeedback] = useState("");
@@ -85,6 +90,44 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   const goal = goals?.find((row) => row.id === selectedGoal);
   // Overviews are keyed by goal id, so a previous goal's data never shows.
   const goalOverview = goal && overview?.goal.id === goal.id ? overview : null;
+  useEffect(() => {
+    // The storage flag is off by default: a 404 simply hides this entry.
+    if (!canOperate || caseMode || !selectedGoal || !goalOverview) return;
+    let active = true;
+    const controller = new AbortController();
+    void listGoalPlans(selectedGoal, userId, controller.signal).then((data) => {
+      if (!active) return;
+      setGoalPlansEnabled(true);
+      setGoalPlans(data.items);
+    }, (error: unknown) => {
+      if (!active) return;
+      setGoalPlansEnabled(false);
+      setGoalPlans([]);
+      if (!(error instanceof ApiError && error.status === 404)) setPlanFeedback("目标计划列表暂时无法读取。");
+    });
+    return () => { active = false; controller.abort(); };
+  }, [canOperate, caseMode, goalOverview, retry, selectedGoal, userId]);
+
+  async function saveGoalPlan() {
+    if (!goalOverview || !goal || planBusy) return;
+    const digest = goalOverview.budget_preview.digest;
+    const requestKey = globalThis.crypto?.randomUUID?.() ?? `plan-${Date.now()}`;
+    setPlanBusy(true);
+    setPlanFeedback("");
+    try {
+      const saved = await confirmGoalPlan(goal.id, {
+        user_id: userId, weekly_hours: goal.weekly_hours,
+        expected_digest: digest, request_key: requestKey, confirmed: true,
+      });
+      setGoalPlans((current) => [saved, ...current.filter((row) => row.id !== saved.id)]);
+      setPlanFeedback(`已保存目标计划 v${saved.version}（原排期与进度未改动）。`);
+    } catch (error) {
+      setPlanFeedback(error instanceof ApiError ? error.message : "保存失败，请重新确认预览。");
+    } finally {
+      setPlanBusy(false);
+    }
+  }
+
   const overviewError = Boolean(goal) && overviewErrorGoal === selectedGoal;
   const goalFocus = goalOverview?.focus ?? null;
   const goalAnalysisLinked = Boolean(goalOverview?.jobs.some(
@@ -240,6 +283,19 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
             ).join("、")}
             {goalOverview.budget_preview.stages.length > 3 ? "…" : ""} · 只读，不覆盖原排期
           </small>}
+          {goalPlansEnabled && <div className="goal-plan-actions">
+            {goalPlans.some((row) => row.source_digest === goalOverview.budget_preview.digest)
+              ? <small>该预览已保存为 v{goalPlans.find(
+                  (row) => row.source_digest === goalOverview.budget_preview.digest,
+                )?.version}；重复确认不会生成新版本。</small>
+              : <button type="button" disabled={planBusy} onClick={() => void saveGoalPlan()}>
+                  {planBusy ? "保存中…" : "确认保存为目标计划"}
+                </button>}
+            {goalPlans.length > 0 && <small>已存版本：{goalPlans.slice(0, 3).map(
+              (row) => `v${row.version}（${row.status}）`,
+            ).join("、")}</small>}
+            {planFeedback && <small role="status">{planFeedback}</small>}
+          </div>}
           {!goalOverview.complete && <small>{goalOverview.warnings[0]?.message}
             {goalOverview.warnings.length > 1 ? `（另有 ${goalOverview.warnings.length - 1} 条说明）` : ""}</small>}
           <small>只读聚合，不修改画像、计划或进度。</small>

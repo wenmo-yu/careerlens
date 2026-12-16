@@ -1808,6 +1808,21 @@ export type GoalOverviewBudgetPreview = {
   note: string;
 };
 
+export type GoalPlan = {
+  id: string;
+  goal_id: string;
+  version: number;
+  status: string;
+  weekly_hours: number;
+  source_digest: string;
+  source_goal_revision: number;
+  request_key: string;
+  snapshot: GoalOverviewBudgetPreview;
+  created_at: string | null;
+  updated_at: string | null;
+  dedup: boolean;
+};
+
 export type GoalOverviewJob = {
   saved_job_id: string; title: string | null;
   state: "current" | "stale" | "missing" | "candidate" | "deleted";
@@ -1855,6 +1870,25 @@ export function getGoalOverview(userId: string, goalId: string, signal?: AbortSi
   return request<GoalOverview>(
     `/career-goals/${encodeURIComponent(goalId)}/overview?${params}`, { signal },
   );
+}
+
+export function listGoalPlans(goalId: string, userId: string, signal?: AbortSignal) {
+  const params = new URLSearchParams({ user_id: userId });
+  return request<{ items: GoalPlan[] }>(
+    `/career-goals/${encodeURIComponent(goalId)}/plans?${params}`, { signal },
+  );
+}
+
+export function confirmGoalPlan(goalId: string, payload: {
+  user_id: string;
+  weekly_hours: number;
+  expected_digest: string;
+  request_key: string;
+  confirmed: true;
+}) {
+  return request<GoalPlan>(`/career-goals/${encodeURIComponent(goalId)}/plans`, {
+    method: "POST", body: JSON.stringify(payload),
+  });
 }
 
 export function listJobApplications(userId: string, q = "") {
