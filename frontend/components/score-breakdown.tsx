@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  getEvidence, listReviewDecisions, recordReviewDecision, type CareerReport,
+  describeApiError, getEvidence, listReviewDecisions, recordReviewDecision, type CareerReport,
   type EvidenceItem, type JobAnalysis, type Match, type RequirementReview,
   type ReviewDecision,
 } from "@/lib/api";
@@ -84,7 +84,7 @@ function RequirementReviews({ reviews, diagnostics, analysisId, userId }: {
       setDecisions((rows) => [saved, ...rows.filter((row) => row.id !== saved.id)]);
       setMessage("已记录为待核对草稿，画像未改变。");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "记录失败，请重试。");
+      setMessage(describeApiError(error, "记录失败，请重试。"));
     } finally {
       setBusy(false);
     }

@@ -85,6 +85,10 @@ function demoGoalOverview(store: Store, goal: CareerGoal): GoalOverview {
   };
   return {
     schema: "goal_overview_v1",
+    demo_scope: {
+      mode: "static_case",
+      note: "静态案例仅展示固定合成场景；候选检索、正式预算快照与真实 Agent 未执行。",
+    },
     goal: {
       id: goal.id, title: goal.title, target_role: goal.target_role,
       weekly_hours: goal.weekly_hours, status: goal.status, revision: goal.revision,

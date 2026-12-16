@@ -9,6 +9,12 @@ All notable changes to CareerLens are documented here.
 - 前端首页目标卡片在存储功能可用时提供确认保存与版本列表；同 digest 不重复保存，Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
 - SQLite 副本完成 Alembic 全链升级与 `f2b3c4d5e6f7` 降级/恢复演练；PostgreSQL 演练仍需数据库权限。功能仍默认关闭。
 
+### D1/D2 资源身份与 Demo 边界（D3 待验收）
+
+- 首页目标聚合与计划列表按 workspace/user/caseMode/goal 资源身份门控，迟到响应不覆盖新目标；API 错误统一翻译为稳定中文提示，不暴露内部异常。
+- Demo 聚合标注 `static_case`，不伪造候选检索、正式预算或 Agent；静态 E2E 准备脚本检查必要导出文件，缺失时明确要求重建，避免把陈旧导出误判为业务 404。
+- 当前沙箱批量删除保护阻止 Next/Playwright 重建，D3 的真实浏览器与三种 viewport 验收未完成，保持待验收。ADR 0046。
+
 ### C1–C5 全链路一致性收敛
 
 - C1：首页确定性下一步决策与浏览焦点分离，待办先定位具体 saved job / requirement / application，支持只含 ID 的详情 URL；旧 URL 保持可读。

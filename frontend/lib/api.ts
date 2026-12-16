@@ -12,6 +12,21 @@ export function workspaceServiceIdentity() {
   return desktopServer() ?? API_URL;
 }
 
+/** D1: safe, stable messages; never expose raw server internals. */
+export function describeApiError(error: unknown, fallback = "操作未完成，请重试。"): string {
+  if (!(error instanceof ApiError)) return fallback;
+  switch (error.status) {
+    case 401: return "登录状态已失效，请重新连接工作区后重试。";
+    case 403: return "当前权限不足以完成此操作，请检查工作区权限。";
+    case 404: return "目标记录已不存在或不可访问，请返回列表确认。";
+    case 409: return "记录已变化，请重新确认当前内容后再提交。";
+    case 410: return "该记录已因隐私清理不可用，历史版本仍可查看。";
+    case 422: return "填写内容不符合要求，请检查标出的输入。";
+    case 429: return "操作过于频繁，请稍后重试。";
+    default: return error.status >= 500 ? "服务暂时不可用，请重试。" : fallback;
+  }
+}
+
 export const SESSION_CHANGE = "careerlens-session-change";
 const SESSION_STORAGE_KEY = "careerlens_access_token";
 let requestScope = new AbortController();
@@ -1930,6 +1945,7 @@ export type GoalDecision = {
 
 export type GoalOverview = {
   schema: string;
+  demo_scope?: { mode: "static_case"; note: string };
   goal: {
     id: string; title: string; target_role: string; weekly_hours: number;
     status: "active" | "archived"; revision: number;
