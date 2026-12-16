@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ApiError, confirmGoalPlan, getGoalOverview, listCareerGoals, listGoalPlans,
+import { ApiError, confirmGoalPlan, describeApiError, getGoalOverview, listCareerGoals, listGoalPlans,
   listJobApplications, listLearningSchedules,
   previewLearningSchedule, saveLearningSchedule, workspaceServiceIdentity,
   type CareerGoal, type CareerReport, type GoalOverview, type GoalPlan, type GoalRequirementStatus,
@@ -31,6 +31,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
 }) {
   const [goals, setGoals] = useState<CareerGoal[] | null>(null);
   const [overview, setOverview] = useState<GoalOverview | null>(null);
+  const [overviewResourceKey, setOverviewResourceKey] = useState("");
   const [goalPlans, setGoalPlans] = useState<GoalPlan[]>([]);
   const [goalPlansEnabled, setGoalPlansEnabled] = useState(false);
   const [planBusy, setPlanBusy] = useState(false);
@@ -83,12 +84,16 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
     if (!canOperate || !selectedGoal) return;
     let active = true;
     const controller = new AbortController();
+    const resourceKey = `${workspaceServiceIdentity()}|${userId}|${selectedGoal}`;
     void getGoalOverview(userId, selectedGoal, controller.signal).then((data) => {
       if (!active || data.goal.id !== selectedGoal) return;
       setOverview(data);
+      setOverviewResourceKey(resourceKey);
       setOverviewErrorGoal((current) => current === selectedGoal ? null : current);
     }, () => {
-      if (active) setOverviewErrorGoal(selectedGoal);
+      if (!active) return;
+      setOverviewResourceKey(resourceKey);
+      setOverviewErrorGoal(selectedGoal);
     });
     return () => { active = false; controller.abort(); };
   }, [canOperate, retry, selectedGoal, userId]);
@@ -96,7 +101,9 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   const goal = goals?.find((row) => row.id === selectedGoal);
   const planIdentity = `${workspaceServiceIdentity()}|${userId}|${selectedGoal ?? ""}`;
   // Overviews are keyed by goal id, so a previous goal's data never shows.
-  const goalOverview = goal && overview?.goal.id === goal.id ? overview : null;
+  const overviewIdentity = `${workspaceServiceIdentity()}|${userId}|${selectedGoal ?? ""}`;
+  const goalOverview = goal && overview?.goal.id === goal.id
+    && overviewResourceKey === overviewIdentity ? overview : null;
   useEffect(() => {
     // The storage flag is off by default: a 404 simply hides this entry.
     if (!canOperate || caseMode || !selectedGoal || !goalOverview) return;
@@ -139,7 +146,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
       setGoalPlans((current) => [saved, ...current.filter((row) => row.id !== saved.id)]);
       setPlanFeedback(`已保存目标预算快照 v${saved.version}；不是可执行排期，原排期与进度未改动。`);
     } catch (error) {
-      setPlanFeedback(error instanceof ApiError ? error.message : "保存失败，请重新确认预览。");
+      setPlanFeedback(describeApiError(error, "保存失败，请重新确认预览。"));
     } finally {
       setPlanBusy(false);
     }

@@ -61,3 +61,4 @@
 | [0043](0043-analysis-availability-projection.md) | 分析可用性由服务端统一投影，不靠表单比较猜测 | Accepted | 业务/一致性 |
 | [0044](0044-goal-plan-redaction-on-evidence-delete.md) | 单条 Evidence 删除时红删目标计划派生快照 | Accepted | 隐私/一致性 |
 | [0045](0045-consistency-c1-to-c5.md) | C1–C5 全链路一致性收敛（C4 待实施） | Accepted/partial | 产品一致性 |
+| [0046](0046-resource-identity-and-browser-boundary.md) | D 批资源身份、Demo 静态边界与浏览器验收阻塞 | Accepted/partial | 交互/验收 |
