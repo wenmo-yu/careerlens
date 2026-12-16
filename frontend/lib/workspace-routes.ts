@@ -51,6 +51,9 @@ export function workspacePane(url: URL): WorkspacePane {
   if (path === "/workspace" || path.startsWith("/workspace/")) {
     if (url.searchParams.get("report")) return "report";
     if (url.searchParams.get("proposal")) return "profile";
+    if (url.searchParams.get("savedJob") || url.searchParams.get("requirement")) return "matching";
+    if (url.searchParams.get("application")) return "applications";
+    if (url.searchParams.get("goal") || url.searchParams.get("action")) return "growth";
     if (url.searchParams.get("analysis") && (path === "/workspace" || path === "/workspace/jobs" && !url.searchParams.get("tab"))) return "matching";
   }
   if (path === "/workspace") {
@@ -109,7 +112,9 @@ export function registerWorkspaceDraft() {
 }
 
 export function openWorkspacePane(pane: WorkspacePane, details?: {
-  analysis?: string; report?: string; proposal?: string; anchor?: "import-form" | "sources";
+  analysis?: string; report?: string; proposal?: string;
+  savedJob?: string; requirement?: string; goal?: string; application?: string;
+  action?: string; anchor?: "import-form" | "sources";
 }) {
   const current = new URL(window.location.href);
   const target = new URL(workspaceHref(pane), current);
@@ -119,6 +124,10 @@ export function openWorkspacePane(pane: WorkspacePane, details?: {
   if (details?.analysis) target.searchParams.set("analysis", details.analysis);
   if (details?.report) target.searchParams.set("report", details.report);
   if (details?.proposal) target.searchParams.set("proposal", details.proposal);
+  for (const key of ["savedJob", "requirement", "goal", "application", "action"] as const) {
+    const value = details?.[key];
+    if (value) target.searchParams.set(key, value);
+  }
   if (details?.anchor) target.hash = details.anchor;
   const path = plainPath(current.pathname);
   if (current.pathname.endsWith("/")) target.pathname += "/";

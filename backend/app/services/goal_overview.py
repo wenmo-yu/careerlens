@@ -12,12 +12,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import date
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.career_tracking import CareerGoal
+from app.models.career_tracking import CareerGoal, JobApplication
 from app.models.job_analysis import JobAnalysis
 from app.models.learning import LearningScheduleVersion, SavedJob
 from app.services import job_links
@@ -430,6 +431,124 @@ def _budget_preview(
     }
 
 
+def _decision_projection(
+    *, goal_id: str, jobs: list[dict], actions: list[dict], preview: dict,
+    due_applications: list[JobApplication], has_profile: bool,
+) -> dict:
+    """C1: deterministic next-step decision; browsing focus stays separate."""
+    primary = None
+    candidates: list[dict] = []
+    remaining = 0
+
+    def add(priority: int, code: str, message: str, pane: str, detail: dict,
+            *, scope: str = "goal") -> dict:
+        return {
+            "priority": priority, "code": code, "message": message,
+            "target": {"pane": pane, "detail": detail, "scope": scope},
+        }
+
+    for row in due_applications:
+        related = row.saved_job_id in {item["saved_job_id"] for item in jobs}
+        item = add(
+            1, "followup_due",
+            f"投递 {row.company or '未命名公司'} · {row.role_title or '未命名岗位'} 的跟进已到期。",
+            "applications", {"application": row.id},
+            scope="goal" if related else "global",
+        )
+        if primary is None and related:
+            primary = item
+        else:
+            candidates.append(item)
+            remaining += 1
+
+    if primary is None and not has_profile and any(
+        row["action_type"] == "learn_skill" for row in actions
+    ):
+        primary = add(
+            2, "profile_required",
+            "当前任务依赖的画像尚未生成，请先导入材料或重建画像。",
+            "profile", {"anchor": "sources"},
+        )
+
+    if primary is None:
+        for job in jobs:
+            if job["state"] not in {"deleted", "candidate", "missing", "stale"}:
+                continue
+            messages = {
+                "deleted": "该收藏岗位已删除，请确认目标关联。",
+                "candidate": "该岗位只有未确认的历史分析，请核对后再使用。",
+                "missing": "该岗位尚未分析，请打开对应 JD。",
+                "stale": "该岗位分析已过期，请重新分析。",
+            }
+            item = add(
+                3, f"job_{job['state']}",
+                f"{job.get('title') or '收藏岗位'}：{messages[job['state']]}",
+                "matching", {"savedJob": job["saved_job_id"]},
+            )
+            if primary is None:
+                primary = item
+            else:
+                candidates.append(item)
+                remaining += 1
+
+    if primary is None:
+        for action in actions:
+            if action["action_type"] not in {"verify_requirement", "verify_qualification"}:
+                continue
+            item = add(
+                4, action["action_type"],
+                f"要求 {action['skill']} 尚需核实：{action['category']}。",
+                "matching", {
+                    "requirement": action["key"],
+                    "savedJob": action["saved_job_ids"][0] if action["saved_job_ids"] else None,
+                },
+            )
+            if primary is None:
+                primary = item
+            else:
+                candidates.append(item)
+                remaining += 1
+
+    if primary is None:
+        for stage in preview["stages"]:
+            item = add(
+                5, "learning_task",
+                f"下一步学习 {stage['skill']}（{stage['estimated_hours']} 小时）。",
+                "growth", {"goal": goal_id, "action": stage["skill"]},
+            )
+            if primary is None:
+                primary = item
+            else:
+                candidates.append(item)
+                remaining += 1
+        for _item in preview["needs_attention"]:
+            remaining += 1
+
+    if primary is None:
+        primary = add(
+            6, "prepare_outputs",
+            "关键要求已处理，可整理成果、档案与投递材料（不代表已就业）。",
+            "dossier", {},
+        )
+
+    return {
+        "primary": primary,
+        "candidates": candidates[:5],
+        "remaining_count": remaining,
+        "counts": {
+            "due_followups": len(due_applications),
+            "jobs_needing_attention": sum(
+                1 for job in jobs if job["state"] in {"deleted", "candidate", "missing", "stale"}
+            ),
+            "verification_actions": sum(
+                1 for row in actions
+                if row["action_type"] in {"verify_requirement", "verify_qualification"}
+            ),
+            "learning_tasks": len(preview["stages"]),
+        },
+    }
+
+
 async def build_goal_overview(
     session: AsyncSession, *, user_id: str, goal_id: str,
 ) -> dict | None:
@@ -621,6 +740,15 @@ async def build_goal_overview(
         )
         focus = _focus_view(focus_job_id, focus_analysis)
 
+    today = date.today().isoformat()
+    due_rows = list(await session.scalars(
+        select(JobApplication).where(
+            JobApplication.user_id == user_id,
+            JobApplication.next_follow_up_at != "",
+            JobApplication.next_follow_up_at <= today,
+            JobApplication.stage != "已结束",
+        ).order_by(JobApplication.next_follow_up_at, JobApplication.id)
+    ))
     schedule_estimates = await _schedule_estimates(
         session, user_id, [analysis.id for _, analysis in current_analyses],
     )
@@ -628,6 +756,11 @@ async def build_goal_overview(
     deleted_ids = [job_id for job_id in job_ids if job_id not in jobs]
     complete = bool(job_ids) and not (
         deleted_ids or missing_count or candidate_count or stale_count
+    )
+    budget = _budget_preview(
+        actions, current_analyses, goal.weekly_hours,
+        goal_id=goal.id, goal_revision=goal.revision, saved_job_ids=job_ids,
+        schedule_estimates=schedule_estimates,
     )
     return {
         "schema": OVERVIEW_SCHEMA,
@@ -649,14 +782,14 @@ async def build_goal_overview(
         },
         "complete": complete,
         "focus": focus,
+        "decision": _decision_projection(
+            goal_id=goal.id, jobs=job_views, actions=actions,
+            preview=budget, due_applications=due_rows, has_profile=profile is not None,
+        ),
         "jobs": job_views,
         "requirements": requirements,
         "actions": actions,
-        "budget_preview": _budget_preview(
-            actions, current_analyses, goal.weekly_hours,
-            goal_id=goal.id, goal_revision=goal.revision, saved_job_ids=job_ids,
-            schedule_estimates=schedule_estimates,
-        ),
+        "budget_preview": budget,
         "warnings": warnings,
         "disclaimer": (
             "只读聚合：仅统计目标关联岗位中记录完整且仍然有效的分析；"

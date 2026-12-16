@@ -91,3 +91,27 @@ def test_quote_span_requires_verbatim_text():
     assert quote_span(ORIGINAL, "Docker   部署") is None
     assert quote_span("", "x") is None
     assert quote_span(ORIGINAL, "") is None
+
+
+def test_exact_quote_never_becomes_semantic_support():
+    [reference] = supported_references(TEXT, {"E1": ORIGINAL})
+    assert reference["reference_check"] == "exact_quote"
+    assert reference["claim_type"] == "fact"
+    assert reference["requires_evidence"] is True
+    assert reference["semantic_review"] == "not_reviewed"
+    assert reference["support"] == "exact_quote"  # historical key, not semantic support
+
+
+def test_advice_and_plan_claims_are_not_forced_into_fact_review():
+    advice = claim_record(
+        claim="建议先学习 Docker", evidence_id="E1",
+        excerpt="负责 Docker 部署", original=ORIGINAL,
+    )
+    assert advice["claim_type"] == "advice"
+    assert advice["requires_evidence"] is False
+    assert advice["semantic_review"] == "not_applicable"
+    plan = claim_record(
+        claim="我计划下周部署服务", evidence_id="E1",
+        excerpt="负责 Docker 部署", original=ORIGINAL,
+    )
+    assert plan["claim_type"] == "plan_goal"

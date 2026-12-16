@@ -23,7 +23,11 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   report: CareerReport | null;
   planProgress: LearningProgressEntry[] | null;
   canOperate: boolean;
-  onNavigate: (pane: WorkspacePane, detail?: { analysis?: string; report?: string }) => void;
+  onNavigate: (pane: WorkspacePane, detail?: {
+    analysis?: string; report?: string; savedJob?: string; requirement?: string;
+    goal?: string; application?: string; action?: string;
+    anchor?: "import-form" | "sources";
+  }) => void;
 }) {
   const [goals, setGoals] = useState<CareerGoal[] | null>(null);
   const [overview, setOverview] = useState<GoalOverview | null>(null);
@@ -250,6 +254,17 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
         <small>选择保存在本窗口。改变关注目标时可以重新核对关联岗位。</small>
         {goalFeedback && <p role="status">{goalFeedback}</p>}
       </div>
+      {goalOverview?.decision && <article className="dashboard-card dashboard-decision" aria-label="下一步决策">
+        <small>具体下一步</small><h2>{goalOverview.decision.primary.message}</h2>
+        <button type="button" onClick={() => {
+          const target = goalOverview.decision.primary.target;
+          onNavigate(target.pane, target.detail);
+        }}>打开具体事项</button>
+        {goalOverview.decision.primary.target.scope === "global" && <small> · 全局投递提醒</small>}
+        {goalOverview.decision.remaining_count > 0 && <p><small>
+          另有 {goalOverview.decision.remaining_count} 项待处理；这只是推荐，不影响手动探索。
+        </small></p>}
+      </article>}
       <article className="dashboard-card dashboard-next">
         <small>建议先做</small><h2>{next.label}</h2>
         <p>{next.description}</p>

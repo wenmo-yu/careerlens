@@ -1,4 +1,5 @@
 import { readRunEvents } from "./run-events";
+import type { WorkspacePane } from "./workspace-routes";
 import { demoCaseActive, demoResponse, demoStreamEvents } from "./demo-case";
 import {
   desktopAvailable, desktopServer, desktopSessionToken, LOCAL_DESKTOP_API, normalizeDesktopServer,
@@ -88,8 +89,11 @@ export type RequirementReviewCandidate = {
   evidence_id: string;
   source_name?: string;
   quote: string;
-  reference_check: "exact_quote" | "reference_only";
-  semantic_review: "not_reviewed" | "partial" | "supported" | "unsupported" | "conflicting";
+  reference_check: "exact_quote" | "reference_only" | "normalized_match";
+  semantic_review: "not_reviewed" | "not_applicable" | "partial" | "supported" | "unsupported" | "conflicting";
+  claim_type?: "fact" | "advice" | "self_report" | "plan_goal";
+  requires_evidence?: boolean;
+  review_reason?: string;
   confirmation: "unconfirmed" | "confirmed" | "rejected";
   review_method?: string;
 };
@@ -160,7 +164,11 @@ export type JobAnalysis = {
       status: string;
       reason?: string | null;
       requirements_checked?: number;
+      requirements_attempted?: number;
       requirements_pending?: number;
+      requirements_unchecked?: number;
+      unchecked?: Array<{ requirement_id?: string; requirement_name?: string; reason: string }>;
+      partial_coverage?: boolean;
       candidates?: number;
       degraded_requirements?: number;
       truncated?: boolean;
@@ -408,6 +416,39 @@ export type WorkspaceSession = {
 
 export function getWorkspaceSession(signal?: AbortSignal) {
   return request<WorkspaceSession>("/auth/me", { signal });
+}
+
+export type ReviewDecision = {
+  id: string; analysis_id: string; requirement_id: string; evidence_id: string;
+  decision: "maybe_support" | "irrelevant" | "contradiction" | "uncertain";
+  status: "draft" | "withdrawn"; note: string; revision: number;
+  profile_effect: "draft_only";
+};
+
+export function listReviewDecisions(analysisId: string, userId: string, signal?: AbortSignal) {
+  const params = new URLSearchParams({ user_id: userId });
+  return request<{ items: ReviewDecision[] }>(
+    `/reviews/analyses/${encodeURIComponent(analysisId)}/decisions?${params}`, { signal },
+  );
+}
+
+export function recordReviewDecision(analysisId: string, payload: {
+  user_id: string; requirement_id: string; evidence_id: string;
+  decision: ReviewDecision["decision"]; note?: string; expected_revision?: number;
+}) {
+  return request<ReviewDecision>(
+    `/reviews/analyses/${encodeURIComponent(analysisId)}/decisions`,
+    { method: "POST", body: JSON.stringify(payload) },
+  );
+}
+
+export function withdrawReviewDecision(decisionId: string, payload: {
+  user_id: string; expected_revision: number;
+}) {
+  return request<ReviewDecision>(
+    `/reviews/decisions/${encodeURIComponent(decisionId)}/withdraw`,
+    { method: "POST", body: JSON.stringify(payload) },
+  );
 }
 
 export type RunRequest =
@@ -1868,6 +1909,25 @@ export type GoalOverviewFocus = {
   qualification_summary: { required_not_met: number; required_unknown: number };
 };
 
+export type GoalDecision = {
+  primary: {
+    priority: number;
+    code: string;
+    message: string;
+    target: {
+      pane: WorkspacePane;
+      detail: Record<string, string | undefined>;
+      scope: "goal" | "global";
+    };
+  };
+  candidates: Array<{
+    priority: number; code: string; message: string;
+    target: { pane: WorkspacePane; detail: Record<string, string | undefined>; scope: "goal" | "global" };
+  }>;
+  remaining_count: number;
+  counts: Record<string, number>;
+};
+
 export type GoalOverview = {
   schema: string;
   goal: {
@@ -1881,6 +1941,7 @@ export type GoalOverview = {
   };
   complete: boolean;
   focus: GoalOverviewFocus | null;
+  decision: GoalDecision;
   jobs: GoalOverviewJob[];
   requirements: GoalOverviewRequirement[];
   actions: GoalOverviewAction[];

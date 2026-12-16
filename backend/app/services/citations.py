@@ -52,6 +52,20 @@ def quote_span(content: str, quote: str) -> tuple[int, int] | None:
     return start, start + len(quote)
 
 
+def classify_claim(claim: str) -> str:
+    """C3: only factual claims are candidates for evidence verification."""
+    text = str(claim or "").strip()
+    if not text:
+        return "fact"
+    if any(text.startswith(prefix) for prefix in ("建议", "可以", "应当", "推荐", "考虑")):
+        return "advice"
+    if "计划" in text or "打算" in text or "目标是" in text:
+        return "plan_goal"
+    if "本人自述" in text or "自评" in text:
+        return "self_report"
+    return "fact"
+
+
 def claim_id(claim: str, evidence_id: str, quote: str) -> str:
     digest = hashlib.sha256(f"{claim}|{evidence_id}|{quote}".encode()).hexdigest()
     return digest[:16]
@@ -74,16 +88,23 @@ def claim_record(*, claim: str, evidence_id: str, excerpt: str, original: str) -
     reference: dict = {"evidence_id": evidence_id, "quote": quote}
     if span is not None:
         reference["start"], reference["end"] = span
+    claim_type = classify_claim(claim)
     return {
         "claim_id": claim_id(claim, evidence_id, quote),
         "claim": claim[:500],
+        "claim_type": claim_type,
+        "requires_evidence": claim_type == "fact",
         "evidence_id": evidence_id,
         "quote": quote,
         # `support` is the historical key; it never meant semantic support.
         "support": "exact_quote" if verified else "reference_only",
         "reference_check": "exact_quote" if verified else "reference_only",
         "evidence_refs": [reference],
-        "semantic_review": "not_reviewed",
+        "semantic_review": "not_reviewed" if claim_type == "fact" else "not_applicable",
+        "review_reason": (
+            "引用只回答定位与原文存在，不证明语义支持"
+            if claim_type == "fact" else "非事实主张，不强制证据核实"
+        ),
         "review_method": REVIEW_METHOD,
         "confirmation": "unconfirmed",
         "policy_version": POLICY_VERSION,

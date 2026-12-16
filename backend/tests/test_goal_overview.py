@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.api.routes.career_tracking import get_goal_overview
-from app.models.career_tracking import CareerGoal
+from app.models.career_tracking import CareerGoal, JobApplication
 from app.models.evidence import Evidence
 from app.models.learning import LearningProgress, LearningScheduleVersion, SavedJob
 from app.models.profile import ProfileBuildState, ProfileItem
@@ -499,3 +499,66 @@ async def test_budget_preview_prefers_effective_schedule_and_stricter_estimate(s
     assert stage["estimated_hours"] == 30
     assert stage["estimate_basis"] == "effective_schedule"
     assert preview["total_hours"] == 30 and preview["total_weeks"] == 5
+
+
+async def test_decision_never_loops_back_to_the_latest_analyzed_job(session_factory):
+    await _seed(session_factory)
+    base = "岗位必需条件：能使用 Python 开发。"
+    async with session_factory() as session:
+        _job(session, "job-a", "A", base)
+        _job(session, "job-b", "B", base)
+        _job(session, "job-c", "C", "岗位必需条件：能使用 Python 与 FastAPI 开发。")
+        goal = _goal(session, USER, "三岗位目标", ["job-a", "job-b", "job-c"])
+        await _analyze(
+            session, "A", base, requirements=[_req("r-a", "Python")],
+            saved_job_id="job-a", self_assessment={"confirmed_gaps": [], "education": None},
+        )
+        stale = await _analyze(
+            session, "C", "岗位必需条件：能使用 Python 与 FastAPI 开发。",
+            requirements=[_req("r-c", "Python")], saved_job_id="job-c",
+            self_assessment={"confirmed_gaps": [], "education": None},
+        )
+        stale.report["input_snapshot"]["profile_revision"] = -1
+        await session.commit()
+        overview = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+
+    decision = overview["decision"]
+    assert decision["primary"]["code"] == "job_missing"
+    assert decision["primary"]["target"]["detail"]["savedJob"] == "job-b"
+    assert any(
+        row["code"] == "job_stale"
+        and row["target"]["detail"]["savedJob"] == "job-c"
+        for row in decision["candidates"]
+    )
+    assert "job-a" not in {
+        row["target"]["detail"].get("savedJob") for row in decision["candidates"]
+    }
+    assert overview["focus"]["saved_job_id"] == "job-a"  # browsing focus is separate
+
+
+async def test_due_followup_is_labelled_goal_or_global(session_factory):
+
+    await _seed(session_factory)
+    async with session_factory() as session:
+        _job(session, "app-job", "岗位", "岗位必需条件：能使用 Python 开发。")
+        goal = _goal(session, USER, "跟进目标", ["app-job"])
+        session.add_all([
+            JobApplication(
+                user_id=USER, company="目标公司", role_title="目标岗位",
+                stage="面试", applied_at="2026-12-01",
+                next_follow_up_at="2000-01-01", saved_job_id="app-job",
+            ),
+            JobApplication(
+                user_id=USER, company="其他公司", role_title="其他岗位",
+                stage="面试", applied_at="2026-12-01",
+                next_follow_up_at="2000-01-01",
+            ),
+        ])
+        await session.commit()
+        decision = (await build_goal_overview(
+            session, user_id=USER, goal_id=goal.id,
+        ))["decision"]
+
+    assert decision["primary"]["code"] == "followup_due"
+    assert decision["primary"]["target"]["scope"] == "goal"
+    assert any(row["target"]["scope"] == "global" for row in decision["candidates"])
