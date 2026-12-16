@@ -20,10 +20,12 @@ from app.runtime.store import check_write_scope
 from app.security import authorize_user
 from app.services import job_links
 from app.services.jobs import (
+    analysis_availability,
     job_analysis_is_current,
     job_comparison_fields,
     job_inputs,
     live_evidence_ids,
+    snapshot_disagreements,
 )
 from app.services.learning_progress import (
     LearningPlanNotFound,
@@ -237,11 +239,29 @@ async def compare_saved_jobs(
                 {
                     **job_comparison_fields(analysis),
                     "saved_job_id": analysis.saved_job_id,
+                    "availability": analysis_availability(
+                        analysis, profile, valid_ids, freshness, live_ids,
+                        source_status=job_links.source_status(analysis, row),
+                    ),
                 }
                 if job_analysis_is_current(
                     analysis, profile, valid_ids, freshness, live_ids,
                 )
-                else {"freshness": "stale"}
+                else {
+                    "freshness": "stale",
+                    "saved_job_id": analysis.saved_job_id,
+                    "availability": {
+                        "freshness": "historical",
+                        "freshness_reasons": snapshot_disagreements(
+                            (analysis.report or {}).get("input_snapshot"), analysis, freshness,
+                        ) or ["rule_state_mismatch"],
+                        "source_status": job_links.source_status(analysis, row),
+                        "capabilities": {
+                            "view_history": True, "generate_current_report": False,
+                            "use_as_current_job": False,
+                        },
+                    },
+                }
             )
         jobs.append({
             **SavedJobRead.from_row(row).model_dump(),

@@ -9,6 +9,11 @@ All notable changes to CareerLens are documented here.
 - 前端首页目标卡片在存储功能可用时提供确认保存与版本列表；同 digest 不重复保存，Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
 - SQLite 副本完成 Alembic 全链升级与 `f2b3c4d5e6f7` 降级/恢复演练；PostgreSQL 演练仍需数据库权限。功能仍默认关闭。
 
+### A2 统一分析可用性投影（全链路一致性整改）
+
+- `analysis_availability()` 复用既有规则分逻辑，统一列表/详情/比较与 `JobAnalysisRead.availability`；输出 freshness、原因、来源状态与三个能力位。旧 `freshness: stale` 保留兼容。
+- 前端将表单草稿变化与服务端可用性分开：历史分析仍可查看，但不能驱动当前报告/岗位建议；资格-only 与历史报告语义不变。新增 2 项接口反例测试，相关 23 项与前端 31 单测通过。ADR 0043。
+
 ### A1 统一岗位归属（全链路一致性整改）
 
 - 新增共享 `services/job_links.py`：精确 `saved_job_id` 决定岗位分析；旧无归属分析只在唯一且未脱敏时作为候选，不自动认领。目标聚合与普通对比共用，不再按 JD 文本把 A 的分析显示给 B。

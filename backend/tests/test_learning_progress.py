@@ -78,7 +78,10 @@ async def test_saved_job_comparison_uses_owned_current_analysis(client):
     })
     assert response.is_success, response.text
     compare = await client.get("/api/v1/saved-jobs/compare", params=params)
-    assert compare.json()["jobs"][0]["analysis"] == {"freshness": "stale"}
+    stale = compare.json()["jobs"][0]["analysis"]
+    assert stale["freshness"] == "stale"
+    assert stale["availability"]["freshness"] == "historical"
+    assert stale["availability"]["capabilities"]["generate_current_report"] is False
     assert compare.json()["jobs"][1]["analysis"]["freshness"] == "current"
     wrong_owner = await client.get("/api/v1/saved-jobs/compare", params={
         "ids": ids, "user_id": "another-user",
@@ -333,7 +336,11 @@ async def test_schedule_versions_keep_analysis_reports_and_progress_separate(cli
     assert reopened["effective_schedule"] == version
     assert reopened["items"] == [progress.json()]
     assert reopened["stages"] == analysis["learning_path"]
-    assert (await client.get(f"/api/v1/jobs/{plan_id}")).json() == analysis
+    detail = (await client.get(f"/api/v1/jobs/{plan_id}")).json()
+    def strip(value):
+        return {key: item for key, item in value.items() if key != "availability"}
+    assert strip(detail) == strip(analysis)
+    assert detail["availability"]["freshness"] in {"current", "historical"}
 
     stored = (await client.get(f"/api/v1/reports/{first['id']}")).json()
     assert stored["content"] == first["content"]

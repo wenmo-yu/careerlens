@@ -87,3 +87,14 @@ async def resolve_legacy_candidates(
             continue
         candidates[job_id] = matches[0]
     return candidates
+
+
+def source_status(analysis: JobAnalysis, saved_job: SavedJob | None) -> str:
+    """A2: source state of an analysis relative to its saved job (if any)."""
+    if not analysis.saved_job_id:
+        return "unlinked"
+    if saved_job is None:
+        return "linked_deleted"
+    if saved_job_digest(saved_job.jd_text) != saved_job_digest(analysis.jd_text):
+        return "linked_edited"
+    return "linked_current"

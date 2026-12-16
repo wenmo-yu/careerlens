@@ -6,12 +6,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.models.job_analysis import JobAnalysis
+from app.models.learning import SavedJob
 from app.runtime.store import StaleInput
 from app.schemas.job import JobAnalysisRead, JobAnalyzeRequest
 from app.security import authorize_user
+from app.services import job_links
 from app.services.jobs import (
+    analysis_availability,
     analyze_job,
-    job_analysis_is_current,
     job_inputs,
     live_evidence_ids,
 )
@@ -68,18 +70,26 @@ async def list_analyses(
     profile, valid_ids = await job_inputs(session, user_id, require_profile=False)
     state = await read_build_status(session, user_id)
     live_ids = await live_evidence_ids(session, user_id)
-    return {
-        "items": [{
-            "id": row.id,
-            "title": row.title,
-            "created_at": row.created_at.isoformat(),
-            "freshness": "current" if job_analysis_is_current(
-                row, profile, valid_ids, state, live_ids,
-            )
-            else "historical",
-        } for row in rows[:limit] if not row.privacy_redacted],
-        "has_more": len(rows) > limit,
+    saved_jobs = {
+        row.id: row for row in await session.scalars(
+            select(SavedJob).where(SavedJob.user_id == user_id)
+        )
     }
+    items = []
+    for row in rows[:limit]:
+        if row.privacy_redacted:
+            continue
+        availability = analysis_availability(
+            row, profile, valid_ids, state, live_ids,
+            source_status=job_links.source_status(row, saved_jobs.get(row.saved_job_id)),
+        )
+        items.append({
+            "id": row.id, "title": row.title,
+            "created_at": row.created_at.isoformat(),
+            "freshness": availability["freshness"],
+            "availability": availability,
+        })
+    return {"items": items, "has_more": len(rows) > limit}
 
 
 @router.get("/{analysis_id}", response_model=JobAnalysisRead)
@@ -99,4 +109,15 @@ async def get_analysis(
     )
     if analysis.privacy_redacted:
         raise HTTPException(410, "Job analysis was removed for privacy")
-    return JobAnalysisRead.model_validate(analysis)
+    profile, valid_ids = await job_inputs(session, analysis.user_id, require_profile=False)
+    state = await read_build_status(session, analysis.user_id)
+    live_ids = await live_evidence_ids(session, analysis.user_id)
+    saved = await session.get(SavedJob, analysis.saved_job_id) if analysis.saved_job_id else None
+    if saved is not None and saved.user_id != analysis.user_id:
+        saved = None
+    result = JobAnalysisRead.model_validate(analysis)
+    result.availability = analysis_availability(
+        analysis, profile, valid_ids, state, live_ids,
+        source_status=job_links.source_status(analysis, saved),
+    )
+    return result
