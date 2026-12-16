@@ -454,11 +454,15 @@ export function useWorkspace(
 
   function handleSaveJob() {
     void run("save-job", async () => {
+      const normalize = (value: string) => value.replace(/\r\n?/g, "\n").trim();
+      const sourceAnalysis = !demoCase && analysis && !analysisChanged
+        && normalize(analysis.jd_text) === normalize(jdText) ? analysis : null;
       const saved = await saveJob({
         user_id: userId,
         title: savedJobTitle.trim() || jobTitle,
         jd_text: jdText,
         notes: weeklyHours ? `每周可投入 ${weeklyHours} 小时` : "",
+        ...(sourceAnalysis ? { analysis_id: sourceAnalysis.id } : {}),
       });
       setSavedFilter({ q: "", offset: 0 });
       setSavedJobTitle("");

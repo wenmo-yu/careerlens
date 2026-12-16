@@ -939,7 +939,7 @@ export function recommendRoles(userId: string, limit = 5) {
 }
 export function saveJob(payload: {
   user_id: string; title: string; jd_text: string; source_type?: string;
-  source_url?: string | null; notes?: string;
+  source_url?: string | null; notes?: string; analysis_id?: string;
 }) { return request<SavedJob>("/saved-jobs", { method: "POST", body: JSON.stringify(payload) }); }
 export function listSavedJobs(userId: string, q = "", offset = 0, limit = 11) {
   const query = new URLSearchParams({ user_id: userId, q, offset: String(offset), limit: String(limit) });
@@ -1867,6 +1867,7 @@ export type GoalOverviewBudgetStage = {
   start_week: number;
   weeks: number;
   source_analysis_ids: string[];
+  saved_job_ids?: string[];
   requirement_ids: string[];
 };
 
@@ -1891,6 +1892,8 @@ export type GoalPlan = {
   goal_id: string;
   version: number;
   status: string;
+  source_status?: "current" | "source_changed" | "redacted" | "archived";
+  can_reconfirm?: boolean;
   weekly_hours: number;
   source_digest: string;
   source_goal_revision: number;
@@ -1977,6 +1980,15 @@ export function listGoalPlans(goalId: string, userId: string, signal?: AbortSign
   const params = new URLSearchParams({ user_id: userId });
   return request<{ items: GoalPlan[] }>(
     `/career-goals/${encodeURIComponent(goalId)}/plans?${params}`, { signal },
+  );
+}
+
+export function archiveGoalPlan(goalId: string, planId: string, payload: {
+  user_id: string; expected_version: number;
+}) {
+  return request<GoalPlan>(
+    `/career-goals/${encodeURIComponent(goalId)}/plans/${encodeURIComponent(planId)}/archive`,
+    { method: "POST", body: JSON.stringify(payload) },
   );
 }
 

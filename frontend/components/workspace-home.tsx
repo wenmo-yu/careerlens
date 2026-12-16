@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ApiError, confirmGoalPlan, describeApiError, getGoalOverview, listCareerGoals, listGoalPlans,
+import { ApiError, archiveGoalPlan, confirmGoalPlan, describeApiError, getGoalOverview, listCareerGoals, listGoalPlans,
   listJobApplications, listLearningSchedules,
   previewLearningSchedule, saveLearningSchedule, workspaceServiceIdentity,
   type CareerGoal, type CareerReport, type GoalOverview, type GoalPlan, type GoalRequirementStatus,
@@ -37,6 +37,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   const [planBusy, setPlanBusy] = useState(false);
   const [planFeedback, setPlanFeedback] = useState("");
   const planRequestKeys = useRef<Record<string, string>>({});
+  const planKeySequence = useRef(0);
   const [planResourceKey, setPlanResourceKey] = useState("");
   const [overviewErrorGoal, setOverviewErrorGoal] = useState<string | null>(null);
   const [selectedGoal, setSelectedGoal] = useState("");
@@ -132,7 +133,8 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
     const resourceKey = `${workspaceServiceIdentity()}|${userId}|${goal.id}|${digest}`;
     let requestKey = planRequestKeys.current[resourceKey];
     if (!requestKey) {
-      requestKey = globalThis.crypto?.randomUUID?.() ?? `plan-${Date.now()}`;
+      planKeySequence.current += 1;
+      requestKey = globalThis.crypto?.randomUUID?.() ?? `plan-${planKeySequence.current}`;
       planRequestKeys.current[resourceKey] = requestKey;
     }
     setPlanBusy(true);
@@ -147,6 +149,23 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
       setPlanFeedback(`已保存目标预算快照 v${saved.version}；不是可执行排期，原排期与进度未改动。`);
     } catch (error) {
       setPlanFeedback(describeApiError(error, "保存失败，请重新确认预览。"));
+    } finally {
+      setPlanBusy(false);
+    }
+  }
+
+  async function archivePlan(plan: GoalPlan) {
+    if (!goal || planBusy) return;
+    setPlanBusy(true); setPlanFeedback("");
+    try {
+      await archiveGoalPlan(goal.id, plan.id, {
+        user_id: userId, expected_version: plan.version,
+      });
+      const refreshed = await listGoalPlans(goal.id, userId);
+      setGoalPlans(refreshed.items);
+      setPlanFeedback(`预算快照 v${plan.version} 已归档，历史版本保留。`);
+    } catch (error) {
+      setPlanFeedback(describeApiError(error, "归档失败，请重试。"));
     } finally {
       setPlanBusy(false);
     }
@@ -329,9 +348,21 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
               : <button type="button" disabled={planBusy} onClick={() => void saveGoalPlan()}>
                   {planBusy ? "保存中…" : "确认保存预算快照"}
                 </button>}
-            {goalPlans.length > 0 && <small>已存版本：{goalPlans.slice(0, 3).map(
-              (row) => `v${row.version}（${row.status}）`,
-            ).join("、")}</small>}
+            {goalPlans.length > 0 && <ul className="goal-plan-history">
+              {goalPlans.slice(0, 5).map((row) => <li key={row.id}>
+                <small>v{row.version} · {row.status}
+                  {row.source_status ? ` · ${row.source_status === "source_changed" ? "来源已变化" : row.source_status === "current" ? "与当前一致" : row.source_status === "archived" ? "已归档" : "已清理"}` : ""}
+                </small>
+                {row.can_reconfirm && <button type="button" className="secondary"
+                  onClick={() => onNavigate("growth", { goal: goal.id })}>重新预览</button>}
+                {row.snapshot.stages[0]?.saved_job_ids?.[0] && <button type="button" className="secondary"
+                  onClick={() => onNavigate("matching", {
+                    savedJob: row.snapshot.stages[0].saved_job_ids![0],
+                  })}>来源岗位</button>}
+                {row.status === "confirmed" && <button type="button" className="secondary"
+                  disabled={planBusy} onClick={() => void archivePlan(row)}>归档</button>}
+              </li>)}
+            </ul>}
             {planFeedback && <small role="status">{planFeedback}</small>}
           </div>}
           {!goalOverview.complete && <small>{goalOverview.warnings[0]?.message}

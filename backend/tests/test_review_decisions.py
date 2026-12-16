@@ -43,8 +43,10 @@ async def test_decision_create_update_and_withdraw(client):
         "user_id": user_id, "expected_revision": 2,
     })
     assert withdrawn.json()["status"] == "withdrawn"
-    after = await client.get(path, params={"user_id": user_id})
-    assert after.json()["items"][0]["status"] == "withdrawn"
+    exported = await client.get(f"{BASE}/privacy/{user_id}/export")
+    assert exported.status_code == 200, exported.text
+    rows = exported.json()["requirement_review_decisions"]
+    assert rows[0]["status"] == "withdrawn"
 
 
 async def test_decision_requires_owned_live_evidence(client):
@@ -57,8 +59,14 @@ async def test_decision_requires_owned_live_evidence(client):
     }
     wrong_user = await client.post(path, json={**body, "user_id": "another"})
     assert wrong_user.status_code == 404
+    created = await client.post(path, json=body)
+    assert created.status_code == 201
     deleted = await client.delete(
         f"{BASE}/evidence/{evidence_id}", params={"user_id": user_id},
     )
     assert deleted.is_success
     assert (await client.post(path, json=body)).status_code == 404
+    exported = await client.get(f"{BASE}/privacy/{user_id}/export")
+    assert exported.status_code == 200, exported.text
+    rows = exported.json()["requirement_review_decisions"]
+    assert rows[0]["status"] == "withdrawn"

@@ -108,7 +108,21 @@ async def _redact_derived_data(session: AsyncSession, record: Evidence) -> set[s
         item.score = 0.0  # Database placeholder, unavailable at every public reader.
         item.report = {"privacy_redacted": True}
 
-    # A3: goal-plan snapshots are derived data. If their source analysis or
+    # C2.2/A3: review decisions are derived from Evidence and must be
+    # withdrawn with the source; their withdrawn state preserves the audit
+    # trail without keeping an actionable candidate.
+    for decision in await session.scalars(
+        select(RequirementReviewDecision).where(
+            RequirementReviewDecision.user_id == user_id,
+            RequirementReviewDecision.evidence_id == evidence_id,
+        )
+    ):
+        if decision.status == "withdrawn":
+            continue
+        decision.status = "withdrawn"
+        decision.note = "source evidence deleted"
+        decision.revision += 1
+
     # evidence is redacted, keep only minimal version metadata.
     goal_plans = list(await session.scalars(
         select(CareerGoalPlan).where(CareerGoalPlan.user_id == user_id)
