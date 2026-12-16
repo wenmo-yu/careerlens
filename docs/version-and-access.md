@@ -2,12 +2,12 @@
 
 > 对应方案 T09（P1）。本文只记录**当前真实存在**的版本与入口；CI 绿灯不等于所有用户设备实测通过。 [变更记录](../CHANGELOG.md) · [线路图](../ROADMAP.md)
 
-## 当前版本对应（基线 `00b1256`，2026-12-14）
+## 当前版本对应（核查基线 `675acb2`，2026-12-16；之后以远端 main ref 为准）
 
 | 交付物 | 标签 / 提交 | 包含什么 | 不包含什么 |
 | --- | --- | --- | --- |
 | 正式源码 | [`v0.5.0`](https://github.com/wenmo-yu/careerlens/releases/tag/v0.5.0)（源码标签指向 `4d1a44c`） | Web 工作台、岗位收藏与对比、求职材料、持久 Agent、18+58 课教程 | 预构建镜像、自动更新、代码签名 |
-| 当前主线 | `main`，核查时为 `00b1256` | 在 v0.5.0 之上更新工作台界面、课程修订、`mini_agent` 协议与参数修正、README 与展示体系 | 未在发行标签中冻结；以提交 SHA 为准 |
+| 当前主线 | `main`，核查时为 `675acb2` | 在 v0.5.0 之上完成岗位归属、分析可用性、删除传播、目标预算、首页决策、候选核实、引用诚实边界、资源身份与 Demo 标注 | 未在发行标签中冻结；以提交 SHA 为准 |
 | Windows 安装预览 | [`desktop-v0.4.1-rc.1`](https://github.com/wenmo-yu/careerlens/releases/tag/desktop-v0.4.1-rc.1) | Tauri 宿主、本机 API / Worker / scheduler / SQLite、迁移备份 | 未签名预览；与源码 `v0.5.0` 不是同一标签；不能假定含主线最新界面 |
 | 在线课程 | [Docsify 教程站](https://wenmo-yu.github.io/careerlens/) | 18+58 课、个人作品路线、技术文档 | 不是可操作的职业工作台 |
 | 公开免安装案例 | [静态 Demo](https://wenmo-yu.github.io/careerlens/demo-case/)（`Docsify Pages` 工作流随 `main` 发布） | 纯前端虚构案例：画像、岗位分析、报告、学习排期 | 不收集真实材料、不调用后端或收费模型；案例内容随 `main` 更新，不冻结 |
@@ -26,7 +26,7 @@
 
 安装、升级、旧数据迁移、卸载再安装、恢复与首启失败提示的验收范围见 [Desktop Host 工作流](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml)；**工作流通过不等于所有 Windows 设备实测通过**。
 
-## 预构建 Docker 镜像：候选已推送，未做运行验收
+## 预构建 Docker 镜像：授权环境已运行验收，匿名拉取未开放
 
 源码构建路径仍是默认的 `docker-compose.yml`。**预发布候选镜像已由工作流推送，但尚未做拉取与运行验收**，因此不把它当作可推荐的正式运行时资产：
 
@@ -36,6 +36,8 @@
 - 发布运行：[Publish images #49695018806](https://github.com/wenmo-yu/careerlens/actions/runs/49695018806)（success）；工作流仅手动派发、`packages: write`、版本+SHA 双标签、provenance/SBOM，不打 latest、不创建 Release。
 - [`docker-compose.ghcr.yml`](../docker-compose.ghcr.yml) 是显式 override：后端镜像承担 migrate / api / worker / mcp 四种命令角色，web 独立；postgres / qdrant 保持上游镜像。默认开发命令不变。
 - **已验证**：[Verify published images #49695411074](https://github.com/wenmo-yu/careerlens/actions/runs/49695411074)（success，对应 rc.2；rc.1 的 #49691762503 也曾 success）拉取两个候选镜像并逐一比对 manifest digest，使用显式 Compose override 启动、迁移服务完成、API `/health/ready` 响应，随后清理卷。
+- **当前候选与本轮主线的差距**：rc.2 的源提交是 `9f140ce…`，早于 `675acb2` 的 A/B/C/D1/D2 整改；镜像**不包含**这些后续改动。没有移动 `v0.5.0` / rc.1 / rc.2 标签，也没有把它们伪装成当前 main 的镜像；本轮不再另发新 RC，后续发布需另取 SHA 与 digest。
+
 - **尚未验证**：匿名 manifest 请求返回 403（包未对匿名用户开放）；持久化数据、Qdrant 索引兼容、双 Worker 与升级/回退仍未实测。README 不提供预构建镜像命令，避免把候选当正式资产。
 
 发布候选被拉取并通过上述检查后，才在 README 写明固定 tag/digest 命令；在此之前不提供可直接复制的镜像启动命令。

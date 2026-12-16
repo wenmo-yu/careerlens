@@ -9,6 +9,12 @@ All notable changes to CareerLens are documented here.
 - 前端首页目标卡片在存储功能可用时提供确认保存与版本列表；同 digest 不重复保存，Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
 - SQLite 副本完成 Alembic 全链升级与 `f2b3c4d5e6f7` 降级/恢复演练；PostgreSQL 演练仍需数据库权限。功能仍默认关闭。
 
+### E1–E3 收口（发布、教学、评测边界）
+
+- 发布文档标题与主线 SHA 修正为 `675acb2`；明确 rc.2 来自更早的 `9f140ce`、仅在授权 CI 环境完成 digest 拉取/启动/健康验收，匿名 403 与真实设备仍未验证，旧标签未移动。
+- 教学入口补「成功运行 / 独立重建 / 独立改造并对照评测」三种成果边界；不新增同质课程，教学不访问真实 Evidence。
+- 复用现有 v3 合成数据集复跑回归：20 case / 40 query / 70 claim，`status=passed`、`failures=[]`；`compare_runs.py` 与历史结果 delta 为 0。该结果不代表真实模型/用户准确率。ADR 0047。
+
 ### D1/D2 资源身份与 Demo 边界（D3 待验收）
 
 - 首页目标聚合与计划列表按 workspace/user/caseMode/goal 资源身份门控，迟到响应不覆盖新目标；API 错误统一翻译为稳定中文提示，不暴露内部异常。
