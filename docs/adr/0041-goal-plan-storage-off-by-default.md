@@ -21,6 +21,8 @@ W06 G2 要求正式目标计划不得复用 `LearningProgress.plan_id == JobAnal
 
 - `backend/tests/test_goal_plan_storage.py` 5 项：默认关闭拒绝写入、确认后零进度写入与目标 revision 不变、request key 幂等与版本递增、摘要/预算不匹配拒绝、跨用户隔离与归档 CAS。
 - `test_goal_overview.py` 10 项（含 G2 预览）与隐私测试通过；Ruff 通过。完整后端与 CI 结果见实施台账。
+- 前端：首页目标卡片仅在新 API 返回 200 时显示「确认保存为目标计划」；按钮携带当前预览 digest 与一次性 request key，已保存同 digest 时改为版本提示，不产生新版本。Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
+- 迁移演练：SQLite 副本 `alembic upgrade head` 全链成功，`f2b3c4d5e6f7` 单独 `downgrade -1` 后再 `upgrade head` 回到 head；没有修改已发布迁移历史。PostgreSQL 演练仍待有数据库权限的环境。
 
 ## 未验证 / 启用条件
 

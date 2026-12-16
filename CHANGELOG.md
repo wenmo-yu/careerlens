@@ -4,9 +4,14 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### W06 G2 启用链路补齐
+
+- 前端首页目标卡片在存储功能可用时提供确认保存与版本列表；同 digest 不重复保存，Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
+- SQLite 副本完成 Alembic 全链升级与 `f2b3c4d5e6f7` 降级/恢复演练；PostgreSQL 演练仍需数据库权限。功能仍默认关闭。
+
 ### GHCR 候选镜像验证工作流
 
-- 新增 `.github/workflows/verify-images.yml`：手动派发、按 digest 拉取候选镜像、用显式 Compose override 启动、等待迁移与 `/health/ready`、始终清理卷；`packages: read` 最小权限，不改动默认源码启动路径。
+- 新增 `.github/workflows/verify-images.yml`：手动派发、按 digest 拉取候选镜像、用显式 Compose override 启动、等待迁移与 `/health/ready`、始终清理卷；`packages: read` 最小权限，不改动默认源码启动路径。首轮验证因 `ps`/`down` 步骤未传 `CARERELENS_IMAGE_TAG` 失败（启动与健康检查本身通过），已补齐环境变量后重跑。
 
 ### W06 G2 正式目标计划存储（默认关闭）
 

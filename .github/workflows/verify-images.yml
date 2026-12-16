@@ -64,6 +64,8 @@ jobs:
           docker compose -f docker-compose.yml -f docker-compose.ghcr.yml up -d --no-build --pull always
 
       - name: Wait for migration and API readiness
+        env:
+          CARERELENS_IMAGE_TAG: ${{ inputs.version }}
         run: |
           set -euo pipefail
           for i in $(seq 1 30); do
@@ -93,5 +95,7 @@ jobs:
 
       - name: Tear down
         if: always()
+        env:
+          CARERELENS_IMAGE_TAG: ${{ inputs.version }}
         run: |
           docker compose -f docker-compose.yml -f docker-compose.ghcr.yml down -v || true
