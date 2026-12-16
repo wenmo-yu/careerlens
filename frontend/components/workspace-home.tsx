@@ -31,6 +31,8 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   const [goalPlansEnabled, setGoalPlansEnabled] = useState(false);
   const [planBusy, setPlanBusy] = useState(false);
   const [planFeedback, setPlanFeedback] = useState("");
+  const planRequestKeys = useRef<Record<string, string>>({});
+  const [planResourceKey, setPlanResourceKey] = useState("");
   const [overviewErrorGoal, setOverviewErrorGoal] = useState<string | null>(null);
   const [selectedGoal, setSelectedGoal] = useState("");
   const [goalFeedback, setGoalFeedback] = useState("");
@@ -88,21 +90,25 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   }, [canOperate, retry, selectedGoal, userId]);
 
   const goal = goals?.find((row) => row.id === selectedGoal);
+  const planIdentity = `${workspaceServiceIdentity()}|${userId}|${selectedGoal ?? ""}`;
   // Overviews are keyed by goal id, so a previous goal's data never shows.
   const goalOverview = goal && overview?.goal.id === goal.id ? overview : null;
   useEffect(() => {
     // The storage flag is off by default: a 404 simply hides this entry.
     if (!canOperate || caseMode || !selectedGoal || !goalOverview) return;
     let active = true;
+    const resourceKey = `${workspaceServiceIdentity()}|${userId}|${selectedGoal}`;
     const controller = new AbortController();
     void listGoalPlans(selectedGoal, userId, controller.signal).then((data) => {
       if (!active) return;
       setGoalPlansEnabled(true);
       setGoalPlans(data.items);
+      setPlanResourceKey(resourceKey);
     }, (error: unknown) => {
       if (!active) return;
       setGoalPlansEnabled(false);
       setGoalPlans([]);
+      setPlanResourceKey(resourceKey);
       if (!(error instanceof ApiError && error.status === 404)) setPlanFeedback("目标计划列表暂时无法读取。");
     });
     return () => { active = false; controller.abort(); };
@@ -111,13 +117,20 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   async function saveGoalPlan() {
     if (!goalOverview || !goal || planBusy) return;
     const digest = goalOverview.budget_preview.digest;
-    const requestKey = globalThis.crypto?.randomUUID?.() ?? `plan-${Date.now()}`;
+    // B2: keep the key stable for retries of the same confirmed preview.
+    const resourceKey = `${workspaceServiceIdentity()}|${userId}|${goal.id}|${digest}`;
+    let requestKey = planRequestKeys.current[resourceKey];
+    if (!requestKey) {
+      requestKey = globalThis.crypto?.randomUUID?.() ?? `plan-${Date.now()}`;
+      planRequestKeys.current[resourceKey] = requestKey;
+    }
     setPlanBusy(true);
     setPlanFeedback("");
     try {
       const saved = await confirmGoalPlan(goal.id, {
         user_id: userId, weekly_hours: goal.weekly_hours,
-        expected_digest: digest, request_key: requestKey, confirmed: true,
+        expected_digest: digest, request_key: requestKey,
+        expected_goal_revision: goal.revision, confirmed: true,
       });
       setGoalPlans((current) => [saved, ...current.filter((row) => row.id !== saved.id)]);
       setPlanFeedback(`已保存目标计划 v${saved.version}（原排期与进度未改动）。`);
@@ -283,7 +296,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
             ).join("、")}
             {goalOverview.budget_preview.stages.length > 3 ? "…" : ""} · 只读，不覆盖原排期
           </small>}
-          {goalPlansEnabled && <div className="goal-plan-actions">
+          {goalPlansEnabled && planResourceKey === planIdentity && <div className="goal-plan-actions">
             {goalPlans.some((row) => row.source_digest === goalOverview.budget_preview.digest)
               ? <small>该预览已保存为 v{goalPlans.find(
                   (row) => row.source_digest === goalOverview.budget_preview.digest,

@@ -226,6 +226,7 @@ def _focus_view(job_id: str, analysis: JobAnalysis) -> dict:
 
 def _budget_preview(
     actions: list[dict], current_analyses: list[tuple[str, Any]], weekly_hours: int,
+    *, goal_id: str, goal_revision: int, saved_job_ids: list[str],
 ) -> dict:
     """G2 default: read-only, shared-budget preview from existing source steps.
 
@@ -271,6 +272,10 @@ def _budget_preview(
         (int(row["start_week"]) + int(row["weeks"]) - 1 for row in timed), default=0,
     )
     fingerprint_source = {
+        "goal_id": goal_id,
+        "goal_revision": goal_revision,
+        "saved_job_ids": saved_job_ids,
+        "source_analysis_ids": sorted({analysis.id for _, analysis in current_analyses}),
         "weekly_hours": weekly_hours,
         "stages": [
             {
@@ -519,7 +524,10 @@ async def build_goal_overview(
         "jobs": job_views,
         "requirements": requirements,
         "actions": actions,
-        "budget_preview": _budget_preview(actions, current_analyses, goal.weekly_hours),
+        "budget_preview": _budget_preview(
+            actions, current_analyses, goal.weekly_hours,
+            goal_id=goal.id, goal_revision=goal.revision, saved_job_ids=job_ids,
+        ),
         "warnings": warnings,
         "disclaimer": (
             "只读聚合：仅统计目标关联岗位中记录完整且仍然有效的分析；"

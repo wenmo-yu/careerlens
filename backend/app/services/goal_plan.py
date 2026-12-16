@@ -8,6 +8,8 @@ revisions or historical reports.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any
 
 from sqlalchemy import func, select
@@ -41,6 +43,21 @@ def _out(row: CareerGoalPlan, *, dedup: bool = False) -> dict[str, Any]:
     }
 
 
+def _request_fingerprint(
+    user_id: str, goal_id: str, weekly_hours: int, expected_digest: str,
+    expected_goal_revision: int | None,
+) -> str:
+    """B2: an idempotency key is bound to normalized request content."""
+    payload = {
+        "user_id": user_id, "goal_id": goal_id, "weekly_hours": weekly_hours,
+        "expected_digest": expected_digest,
+        "expected_goal_revision": expected_goal_revision,
+    }
+    return hashlib.sha256(json.dumps(
+        payload, ensure_ascii=False, sort_keys=True,
+    ).encode("utf-8")).hexdigest()
+
+
 def enabled(settings: Any) -> bool:
     return bool(getattr(settings, "goal_plan_storage_enabled", False))
 
@@ -54,6 +71,7 @@ async def create_plan(
     weekly_hours: int,
     expected_digest: str,
     request_key: str,
+    expected_goal_revision: int | None = None,
 ) -> dict[str, Any]:
     """Confirm a preview digest into a versioned, user-owned snapshot."""
     if not enabled(settings):
@@ -65,7 +83,12 @@ async def create_plan(
         raise GoalPlanNotFound("Career goal not found")
     if not 1 <= weekly_hours <= 80 or weekly_hours != goal.weekly_hours:
         raise GoalPlanConflict("weekly_hours_mismatch: 预算与目标不一致")
+    if expected_goal_revision is not None and goal.revision != expected_goal_revision:
+        raise GoalPlanConflict("goal_revision_conflict: 目标已变化，请重新预览")
 
+    fingerprint = _request_fingerprint(
+        user_id, goal_id, weekly_hours, expected_digest, expected_goal_revision,
+    )
     existing = await session.scalar(
         select(CareerGoalPlan).where(
             CareerGoalPlan.user_id == user_id,
@@ -74,6 +97,9 @@ async def create_plan(
         )
     )
     if existing is not None:
+        prior = (existing.snapshot or {}).get("request") or {}
+        if prior.get("fingerprint") != fingerprint:
+            raise GoalPlanConflict("request_key_conflict: 同一请求键对应不同确认内容")
         return _out(existing, dedup=True)
 
     overview = await build_goal_overview(session, user_id=user_id, goal_id=goal_id)
@@ -92,7 +118,14 @@ async def create_plan(
         user_id=user_id, goal_id=goal_id, request_key=request_key,
         version=int(max_version or 0) + 1, status="confirmed",
         weekly_hours=weekly_hours, source_digest=preview["digest"],
-        source_goal_revision=goal.revision, snapshot=preview,
+        source_goal_revision=goal.revision,
+        snapshot={
+            **preview,
+            "request": {
+                "fingerprint": fingerprint,
+                "expected_goal_revision": expected_goal_revision,
+            },
+        },
     )
     session.add(row)
     await session.flush()

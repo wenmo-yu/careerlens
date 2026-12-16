@@ -125,3 +125,34 @@ async def test_user_isolation_and_archive_cas(session_factory):
         )
         await session.commit()
     assert archived["status"] == "archived"
+
+
+async def test_request_key_binds_content_and_goal_revision(session_factory):
+    goal_id = await _seed_goal(session_factory)
+    async with session_factory() as session:
+        digest = (await build_goal_overview(session, user_id=USER, goal_id=goal_id))[
+            "budget_preview"
+        ]["digest"]
+        first = await goal_plan.create_plan(
+            session, USER, goal_id, settings=ON, weekly_hours=6,
+            expected_digest=digest, request_key="bound", expected_goal_revision=1,
+        )
+        await session.commit()
+    async with session_factory() as session:
+        repeat = await goal_plan.create_plan(
+            session, USER, goal_id, settings=ON, weekly_hours=6,
+            expected_digest=digest, request_key="bound", expected_goal_revision=1,
+        )
+        assert repeat["dedup"] is True and repeat["id"] == first["id"]
+        assert repeat["version"] == first["version"]
+        with pytest.raises(goal_plan.GoalPlanConflict, match="request_key_conflict"):
+            await goal_plan.create_plan(
+                session, USER, goal_id, settings=ON, weekly_hours=6,
+                expected_digest="0" * 64, request_key="bound",
+                expected_goal_revision=1,
+            )
+        with pytest.raises(goal_plan.GoalPlanConflict, match="goal_revision"):
+            await goal_plan.create_plan(
+                session, USER, goal_id, settings=ON, weekly_hours=6,
+                expected_digest=digest, request_key="new-key", expected_goal_revision=9,
+            )

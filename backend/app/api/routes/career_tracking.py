@@ -123,6 +123,7 @@ class GoalPlanConfirm(BaseModel):
     weekly_hours: int = Field(ge=1, le=80)
     expected_digest: str = Field(min_length=64, max_length=64)
     request_key: str = Field(min_length=1, max_length=80)
+    expected_goal_revision: int | None = Field(default=None, ge=1)
     confirmed: bool = False
 
 
@@ -290,8 +291,9 @@ async def confirm_goal_plan(
     try:
         result = await goal_plan.create_plan(
             session, payload.user_id, goal_id, settings=settings,
-            weekly_hours=payload.weekly_hours, expected_digest=payload.expected_digest,
+            weekly_hours=payload.weekly_hours,             expected_digest=payload.expected_digest,
             request_key=payload.request_key,
+            expected_goal_revision=payload.expected_goal_revision,
         )
     except goal_plan.GoalPlanNotFound as exc:
         raise HTTPException(404, str(exc)) from exc

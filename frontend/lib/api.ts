@@ -1900,6 +1900,7 @@ export function confirmGoalPlan(goalId: string, payload: {
   weekly_hours: number;
   expected_digest: string;
   request_key: string;
+  expected_goal_revision?: number | null;
   confirmed: true;
 }) {
   return request<GoalPlan>(`/career-goals/${encodeURIComponent(goalId)}/plans`, {
