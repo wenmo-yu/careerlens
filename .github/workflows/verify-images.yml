@@ -1,0 +1,97 @@
+name: Verify published images
+
+# Pull-and-run verification for prebuilt GHCR candidates. Uses the reader's
+# GITHUB_TOKEN (packages: read) and the explicit source Compose file; it never
+# changes the default development behavior.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Published version tag, e.g. v0.5.1-rc.1"
+        required: true
+        type: string
+      backend_digest:
+        description: "Expected backend manifest digest (sha256:...)"
+        required: true
+        type: string
+      web_digest:
+        description: "Expected web manifest digest (sha256:...)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: ghcr-verify-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull candidates and verify manifest digests
+        run: |
+          set -euo pipefail
+          backend="ghcr.io/${GITHUB_REPOSITORY_OWNER}/careerlens-backend:${{ inputs.version }}"
+          web="ghcr.io/${GITHUB_REPOSITORY_OWNER}/careerlens-web:${{ inputs.version }}"
+          docker pull "$backend"
+          docker pull "$web"
+          for pair in "$backend|${{ inputs.backend_digest }}" "$web|${{ inputs.web_digest }}"; do
+            image="${pair%%|*}"
+            expected="${pair##*|}"
+            actual="$(docker image inspect "$image" --format '{{index .RepoDigests 0}}' | cut -d@ -f2)"
+            echo "image=$image expected=$expected actual=$actual"
+            test "$actual" = "$expected"
+          done
+
+      - name: Start the published images
+        env:
+          CARERELENS_IMAGE_TAG: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          docker compose -f docker-compose.yml -f docker-compose.ghcr.yml up -d --no-build --pull always
+
+      - name: Wait for migration and API readiness
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health/ready >/dev/null; then
+              echo "API ready after ${i} checks"
+              break
+            fi
+            if [ "$i" -eq 30 ]; then
+              echo "API did not become ready" >&2
+              docker compose -f docker-compose.yml -f docker-compose.ghcr.yml ps -a >&2
+              exit 1
+            fi
+            sleep 5
+          done
+          docker compose -f docker-compose.yml -f docker-compose.ghcr.yml ps -a
+
+      - name: Summarize verification
+        run: |
+          {
+            echo "### GHCR image verification"
+            echo
+            echo "- Version: ${{ inputs.version }}"
+            echo "- Backend digest: ${{ inputs.backend_digest }}"
+            echo "- Web digest: ${{ inputs.web_digest }}"
+            echo "- Compose: migrated, API /health/ready responded, services listed above."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tear down
+        if: always()
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.ghcr.yml down -v || true
