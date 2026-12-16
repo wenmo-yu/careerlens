@@ -62,3 +62,4 @@
 | [0044](0044-goal-plan-redaction-on-evidence-delete.md) | 单条 Evidence 删除时红删目标计划派生快照 | Accepted | 隐私/一致性 |
 | [0045](0045-consistency-c1-to-c5.md) | C1–C5 全链路一致性收敛（C4 待实施） | Accepted/partial | 产品一致性 |
 | [0046](0046-resource-identity-and-browser-boundary.md) | D 批资源身份、Demo 静态边界与浏览器验收阻塞 | Accepted/partial | 交互/验收 |
+| [0047](0047-e-release-teaching-evaluation-boundary.md) | E 批收口：版本状态、教学成果与合成评测边界 | Accepted/partial | 发布/教学/评测 |
