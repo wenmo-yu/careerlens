@@ -26,7 +26,8 @@ All notable changes to CareerLens are documented here.
 - `docs/version-and-access.md` 明确「预构建镜像未发布」及拉取/迁移/健康/持久卷/回退等待验证项；README 不提供不存在的镜像命令。新增 [ADR 0040](docs/adr/0040-release-and-evaluation-boundary.md)。
 - `docs/evaluation-and-operations.md`、`docs/community-projects.md` 增反馈模板与当前外部阻塞：无授权 JD/标注、无真实模型密钥、无自愿试学者、无 Traffic 权限、本机无 Docker 与 GHCR 发布许可；不编造真实准确率或试学数据。
 - W12 本机实际运行冻结合成集 `dev_benchmark_v3`：四项核心指标均 1.0（passed），数据集 SHA256 `a2dddb525be9…`，运行提交 `21a15a5`，原始输出存 `eval/results/w12-synthetic.json`；**仅为合成回归，不是真实准确率**。
-- 实际发布：工作流 `Publish images #49510409734`（源提交 `a5d999a…`）手动派发 success，推送 `v0.5.1-rc.1` + `sha-a5d999a…` 双标签；backend digest `sha256:b03a1b0bbe42…`，web digest `sha256:0df6c4fcc69e…`。未移动 `v0.5.0`、未打 latest；匿名 manifest 403、本机无 Docker，未做拉取/迁移/健康验收，README 不提供镜像命令。
+- 实际发布：工作流 `Publish images #49510409734`（源提交 `a5d999a…`）手动派发 success，推送 `v0.5.1-rc.1` + `sha-a5d999a…` 双标签；backend digest `sha256:b03a1b0bbe42…`，web digest `sha256:0df6c4fcc69e…`。未移动 `v0.5.0`、未打 latest。
+- 运行验收：`Verify published images #49691762503` success——按 digest 拉取、显式 Compose 启动、迁移完成、API `/health/ready` 响应；匿名 manifest 仍 403，持久卷/Qdrant/升级回退未实测，README 仍不提供镜像命令。
 - 验证：YAML 解析、docs-site 链接与教程门禁通过。
 
 ### W06 G2 默认范围：统一预算只读预览
@@ -41,7 +42,7 @@ All notable changes to CareerLens are documented here.
 
 - 先举证再动手：`scheduler.py` 的普通与沙箱 CLI 环境构造重复 10 个键（4 个通用键 + 6 个 W09 预算键），生产调用面仅 2 处；文件收敛前后同为 1001 行，不为减行拆文件。
 - 新增纯函数 `_agent_env(settings)` 收敛共享启动环境；`_cli_env()` 与 `_sandbox_cli_env()` 保留 facade 与原有键集合、cwd、白名单和沙箱隔离，不碰领取/租约/取消/恢复/事务。
-- 新增 1 项回归测试（helper 确定性、无密钥、两条启动路径逐键一致）；定向 28 项、后端全量 639 passed / 8 skipped 与 Ruff 通过；W06 G2 路由新增后再次举证并消除 3 处重复开关门禁与 2 处重复写授权，行为不变。 CI 首轮发现新增测试误设「普通 CLI 环境一定含 PYTHONPATH」（本机有、CI 无），已改为只断言沙箱路径始终存在；无 PYTHONPATH 环境重跑 639 passed / 8 skipped。
+- 新增 1 项回归测试（helper 确定性、无密钥、两条启动路径逐键一致）；定向 28 项、后端全量 639 passed / 8 skipped 与 Ruff 通过；W06 G2 路由新增后再次举证并消除 3 处重复开关门禁与 2 处重复写授权，行为不变。ADR 0038 增列大热点规模/耦合评估：Store 无直接 commit、网关无重复授权入口，未发现可安全抽离的事务逻辑，按边界不拆。 CI 首轮发现新增测试误设「普通 CLI 环境一定含 PYTHONPATH」（本机有、CI 无），已改为只断言沙箱路径始终存在；无 PYTHONPATH 环境重跑 639 passed / 8 skipped。
 - 文档：新增 [ADR 0038](docs/adr/0038-evidence-driven-source-convergence.md)，`source-reading-guide.md` S06 同步；未拆 Store / 隐私 / 网关 / 前端热点。
 
 ### Agent 上下文预算与会话级记忆边界（W09）
