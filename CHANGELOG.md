@@ -4,6 +4,10 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### GHCR 候选镜像验证工作流
+
+- 新增 `.github/workflows/verify-images.yml`：手动派发、按 digest 拉取候选镜像、用显式 Compose override 启动、等待迁移与 `/health/ready`、始终清理卷；`packages: read` 最小权限，不改动默认源码启动路径。
+
 ### W06 G2 正式目标计划存储（默认关闭）
 
 - 新增独立表 `career_goal_plans`（迁移 `f2b3c4d5e6f7`）：`user_id + goal_id + request_key` 去重、`user_id + goal_id + version` 唯一、goal 级联删除；保存确认时的预算快照、来源 digest、目标 revision 与状态。
