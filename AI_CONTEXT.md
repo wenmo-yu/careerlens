@@ -187,6 +187,7 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `source_ingestion.py` | 标准化导入流程，把 SourceDocument/ParsedBlock 转成 Evidence |
 | `profile.py` / `profile_updates.py` | 画像重建、条目抽取、修正提案的原子确认 |
 | `jobs.py` / `job_requirements.py` / `learning_path.py` | JD 逐条匹配、权重评分、按每周小时排学习路线；`jobs.py` 另负责输入快照与「当前/历史」判定（ADR 0034） |
+| `services/privacy.py::_redact_derived_data` | A3：单 Evidence 删除时红删 `CareerGoalPlan` 派生快照（红删/摘要清空/无关快照保留），ADR 0044 |
 | `services/jobs.py::analysis_availability` | A2：列表/详情/比较共用的服务端分析可用性投影（freshness/来源状态/能力位）；前端不再用表单比较替代服务端判断（ADR 0043） |
 | `job_links.py` | A1：用户范围内精确 `saved_job_id` 解析 + 唯一旧候选判定，目标聚合/岗位对比共用；不用 JD 文本认领分析（ADR 0042） |
 | `goal_overview.py` | 目标的只读跨岗位聚合（W06 G1）：按 `saved_job_ids` 精确读取、`saved_job_id` 链接与旧分析候选判定、要求归并与候选行动；不调模型/检索、不写库（ADR 0035） |
