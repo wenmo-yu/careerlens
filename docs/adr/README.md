@@ -63,3 +63,4 @@
 | [0045](0045-consistency-c1-to-c5.md) | C1–C5 全链路一致性收敛（C4 待实施） | Accepted/partial | 产品一致性 |
 | [0046](0046-resource-identity-and-browser-boundary.md) | D 批资源身份、Demo 静态边界与浏览器验收阻塞 | Accepted/partial | 交互/验收 |
 | [0047](0047-e-release-teaching-evaluation-boundary.md) | E 批收口：版本状态、教学成果与合成评测边界 | Accepted/partial | 发布/教学/评测 |
+| [0048](0048-final-gap-closure.md) | 规范终审缺口收口（B3a、R05、C2 删除传播） | Accepted | 一致性/隐私 |

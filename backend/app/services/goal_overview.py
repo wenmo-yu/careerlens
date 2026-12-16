@@ -383,6 +383,7 @@ def _budget_preview(
             "estimate_basis": found[1],
             "estimated_hours": found[0],
             "source_analysis_ids": action["source_analysis_ids"],
+            "saved_job_ids": action["saved_job_ids"],
             "requirement_ids": action["requirement_ids"],
         })
 
@@ -403,6 +404,7 @@ def _budget_preview(
                 "action_type": row["action_type"], "estimate_basis": row["estimate_basis"],
                 "start_week": row["start_week"], "weeks": row["weeks"],
                 "source_analysis_ids": row["source_analysis_ids"],
+                "saved_job_ids": row.get("saved_job_ids", []),
                 "requirement_ids": row["requirement_ids"],
             }
             for row in timed

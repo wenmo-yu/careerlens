@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
+from app.models.job_analysis import JobAnalysis
 from app.models.learning import LearningScheduleVersion, SavedJob
 from app.runtime.store import check_write_scope
 from app.security import authorize_user
@@ -25,6 +26,7 @@ from app.services.jobs import (
     job_comparison_fields,
     job_inputs,
     live_evidence_ids,
+    saved_job_digest,
     snapshot_disagreements,
 )
 from app.services.learning_progress import (
@@ -64,6 +66,8 @@ class SavedJobFields(BaseModel):
 
 class SavedJobCreate(SavedJobFields):
     user_id: str = Field(min_length=1, max_length=128)
+    # A1/R05: saving a JD after analysing it can establish the exact link.
+    analysis_id: str | None = Field(default=None, max_length=36)
 
 
 class SavedJobUpdate(SavedJobCreate):
@@ -94,6 +98,19 @@ class SavedJobRead(BaseModel):
         )
 
 
+async def _link_analysis_to_saved_job(session, *, user_id: str,
+                                      analysis_id: str | None, saved: SavedJob) -> None:
+    if not analysis_id:
+        return
+    analysis = await session.get(JobAnalysis, analysis_id)
+    if (analysis is None or analysis.user_id != user_id
+            or analysis.privacy_redacted
+            or saved_job_digest(analysis.jd_text) != saved_job_digest(saved.jd_text)):
+        raise HTTPException(422, "Analysis does not belong to this saved job")
+    if analysis.saved_job_id is None:
+        analysis.saved_job_id = saved.id
+
+
 @router.post("/saved-jobs", response_model=SavedJobRead)
 async def save_job(
     payload: SavedJobCreate,
@@ -114,6 +131,9 @@ async def save_job(
     ).first()
     if existing is not None:
         existing.notes = payload.notes
+        await _link_analysis_to_saved_job(
+            session, user_id=payload.user_id, analysis_id=payload.analysis_id, saved=existing,
+        )
         await session.commit()
         await session.refresh(existing)
         return SavedJobRead.from_row(existing)
@@ -123,6 +143,9 @@ async def save_job(
         source_hash=source_hash, notes=payload.notes,
     )
     session.add(record)
+    await _link_analysis_to_saved_job(
+        session, user_id=payload.user_id, analysis_id=payload.analysis_id, saved=record,
+    )
     await session.commit()
     await session.refresh(record)
     return SavedJobRead.from_row(record)

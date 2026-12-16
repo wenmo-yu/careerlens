@@ -31,13 +31,25 @@ class GoalPlanConflict(ValueError):
     """Digest, budget or version no longer matches the preview."""
 
 
-def _out(row: CareerGoalPlan, *, dedup: bool = False) -> dict[str, Any]:
+def _out(row: CareerGoalPlan, *, dedup: bool = False,
+         current_digest: str | None = None) -> dict[str, Any]:
     return {
         "id": row.id, "goal_id": row.goal_id, "version": row.version,
         "status": row.status, "weekly_hours": row.weekly_hours,
         "source_digest": row.source_digest, "source_goal_revision": row.source_goal_revision,
         "request_key": row.request_key, "snapshot": row.snapshot,
         "kind": "goal_budget_snapshot", "executable": False,
+        "source_status": (
+            "redacted" if row.status == "redacted"
+            else "archived" if row.status == "archived"
+            else "source_changed" if current_digest is not None
+            and row.source_digest != current_digest
+            else "current"
+        ),
+        "can_reconfirm": (
+            row.status == "confirmed" and current_digest is not None
+            and row.source_digest != current_digest
+        ),
         "created_at": row.created_at.isoformat() if row.created_at else None,
         "updated_at": row.updated_at.isoformat() if row.updated_at else None,
         "dedup": dedup,
@@ -142,7 +154,12 @@ async def list_plans(
             CareerGoalPlan.user_id == user_id, CareerGoalPlan.goal_id == goal_id,
         ).order_by(CareerGoalPlan.version.desc())
     )
-    return [_out(row) for row in rows]
+    current_digest: str | None = None
+    if rows:
+        overview = await build_goal_overview(session, user_id=user_id, goal_id=goal_id)
+        if overview is not None:
+            current_digest = overview["budget_preview"]["digest"]
+    return [_out(row, current_digest=current_digest) for row in rows]
 
 
 async def archive_plan(

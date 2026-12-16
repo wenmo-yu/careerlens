@@ -9,6 +9,12 @@ All notable changes to CareerLens are documented here.
 - 前端首页目标卡片在存储功能可用时提供确认保存与版本列表；同 digest 不重复保存，Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
 - SQLite 副本完成 Alembic 全链升级与 `f2b3c4d5e6f7` 降级/恢复演练；PostgreSQL 演练仍需数据库权限。功能仍默认关闭。
 
+### 终审缺口收口（B3a / R05 / C2）
+
+- 先分析后收藏时通过可选 `analysis_id` 建立精确 `saved_job_id` 关联；仅同用户、未脱敏且 JD digest 一致才写入，旧关联不覆盖。
+- 目标预算快照列表按需计算 `source_status/can_reconfirm`，UI 展示版本历史、来源岗位、归档与重新预览；B3a 生命周期收口，仍默认关闭，B3b 保持可选未实施。
+- 单条 Evidence 删除同步撤销引用它的候选核实记录，并通过隐私导出核验。ADR 0048。
+
 ### E1–E3 收口（发布、教学、评测边界）
 
 - 发布文档标题与主线 SHA 修正为 `675acb2`；明确 rc.2 来自更早的 `9f140ce`、仅在授权 CI 环境完成 digest 拉取/启动/健康验收，匿名 403 与真实设备仍未验证，旧标签未移动。
