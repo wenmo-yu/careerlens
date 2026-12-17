@@ -151,6 +151,14 @@ function createStore(userId: string) {
     id: "demo-analysis-01", user_id: userId, title: String(demoStory.role),
     jd_text: String(demoStory.jd),
     score: caseScore, score_applicable: true, skill_match_score: caseScore,
+    availability: {
+      id: "demo-analysis-01", saved_job_id: null, freshness: "current" as const,
+      freshness_reasons: [], source_status: "unlinked" as const,
+      capabilities: {
+        view_history: true, generate_current_report: true, use_as_current_job: false,
+      },
+      analysis_schema_version: 1,
+    },
     matches: caseMatches,
     gaps: caseMatches.filter((row) => row.status === "gap"),
     learning_path: [
@@ -179,6 +187,9 @@ function createStore(userId: string) {
   const secondScore = scoreCaseRequirements(secondMatches);
   const analysis2: typeof analysis = {
     ...analysis, id: "demo-analysis-02", title: "LLM 应用开发实习",
+    availability: {
+      ...analysis.availability, id: "demo-analysis-02",
+    },
     jd_text: "要求熟悉 Python、FastAPI、RAG、PostgreSQL 和 Docker，能完成应用部署。",
     matches: secondMatches, gaps: [], score: secondScore, skill_match_score: secondScore,
     learning_path: analysis.learning_path.filter(({ skill }) => skill !== "Kubernetes 基础")
