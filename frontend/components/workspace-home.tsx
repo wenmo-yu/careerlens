@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, archiveGoalPlan, confirmGoalPlan, describeApiError, getGoalOverview, listCareerGoals, listGoalPlans,
   listJobApplications, listLearningSchedules,
   previewLearningSchedule, saveLearningSchedule, workspaceServiceIdentity,
@@ -14,7 +14,7 @@ const REQUIREMENT_STATUS_LABEL: Record<GoalRequirementStatus, string> = {
   covered: "已有证据支持", partial: "部分支持", unknown: "待核实", gap: "已确认缺口",
 };
 
-export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analysis, report, planProgress, canOperate, onNavigate }: {
+export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analysis, report, planProgress, canOperate, onNavigate, focusedGoalId }: {
   userId: string;
   caseMode: boolean;
   profile: Profile | null;
@@ -23,6 +23,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   report: CareerReport | null;
   planProgress: LearningProgressEntry[] | null;
   canOperate: boolean;
+  focusedGoalId?: string | null;
   onNavigate: (pane: WorkspacePane, detail?: {
     analysis?: string; report?: string; savedJob?: string; requirement?: string;
     goal?: string; application?: string; action?: string;
@@ -41,15 +42,19 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   const [planResourceKey, setPlanResourceKey] = useState("");
   const [overviewErrorGoal, setOverviewErrorGoal] = useState<string | null>(null);
   const [selectedGoal, setSelectedGoal] = useState("");
+  const activeGoalId = focusedGoalId && goals?.some((row) => row.id === focusedGoalId)
+    ? focusedGoalId : selectedGoal;
   const [goalFeedback, setGoalFeedback] = useState("");
   const [applicationsReady, setApplicationsReady] = useState(false);
   const preferenceKey = `careerlens-focus-goal:${JSON.stringify([caseMode ? "case" : "workspace", userId])}`;
 
-  function selectGoal(id: string) {
+  const selectGoal = useCallback((id: string) => {
     setSelectedGoal(id);
     setGoalFeedback("");
     try { window.sessionStorage.setItem(preferenceKey + workspaceServiceIdentity(), id); } catch { /* in-tab state remains */ }
-  }
+  }, [preferenceKey]);
+  const activeGoalRef = useRef(activeGoalId);
+  useEffect(() => { activeGoalRef.current = activeGoalId; }, [activeGoalId]);
   const [followUp, setFollowUp] = useState<JobApplication>();
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -82,36 +87,36 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   }, [canOperate, preferenceKey, retry, userId]);
 
   useEffect(() => {
-    if (!canOperate || !selectedGoal) return;
+    if (!canOperate || !activeGoalId) return;
     let active = true;
     const controller = new AbortController();
-    const resourceKey = `${workspaceServiceIdentity()}|${userId}|${selectedGoal}`;
-    void getGoalOverview(userId, selectedGoal, controller.signal).then((data) => {
-      if (!active || data.goal.id !== selectedGoal) return;
+    const resourceKey = `${workspaceServiceIdentity()}|${userId}|${activeGoalId}`;
+    void getGoalOverview(userId, activeGoalId, controller.signal).then((data) => {
+      if (!active || data.goal.id !== activeGoalId) return;
       setOverview(data);
       setOverviewResourceKey(resourceKey);
-      setOverviewErrorGoal((current) => current === selectedGoal ? null : current);
+      setOverviewErrorGoal((current) => current === activeGoalId ? null : current);
     }, () => {
       if (!active) return;
       setOverviewResourceKey(resourceKey);
-      setOverviewErrorGoal(selectedGoal);
+      setOverviewErrorGoal(activeGoalId);
     });
     return () => { active = false; controller.abort(); };
-  }, [canOperate, retry, selectedGoal, userId]);
+  }, [canOperate, retry, activeGoalId, userId]);
 
-  const goal = goals?.find((row) => row.id === selectedGoal);
-  const planIdentity = `${workspaceServiceIdentity()}|${userId}|${selectedGoal ?? ""}`;
+  const goal = goals?.find((row) => row.id === activeGoalId);
+  const planIdentity = `${workspaceServiceIdentity()}|${userId}|${activeGoalId ?? ""}`;
   // Overviews are keyed by goal id, so a previous goal's data never shows.
-  const overviewIdentity = `${workspaceServiceIdentity()}|${userId}|${selectedGoal ?? ""}`;
+  const overviewIdentity = `${workspaceServiceIdentity()}|${userId}|${activeGoalId ?? ""}`;
   const goalOverview = goal && overview?.goal.id === goal.id
     && overviewResourceKey === overviewIdentity ? overview : null;
   useEffect(() => {
     // The storage flag is off by default: a 404 simply hides this entry.
-    if (!canOperate || caseMode || !selectedGoal || !goalOverview) return;
+    if (!canOperate || caseMode || !activeGoalId || !goalOverview) return;
     let active = true;
-    const resourceKey = `${workspaceServiceIdentity()}|${userId}|${selectedGoal}`;
+    const resourceKey = `${workspaceServiceIdentity()}|${userId}|${activeGoalId}`;
     const controller = new AbortController();
-    void listGoalPlans(selectedGoal, userId, controller.signal).then((data) => {
+    void listGoalPlans(activeGoalId, userId, controller.signal).then((data) => {
       if (!active) return;
       setGoalPlansEnabled(true);
       setGoalPlans(data.items);
@@ -124,7 +129,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
       if (!(error instanceof ApiError && error.status === 404)) setPlanFeedback("目标计划列表暂时无法读取。");
     });
     return () => { active = false; controller.abort(); };
-  }, [canOperate, caseMode, goalOverview, retry, selectedGoal, userId]);
+  }, [canOperate, caseMode, goalOverview, retry, activeGoalId, userId]);
 
   async function saveGoalPlan() {
     if (!goalOverview || !goal || planBusy) return;
@@ -140,11 +145,14 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
     setPlanBusy(true);
     setPlanFeedback("");
     try {
+      const writeIdentity = `${workspaceServiceIdentity()}|${userId}|${goal.id}`;
       const saved = await confirmGoalPlan(goal.id, {
         user_id: userId, weekly_hours: goal.weekly_hours,
         expected_digest: digest, request_key: requestKey,
         expected_goal_revision: goal.revision, confirmed: true,
       });
+      if (activeGoalRef.current !== goal.id
+        || writeIdentity !== `${workspaceServiceIdentity()}|${userId}|${activeGoalRef.current}`) return;
       setGoalPlans((current) => [saved, ...current.filter((row) => row.id !== saved.id)]);
       setPlanFeedback(`已保存目标预算快照 v${saved.version}；不是可执行排期，原排期与进度未改动。`);
     } catch (error) {
@@ -161,7 +169,10 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
       await archiveGoalPlan(goal.id, plan.id, {
         user_id: userId, expected_version: plan.version,
       });
+      const writeIdentity = `${workspaceServiceIdentity()}|${userId}|${goal.id}`;
       const refreshed = await listGoalPlans(goal.id, userId);
+      if (activeGoalRef.current !== goal.id
+        || writeIdentity !== `${workspaceServiceIdentity()}|${userId}|${activeGoalRef.current}`) return;
       setGoalPlans(refreshed.items);
       setPlanFeedback(`预算快照 v${plan.version} 已归档，历史版本保留。`);
     } catch (error) {
@@ -171,7 +182,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
     }
   }
 
-  const overviewError = Boolean(goal) && overviewErrorGoal === selectedGoal;
+  const overviewError = Boolean(goal) && overviewErrorGoal === activeGoalId;
   const goalFocus = goalOverview?.focus ?? null;
   const goalAnalysisLinked = Boolean(goalOverview?.jobs.some(
     (job) => job.state === "current" && job.analysis_id === analysis?.id,
@@ -272,7 +283,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
     </div>
     <div className="dashboard-grid">
       <div className="dashboard-goal-select">
-        <label>当前关注目标<select value={selectedGoal} disabled={!goals}
+        <label>当前关注目标<select value={activeGoalId} disabled={!goals}
           onChange={(event) => selectGoal(event.target.value)}>
           <option value="">{goals ? "暂不选择目标" : loadError ? "读取目标失败" : "正在读取目标…"}</option>
           {goals?.map((row) => <option value={row.id} key={row.id}>{row.title}</option>)}
@@ -291,13 +302,13 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
           另有 {goalOverview.decision.remaining_count} 项待处理；这只是推荐，不影响手动探索。
         </small></p>}
       </article>}
-      <article className="dashboard-card dashboard-next">
+      {!goalOverview && <article className="dashboard-card dashboard-next">
         <small>建议先做</small><h2>{next.label}</h2>
         <p>{next.description}</p>
         <button type="button" onClick={() => onNavigate(
           next.pane, next.analysis ? { analysis: next.analysis } : undefined,
         )}>{next.label}</button>
-      </article>
+      </article>}
       <article className="dashboard-card">
         <h2>当前目标</h2>
         <p>{goal ? <><strong>{goal.title}</strong><br />{goal.target_role || "探索方向"} · 每周 {goal.weekly_hours} 小时</>
@@ -333,12 +344,12 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
           </p>}
           {goalOverview.budget_preview?.stages.length > 0 && <small>
             预览阶段：{goalOverview.budget_preview.stages.slice(0, 3).map((row) =>
-              `${row.skill} ${row.weeks} 周`,
+              `${row.skill} ${row.estimated_hours}h/${row.weeks}周${row.progress_status && row.progress_status !== "not_started" ? `（${row.progress_status}）` : ""}`,
             ).join("、")}
             {goalOverview.budget_preview.stages.length > 3 ? "…" : ""} · 只读，不覆盖原排期
           </small>}
           {goalOverview.budget_preview.needs_attention.length > 0 && <small>
-            另有 {goalOverview.budget_preview.needs_attention.length} 项待核实/任选，未计入学习工时。
+            另有 {goalOverview.budget_preview.needs_attention.length} 项待核实/暂停/已核对/任选，未计入学习工时。
           </small>}
           {goalPlansEnabled && planResourceKey === planIdentity && <div className="goal-plan-actions">
             {goalPlans.some((row) => row.source_digest === goalOverview.budget_preview.digest)
@@ -355,10 +366,13 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
                 </small>
                 {row.can_reconfirm && <button type="button" className="secondary"
                   onClick={() => onNavigate("growth", { goal: goal.id })}>重新预览</button>}
-                {row.snapshot.stages[0]?.saved_job_ids?.[0] && <button type="button" className="secondary"
-                  onClick={() => onNavigate("matching", {
-                    savedJob: row.snapshot.stages[0].saved_job_ids![0],
-                  })}>来源岗位</button>}
+                {row.snapshot.redacted && <small> · 已按隐私规则清理，不可恢复</small>}
+                {!row.snapshot.redacted && !row.snapshot.stages && <small> · 旧版快照，来源与任务未记录</small>}
+                {!row.snapshot.redacted && row.snapshot.stages?.[0]?.saved_job_ids?.[0]
+                  && <button type="button" className="secondary"
+                    onClick={() => onNavigate("matching", {
+                      savedJob: row.snapshot.stages![0].saved_job_ids![0],
+                    })}>来源岗位</button>}
                 {row.status === "confirmed" && <button type="button" className="secondary"
                   disabled={planBusy} onClick={() => void archivePlan(row)}>归档</button>}
               </li>)}

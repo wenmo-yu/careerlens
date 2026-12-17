@@ -28,7 +28,7 @@
 
 ## 预构建 Docker 镜像：授权环境已运行验收，匿名拉取未开放
 
-源码构建路径仍是默认的 `docker-compose.yml`。**预发布候选镜像已由工作流推送，但尚未做拉取与运行验收**，因此不把它当作可推荐的正式运行时资产：
+源码构建路径仍是默认的 `docker-compose.yml`。**v0.5.1-rc.2 已在授权 CI 环境按 manifest digest 拉取、Compose 启动、迁移并执行 `/health/ready` 验证**；匿名访问、持久化升级/回退和最终主线镜像仍未验证，因此不把它当作可推荐的正式运行时资产：
 
 - 当前候选源提交 `9f140ceea24ed4f034ac859a2aa952862afc0b23`；版本 `v0.5.1-rc.2`（不动已有 `v0.5.0` 与 `v0.5.1-rc.1` 标签）。
 - `ghcr.io/wenmo-yu/careerlens-backend:v0.5.1-rc.2` 与 `...:sha-9f140ce…`，manifest digest `sha256:4ae35b14b00d31550e1231cf227f2323cb912cbc04ff53b75a9a96bbffcb258d`。
@@ -36,7 +36,7 @@
 - 发布运行：[Publish images #49695018806](https://github.com/wenmo-yu/careerlens/actions/runs/49695018806)（success）；工作流仅手动派发、`packages: write`、版本+SHA 双标签、provenance/SBOM，不打 latest、不创建 Release。
 - [`docker-compose.ghcr.yml`](../docker-compose.ghcr.yml) 是显式 override：后端镜像承担 migrate / api / worker / mcp 四种命令角色，web 独立；postgres / qdrant 保持上游镜像。默认开发命令不变。
 - **已验证**：[Verify published images #49695411074](https://github.com/wenmo-yu/careerlens/actions/runs/49695411074)（success，对应 rc.2；rc.1 的 #49691762503 也曾 success）拉取两个候选镜像并逐一比对 manifest digest，使用显式 Compose override 启动、迁移服务完成、API `/health/ready` 响应，随后清理卷。
-- **当前候选与本轮主线的差距**：rc.2 的源提交是 `9f140ce…`，早于 `675acb2` 的 A/B/C/D1/D2 整改；镜像**不包含**这些后续改动。没有移动 `v0.5.0` / rc.1 / rc.2 标签，也没有把它们伪装成当前 main 的镜像；本轮不再另发新 RC，后续发布需另取 SHA 与 digest。
+- **当前候选与本轮主线的差距**：rc.2 的源提交是 `9f140ce…`，早于本次收尾核查基线 `b0430a4` 及后续提交；镜像**不包含**这些后续改动。没有移动 `v0.5.0` / rc.1 / rc.2 标签，也没有把它们伪装成当前 main 的镜像；本轮不再另发新 RC，后续发布需另取 SHA 与 digest。
 
 - **尚未验证**：匿名 manifest 请求返回 403（包未对匿名用户开放）；持久化数据、Qdrant 索引兼容、双 Worker 与升级/回退仍未实测。README 不提供预构建镜像命令，避免把候选当正式资产。
 

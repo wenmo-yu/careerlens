@@ -1,7 +1,8 @@
 "use client";
 
 import {
-  describeApiError, getEvidence, listReviewDecisions, recordReviewDecision, type CareerReport,
+  describeApiError, getEvidence, listReviewDecisions, recordReviewDecision,
+  withdrawReviewDecision, type CareerReport,
   type EvidenceItem, type JobAnalysis, type Match, type RequirementReview,
   type ReviewDecision,
 } from "@/lib/api";
@@ -50,15 +51,21 @@ const reviewStatusLabel: Record<RequirementReview["review_status"], string> = {
   conflicting: "存在反证待确认",
 };
 
-function RequirementReviews({ reviews, diagnostics, analysisId, userId }: {
+function RequirementReviews({ reviews, diagnostics, analysisId, userId, focusedRequirementId, onNavigate }: {
   reviews: RequirementReview[];
   diagnostics?: JobAnalysis["report"]["review_diagnostics"];
   analysisId?: string;
   userId?: string;
+  focusedRequirementId?: string | null;
+  onNavigate?: (pane: "profile") => void;
 }) {
   const [decisions, setDecisions] = useState<ReviewDecision[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (!focusedRequirementId) return;
+    document.getElementById(`requirement-${focusedRequirementId}`)?.scrollIntoView({ block: "center" });
+  }, [focusedRequirementId]);
   useEffect(() => {
     if (!analysisId || !userId) return;
     let active = true;
@@ -76,10 +83,10 @@ function RequirementReviews({ reviews, diagnostics, analysisId, userId }: {
     setBusy(true); setMessage("");
     try {
       const current = decisions.find((row) => row.requirement_id === requirementId
-        && row.evidence_id === evidenceId && row.status === "draft");
+        && row.evidence_id === evidenceId);
       const saved = await recordReviewDecision(analysisId, {
         user_id: userId, requirement_id: requirementId, evidence_id: evidenceId,
-        decision, ...(current ? { expected_revision: current.revision } : {}),
+        decision, expected_revision: current?.revision ?? 0,
       });
       setDecisions((rows) => [saved, ...rows.filter((row) => row.id !== saved.id)]);
       setMessage("已记录为待核对草稿，画像未改变。");
@@ -90,19 +97,43 @@ function RequirementReviews({ reviews, diagnostics, analysisId, userId }: {
     }
   }
 
-  if (!reviews.length) return null;
+  async function withdraw(row: ReviewDecision) {
+    if (!userId || busy) return;
+    setBusy(true); setMessage("");
+    try {
+      const saved = await withdrawReviewDecision(row.id, {
+        user_id: userId, expected_revision: row.revision,
+      });
+      setDecisions((rows) => rows.map((item) => item.id === saved.id ? saved : item));
+      setMessage("已撤回该核实决定，画像未改变。");
+    } catch (error) {
+      setMessage(describeApiError(error, "撤回失败，请重试。"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="insight-note">
       <p>原文里可能提到、但画像尚未支持的要求</p>
-      <ul>{reviews.map((review, index) => <li key={`${review.requirement_id ?? review.requirement_name}-${index}`}>
+      {!reviews.length && <small>本轮没有待展示的候选；诊断状态见下方。</small>}
+      <ul>{reviews.map((review, index) => <li
+        id={`requirement-${review.requirement_id ?? index}`}
+        data-focused={review.requirement_id === focusedRequirementId ? "true" : undefined}
+        key={`${review.requirement_id ?? review.requirement_name}-${index}`}>
         <strong>{review.requirement_name ?? "未命名要求"}</strong>
         {" · "}{review.priority === "preferred" ? "加分" : "必需"}
         {" · "}{reviewStatusLabel[review.review_status]}
         {" · "}仍按「{baselineLabel[review.baseline_status] ?? "待核实"}」计分
         {review.candidates.length > 0 && <ul>{review.candidates.map((candidate) => <li key={candidate.evidence_id}>
           <EvidenceReference
+            key={`${candidate.evidence_id}-${review.requirement_id ?? review.requirement_name ?? "candidate"}`}
             id={candidate.evidence_id}
-            label={`${candidate.source_name || candidate.evidence_id}：${candidate.quote || candidate.reference_check === "normalized_match" ? "空白归一化匹配，非逐字引文" : "未截取到直接引文"}`}
+            label={`${candidate.source_name || candidate.evidence_id}：${
+              candidate.quote ? candidate.quote
+                : candidate.reference_check === "normalized_match"
+                  ? "空白归一化匹配，非逐字引文" : "未截取到直接引文"
+            }`}
           />
           {analysisId && userId && <>
             <button type="button" disabled={busy} onClick={() => void decide(
@@ -112,14 +143,25 @@ function RequirementReviews({ reviews, diagnostics, analysisId, userId }: {
             <button type="button" disabled={busy} onClick={() => void decide(
               String(review.requirement_id ?? review.requirement_name),
               candidate.evidence_id, "irrelevant",
-            )}>无关/反证</button>
+            )}>无关</button>
+            <button type="button" disabled={busy} onClick={() => void decide(
+              String(review.requirement_id ?? review.requirement_name),
+              candidate.evidence_id, "contradiction",
+            )}>反证</button>
             <button type="button" disabled={busy} onClick={() => void decide(
               String(review.requirement_id ?? review.requirement_name),
               candidate.evidence_id, "uncertain",
             )}>暂不确定</button>
-            {decisions.find((row) => row.requirement_id === String(review.requirement_id ?? review.requirement_name)
-              && row.evidence_id === candidate.evidence_id && row.status === "draft")
-              && <small> · 已记录待核对草稿</small>}
+            {decisions.filter((row) => row.requirement_id === String(review.requirement_id ?? review.requirement_name)
+              && row.evidence_id === candidate.evidence_id).map((row) => <small key={row.id}>
+              · {row.status === "withdrawn" ? "已撤回" : "待核对"}：
+              {row.decision === "maybe_support" ? "可能支持" : row.decision === "irrelevant" ? "无关"
+                : row.decision === "contradiction" ? "反证" : "暂不确定"} · v{row.revision}
+              {row.status === "draft" && <button type="button" disabled={busy}
+                onClick={() => void withdraw(row)}>撤回</button>}
+              {row.status === "draft" && row.decision === "maybe_support" && onNavigate
+                && <button type="button" onClick={() => onNavigate("profile")}>去核对画像</button>}
+            </small>)}
           </>}
         </li>)}</ul>}
       </li>)}</ul>
@@ -129,12 +171,19 @@ function RequirementReviews({ reviews, diagnostics, analysisId, userId }: {
         {diagnostics.partial_coverage ? " · 局部覆盖，未检查项仍可补充" : ""}。
       </small>}
       {diagnostics?.status === "not_checked" && <small>检索未启用或预算耗尽，未凭空生成候选。</small>}
+      {diagnostics?.unchecked && diagnostics.unchecked.length > 0 && <small>
+        本轮未检查 {diagnostics.requirements_unchecked ?? diagnostics.unchecked.length} 项：
+        {diagnostics.unchecked.slice(0, 3).map((row) => row.requirement_name ?? row.requirement_id).join("、")}。
+      </small>}
       {message && <small role="status">{message}</small>}
     </div>
   );
 }
 
-export function ScoreBreakdown({ analysis }: { analysis: JobAnalysis | null }) {
+export function ScoreBreakdown({ analysis, focusedRequirementId, onNavigate }: {
+  analysis: JobAnalysis | null; focusedRequirementId?: string | null;
+  onNavigate?: (pane: "profile") => void;
+}) {
   const data = buildScoreBreakdown(analysis);
   if (!analysis) return <p className="insight-empty">{data.note}</p>;
   const coverage = analysis.report.match_coverage;
@@ -172,6 +221,7 @@ export function ScoreBreakdown({ analysis }: { analysis: JobAnalysis | null }) {
         reviews={analysis.report.requirement_reviews ?? []}
         diagnostics={analysis.report.review_diagnostics}
         analysisId={analysis.id} userId={analysis.user_id}
+        focusedRequirementId={focusedRequirementId} onNavigate={onNavigate}
       />
       {analysis.report.unresolved_required && <p className="insight-note">有必需条件需对照原文核实。</p>}
       <p className="insight-note">{data.note}</p>

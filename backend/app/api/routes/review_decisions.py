@@ -18,6 +18,12 @@ from app.models.job_analysis import JobAnalysis
 from app.models.review_decision import RequirementReviewDecision
 from app.runtime.store import check_write_scope
 from app.security import authorize_user
+from app.services.jobs import (
+    job_analysis_is_current,
+    job_inputs,
+    live_evidence_ids,
+    read_build_status,
+)
 
 router = APIRouter()
 Session = Annotated[AsyncSession, Depends(get_session)]
@@ -30,7 +36,7 @@ class DecisionCreate(BaseModel):
     evidence_id: str = Field(min_length=1, max_length=36)
     decision: Literal["maybe_support", "irrelevant", "contradiction", "uncertain"]
     note: str = Field(default="", max_length=2000)
-    expected_revision: int | None = Field(default=None, ge=1)
+    expected_revision: int | None = Field(default=None, ge=0)
 
 
 class DecisionWithdraw(BaseModel):
@@ -54,6 +60,39 @@ async def _owned_analysis(session: AsyncSession, user_id: str, analysis_id: str)
     if row is None or row.user_id != user_id or row.privacy_redacted:
         raise HTTPException(404, "Job analysis not found")
     return row
+
+
+def _candidate_graph(analysis: JobAnalysis) -> tuple[set[str], set[tuple[str, str]]]:
+    """Requirement ids and real (requirement, evidence) candidate pairs."""
+    report = analysis.report if isinstance(analysis.report, dict) else {}
+    requirement_ids = {
+        row.get("id") for row in analysis.requirements or []
+        if isinstance(row, dict) and isinstance(row.get("id"), str)
+    }
+    pairs: set[tuple[str, str]] = set()
+    for review in report.get("requirement_reviews") or []:
+        if not isinstance(review, dict):
+            continue
+        requirement_id = review.get("requirement_id")
+        if not isinstance(requirement_id, str) or not requirement_id:
+            continue
+        requirement_ids.add(requirement_id)
+        for candidate in review.get("candidates") or []:
+            if not isinstance(candidate, dict):
+                continue
+            evidence_id = candidate.get("evidence_id")
+            if isinstance(evidence_id, str) and evidence_id:
+                pairs.add((requirement_id, evidence_id))
+    return requirement_ids, pairs
+
+
+async def _require_current_analysis(session: AsyncSession, analysis: JobAnalysis) -> None:
+    profile, valid_ids = await job_inputs(session, analysis.user_id, require_profile=False)
+    state = await read_build_status(session, analysis.user_id)
+    if not job_analysis_is_current(
+        analysis, profile, valid_ids, state, await live_evidence_ids(session, analysis.user_id),
+    ):
+        raise HTTPException(409, "Job analysis is out of date. Re-analyse before reviewing.")
 
 
 @router.get("/analyses/{analysis_id}/decisions", response_model=dict)
@@ -83,7 +122,13 @@ async def record_decision(
         session, user_id=payload.user_id, authorization=authorization, required_scope="write",
     )
     await check_write_scope(session, payload.user_id)
-    await _owned_analysis(session, payload.user_id, analysis_id)
+    analysis = await _owned_analysis(session, payload.user_id, analysis_id)
+    requirement_ids, pairs = _candidate_graph(analysis)
+    if payload.requirement_id not in requirement_ids:
+        raise HTTPException(422, "Requirement does not belong to this analysis")
+    if (payload.requirement_id, payload.evidence_id) not in pairs:
+        raise HTTPException(422, "Evidence is not a candidate for this requirement")
+    await _require_current_analysis(session, analysis)
     evidence = await session.get(Evidence, payload.evidence_id)
     if (evidence is None or evidence.user_id != payload.user_id
             or getattr(evidence, "privacy_redacted", False)):
@@ -97,8 +142,9 @@ async def record_decision(
         ).with_for_update()
     )
     if existing is not None:
-        if (payload.expected_revision is not None
-                and existing.revision != payload.expected_revision):
+        if payload.expected_revision is None:
+            raise HTTPException(422, "expected_revision is required to update a review decision")
+        if existing.revision != payload.expected_revision:
             raise HTTPException(409, "Review decision changed elsewhere")
         existing.decision = payload.decision
         existing.status = "draft"
@@ -108,6 +154,8 @@ async def record_decision(
         await session.refresh(existing)
         await session.commit()
         return _out(existing)
+    if payload.expected_revision not in (None, 0):
+        raise HTTPException(409, "New review decision must use expected_revision=0")
     row = RequirementReviewDecision(
         user_id=payload.user_id, analysis_id=analysis_id,
         requirement_id=payload.requirement_id, evidence_id=payload.evidence_id,

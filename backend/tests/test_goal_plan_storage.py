@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 from test_goal_overview import USER, _analyze, _goal, _job, _req, _seed
 
+from app.models.career_tracking import CareerGoalPlan
 from app.services import goal_plan
 from app.services.goal_overview import build_goal_overview
 
@@ -155,4 +156,38 @@ async def test_request_key_binds_content_and_goal_revision(session_factory):
             await goal_plan.create_plan(
                 session, USER, goal_id, settings=ON, weekly_hours=6,
                 expected_digest=digest, request_key="new-key", expected_goal_revision=9,
+            )
+
+
+async def test_archived_and_legacy_keys_are_not_replayed(session_factory):
+    goal_id = await _seed_goal(session_factory)
+    async with session_factory() as session:
+        digest = (await build_goal_overview(session, user_id=USER, goal_id=goal_id))[
+            "budget_preview"
+        ]["digest"]
+        created = await goal_plan.create_plan(
+            session, USER, goal_id, settings=ON, weekly_hours=6,
+            expected_digest=digest, request_key="archive-replay",
+        )
+        await session.commit()
+        await goal_plan.archive_plan(
+            session, USER, goal_id, created["id"], expected_version=1,
+        )
+        await session.commit()
+        with pytest.raises(goal_plan.GoalPlanConflict, match="archived"):
+            await goal_plan.create_plan(
+                session, USER, goal_id, settings=ON, weekly_hours=6,
+                expected_digest=digest, request_key="archive-replay",
+            )
+        legacy = CareerGoalPlan(
+            user_id=USER, goal_id=goal_id, request_key="legacy-key", version=2,
+            status="confirmed", weekly_hours=6, source_digest=digest,
+            source_goal_revision=1, snapshot={"stages": []},
+        )
+        session.add(legacy)
+        await session.commit()
+        with pytest.raises(goal_plan.GoalPlanConflict, match="legacy_request_unverified"):
+            await goal_plan.create_plan(
+                session, USER, goal_id, settings=ON, weekly_hours=6,
+                expected_digest=digest, request_key="legacy-key",
             )

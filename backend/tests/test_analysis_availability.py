@@ -79,3 +79,32 @@ async def test_saved_job_edit_marks_source_edited_without_deleting_history(clien
     availability = detail.json()["availability"]
     assert availability["source_status"] == "linked_edited"
     assert availability["capabilities"]["use_as_current_job"] is False
+
+
+async def test_analyze_response_and_exact_saved_job_read(client):
+    user_id = "post-availability-user"
+    jd = "岗位必需条件：能使用 Python 开发。"
+    await client.post(f"{BASE}/evidence/text", json={
+        "user_id": user_id, "content": "用 Python 开发工具。",
+    })
+    assert (await client.post(f"{BASE}/profiles/{user_id}/rebuild")).is_success
+    analyzed = await client.post(f"{BASE}/jobs/analyze", json={
+        "user_id": user_id, "title": "岗位", "jd_text": jd,
+    })
+    assert analyzed.is_success, analyzed.text
+    availability = analyzed.json()["availability"]
+    assert availability["freshness"] == "current"
+    assert availability["source_status"] == "unlinked"
+    assert availability["capabilities"]["generate_current_report"] is True
+
+    saved = await client.post(f"{BASE}/saved-jobs", json={
+        "user_id": user_id, "title": "岗位", "jd_text": jd,
+    })
+    saved_id = saved.json()["id"]
+    exact = await client.get(f"{BASE}/saved-jobs/{saved_id}", params={"user_id": user_id})
+    assert exact.status_code == 200 and exact.json()["id"] == saved_id
+    wrong = await client.get(f"{BASE}/saved-jobs/{saved_id}", params={"user_id": "other"})
+    assert wrong.status_code == 404
+    assert (await client.get(f"{BASE}/saved-jobs/compare", params={
+        "user_id": user_id, "ids": [saved_id],
+    })).status_code == 422

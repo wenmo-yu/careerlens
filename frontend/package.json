@@ -9,7 +9,7 @@
     "build:desktop": "node ../desktop/scripts/build-frontend.mjs",
     "start": "next start",
     "lint": "eslint app lib components",
-    "test": "node --experimental-strip-types --test lib/assessment-format.test.mjs lib/browser-capture.test.mjs lib/profile-views.test.mjs lib/practice-recommendations.test.mjs lib/run-events.test.mjs",
+    "test": "node --experimental-strip-types --test lib/assessment-format.test.mjs lib/browser-capture.test.mjs lib/profile-views.test.mjs lib/practice-recommendations.test.mjs lib/run-events.test.mjs lib/workspace-routes.test.mjs",
     "test:e2e": "playwright test",
     "build:static": "node scripts/build-static.mjs",
     "prepare:static-e2e": "node scripts/prepare-static-e2e.mjs",

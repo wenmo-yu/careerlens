@@ -195,10 +195,15 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
     recordAvailable, recordError, retryRecord, learningPlan, applySchedule, addCaseEvidence,
     evidenceText, setEvidenceText, profile, overview, evidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, roleSuggestions, courses, savedJobs, savedJobTitle, setSavedJobTitle, report, memoryInput, setMemoryInput, proposal, evaluation, telemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, busy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, importResult, setImportResult, tasksVersion, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, savedFilter, setSavedFilter, handleEditSavedJob, handleDeleteSavedJob, jobHistory, loadJobHistory, handleRecommendRoles, planProgress, handleProgress, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
   } = workspace;
+  const { focusedRequirement, focusedApplication, focusedGoalId } = workspace;
   // A2: the server projection decides whether an analysis can drive current
   // actions; the form comparison only describes an unsaved local draft.
   const serverAnalysisHistorical = analysis?.availability?.freshness === "historical";
-  const currentAnalysis = analysisChanged || serverAnalysisHistorical ? null : analysis;
+  const availabilityUnknown = Boolean(analysis && !analysis.availability);
+  const currentAnalysis = analysisChanged || serverAnalysisHistorical || availabilityUnknown
+    ? null : analysis;
+  // T05: a saved analysis remains readable as history; only current actions are gated.
+  const historyAnalysis = serverAnalysisHistorical || availabilityUnknown ? analysis : null;
   const planWeeks = Math.max(1, ...(learningPlan?.effective_schedule?.stages ?? currentAnalysis?.learning_path ?? []).map(
     (step) => (step.start_week ?? 1) + step.weeks - 1,
   ));
@@ -219,7 +224,8 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       {guideIndex >= 0 && <CaseGuideProgress index={guideIndex} />}
       {activePane === "home" && <WorkspaceHome userId={userId} caseMode={demoMode}
         profile={profile} evidenceCount={evidenceList.length} analysis={currentAnalysis} report={report}
-        planProgress={planProgress} canOperate={canOperate} onNavigate={goPane} />}
+        planProgress={planProgress} canOperate={canOperate} onNavigate={goPane}
+        focusedGoalId={focusedGoalId} />}
       {!recordAvailable && <p className="workspace" role="status">正在读取所选记录…</p>}
       {recordError && <p className="workspace" role="alert">{recordError}{" "}
         <button className="secondary" type="button" onClick={retryRecord}>重新读取</button></p>}
@@ -364,14 +370,23 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
               ? <>{currentAnalysis.skill_match_score}<small>%</small></>
               : <span className="score-empty">{currentAnalysis?.score_applicable === false
                 ? "本次无技能分" : currentAnalysis ? "历史分析" : "待分析"}</span>}</strong>
-            <p>{analysisChanged ? "岗位输入已变化，请重新分析。" : serverAnalysisHistorical ? "服务端资料已变化，此分析仅供历史查看，请重新分析。" : currentAnalysis?.report.recommendation ?? "完成画像后提交岗位描述"}</p>
+            <p>{analysisChanged ? "岗位输入已变化，请重新分析。"
+              : historyAnalysis ? "服务端资料或可用性已变化，此记录仅供历史查看，请重新分析。"
+              : currentAnalysis?.report.recommendation ?? "完成画像后提交岗位描述"}</p>
+            {historyAnalysis && <small className="score-disclaimer">
+              历史分析 {historyAnalysis.id.slice(0, 8)} · 原分数 {historyAnalysis.score}
+              {historyAnalysis.availability?.freshness_reasons.length
+                ? ` · ${historyAnalysis.availability.freshness_reasons.join("、")}` : " · 可用性待校验"}
+            </small>}
             {currentAnalysis && <small className="score-disclaimer">
               规则匹配分，不是录用概率
               {currentAnalysis.report.required_unknown_count !== undefined && ` · 待核实的必需能力 ${currentAnalysis.report.required_unknown_count} 项`}
             </small>}
           </div>
         </form>
-        {currentAnalysis && <ScoreBreakdown analysis={currentAnalysis} />}
+        {currentAnalysis && <ScoreBreakdown analysis={currentAnalysis} focusedRequirementId={focusedRequirement}
+          onNavigate={(pane) => goPane(pane)} />}
+        {historyAnalysis && <ScoreBreakdown analysis={historyAnalysis} focusedRequirementId={focusedRequirement} />}
         {currentAnalysis && <div className="match-grid">
           <div className="match-table">
             <div className="table-row head"><span>岗位要求</span><span>状态</span><span>证据</span></div>
@@ -715,6 +730,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
         <section className="workspace" id="applications">
           <ApplicationPanel userId={userId} busy={busy !== null || Boolean(location.analysisId && !currentAnalysis)}
             analysis={location.analysisId ? currentAnalysis : null} savedJobs={savedJobs}
+            focusedApplication={focusedApplication}
             onNotice={(text) => setNotice({ kind: "ok", text })} />
         </section>
       </Pane>
