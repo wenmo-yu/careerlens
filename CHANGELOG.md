@@ -9,6 +9,12 @@ All notable changes to CareerLens are documented here.
 - 前端首页目标卡片在存储功能可用时提供确认保存与版本列表；同 digest 不重复保存，Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
 - SQLite 副本完成 Alembic 全链升级与 `f2b3c4d5e6f7` 降级/恢复演练；PostgreSQL 演练仍需数据库权限。功能仍默认关闭。
 
+### 残余验收（D3 / F25 / E2）
+
+- 真实 Chromium 三视口（1440×900、1280×720、390×844）走通静态 Demo 关键路径、键盘与无横向溢出，3/3 通过；截图留在仓库外 `tools/d3-screenshots/`。
+- 20 目标 × 20 岗位、1000 Evidence、1000 分析规模下，单次目标聚合 6–9 条 SELECT，p50 8.68ms / p95 11.14ms，payload 8KB；暂不优化，记录回归阈值。
+- 干净目录 mini_agent 20/20、bridge 33 项通过（独立目录条件跳过生产 eval 对比 1 项）。ADR 0050。
+
 ### 最终收尾 T01–T06
 
 - 首页只保留一套服务端主要推荐，深链接真实定位 saved job / requirement / application / goal / action；URL 参数进入 workspaceRecord 与精确读取。
