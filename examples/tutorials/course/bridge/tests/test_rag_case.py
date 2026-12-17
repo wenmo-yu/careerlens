@@ -71,6 +71,10 @@ class RagRewriteCaseTests(unittest.TestCase):
         self.assertEqual(baseline["metrics"]["evidence_recall_at_k"], 0.6)
         self.assertEqual(improved["metrics"]["evidence_recall_at_k"], 0.8)
 
+    @unittest.skipUnless(
+        (ROOT / "eval" / "compare_runs.py").is_file(),
+        "production eval/compare_runs.py is not part of the standalone bridge",
+    )
     def test_compare_runs_accepts_the_fixed_experiment(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "comparison.md"
