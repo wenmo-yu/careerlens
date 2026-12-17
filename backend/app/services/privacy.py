@@ -32,6 +32,7 @@ from app.runtime.index_outbox import enqueue_index, try_index_now
 from app.runtime.store import DELETION, INPUT, scope
 from app.security import Principal
 from app.security.auth import DELETED_ACCOUNT
+from app.services import goal_plan
 from app.services.audit import add_audit_event
 from app.services.evidence_dependencies import depends_on
 from app.services.profile_state import record_evidence_change, writable_build_state
@@ -111,16 +112,23 @@ async def _redact_derived_data(session: AsyncSession, record: Evidence) -> set[s
     # C2.2/A3: review decisions are derived from Evidence and must be
     # withdrawn with the source; their withdrawn state preserves the audit
     # trail without keeping an actionable candidate.
-    for decision in await session.scalars(
-        select(RequirementReviewDecision).where(
-            RequirementReviewDecision.user_id == user_id,
+    decision_query = select(RequirementReviewDecision).where(
+        RequirementReviewDecision.user_id == user_id,
+    )
+    if affected_analyses:
+        decision_query = decision_query.where(
+            (RequirementReviewDecision.evidence_id == evidence_id)
+            | (RequirementReviewDecision.analysis_id.in_(affected_analyses))
+        )
+    else:
+        decision_query = decision_query.where(
             RequirementReviewDecision.evidence_id == evidence_id,
         )
-    ):
-        if decision.status == "withdrawn":
+    for decision in await session.scalars(decision_query):
+        if decision.status == "withdrawn" and not decision.note:
             continue
         decision.status = "withdrawn"
-        decision.note = "source evidence deleted"
+        decision.note = ""
         decision.revision += 1
 
     # evidence is redacted, keep only minimal version metadata.
@@ -130,14 +138,10 @@ async def _redact_derived_data(session: AsyncSession, record: Evidence) -> set[s
     for plan in goal_plans:
         snapshot = plan.snapshot if isinstance(plan.snapshot, dict) else {}
         serialized = json.dumps(snapshot, ensure_ascii=False, sort_keys=True)
-        source_ids = set()
-        for stage in snapshot.get("stages") or []:
-            if isinstance(stage, dict):
-                source_ids.update(stage.get("source_analysis_ids") or [])
-        for item in snapshot.get("unestimated") or []:
-            if isinstance(item, dict):
-                source_ids.update(item.get("source_analysis_ids") or [])
-        if source_ids & affected_analyses or evidence_id in serialized:
+        source_ids = goal_plan.snapshot_analysis_ids(plan.snapshot)
+        if (not isinstance(plan.snapshot, dict)
+                or source_ids & affected_analyses
+                or evidence_id in serialized):
             plan.snapshot = {
                 "redacted": True,
                 "reason": "source_evidence_deleted",

@@ -941,6 +941,13 @@ export function saveJob(payload: {
   user_id: string; title: string; jd_text: string; source_type?: string;
   source_url?: string | null; notes?: string; analysis_id?: string;
 }) { return request<SavedJob>("/saved-jobs", { method: "POST", body: JSON.stringify(payload) }); }
+export function getSavedJob(userId: string, id: string, signal?: AbortSignal) {
+  const params = new URLSearchParams({ user_id: userId });
+  return request<SavedJob>(
+    `/saved-jobs/${encodeURIComponent(id)}?${params}`, { signal },
+  );
+}
+
 export function listSavedJobs(userId: string, q = "", offset = 0, limit = 11) {
   const query = new URLSearchParams({ user_id: userId, q, offset: String(offset), limit: String(limit) });
   return request<SavedJob[]>(`/saved-jobs?${query}`);
@@ -1864,6 +1871,9 @@ export type GoalOverviewBudgetStage = {
   minimum_level?: number | null;
   estimate_basis: "effective_schedule" | "analysis_learning_path";
   estimated_hours: number;
+  progress_status?: "not_started" | "in_progress" | "submission_pending" | "paused" | "verified";
+  actual_hours?: number;
+  pending_override_hours?: number | null;
   start_week: number;
   weeks: number;
   source_analysis_ids: string[];
@@ -1898,7 +1908,9 @@ export type GoalPlan = {
   source_digest: string;
   source_goal_revision: number;
   request_key: string;
-  snapshot: GoalOverviewBudgetPreview;
+  snapshot: Partial<GoalOverviewBudgetPreview> & {
+    redacted?: boolean; reason?: string; source_schema?: string; legacy?: boolean;
+  };
   kind: "goal_budget_snapshot";
   executable: false;
   created_at: string | null;
@@ -2012,6 +2024,13 @@ export function listJobApplications(userId: string, q = "") {
     `/job-applications?${params}`,
   );
 }
+export function getJobApplication(userId: string, id: string, signal?: AbortSignal) {
+  const params = new URLSearchParams({ user_id: userId });
+  return request<JobApplication>(
+    `/job-applications/${encodeURIComponent(id)}?${params}`, { signal },
+  );
+}
+
 export function createJobApplication(userId: string, fields: ApplicationFields) {
   return request<JobApplication>("/job-applications", {
     method: "POST", body: JSON.stringify({ user_id: userId, ...fields }),

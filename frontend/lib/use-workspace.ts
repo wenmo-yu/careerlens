@@ -15,6 +15,7 @@ import {
   createUploadRun,
   getCareerReport,
   getJobAnalysis,
+  getJobApplication,
   getWikiPage,
   KnowledgeMode,
   listWikiEvidence,
@@ -24,6 +25,7 @@ import {
   importBrowserCapture,
   importWeiboExport,
   JobAnalysis,
+  type JobApplication,
   type JobSelfAssessment,
   Profile,
   ProfileProposal,
@@ -40,6 +42,7 @@ import {
   getAuditLog,
   getProfile,
   getProfileOverview,
+  getSavedJob,
   getCourses,
   recommendRoles,
   saveJob,
@@ -97,7 +100,7 @@ export function useWorkspace(
   const [weeklyHours, setWeeklyHours] = useState(demoCase ? 10 : 8);
   const [education, setEducation] = useState<JobSelfAssessment["education"]>(demoCase ? "bachelor" : "");
   const [confirmedGaps, setConfirmedGaps] = useState(demoCase ? "Kubernetes" : "");
-  const { analysisId, reportId, proposalId } = location;
+  const { analysisId, reportId, proposalId, savedJob, requirement, application, goal, action } = location;
   const [recordRetry, setRecordRetry] = useState(0);
   const [recordError, setRecordError] = useState<{key: string; text: string} | null>(null);
   const [storedAnalysis, setAnalysis] = useState<JobAnalysis | null>(null);
@@ -134,6 +137,7 @@ export function useWorkspace(
   const [notice, setNotice] = useState<Notice>(null);
   const [resourceStatus, setResourceStatus] = useState({ loading: true, errors: [] as string[] });
   const [resourceRefresh, setResourceRefresh] = useState(0);
+  const deleteGeneration = useRef(0);
   const [browserDraft, setBrowserDraft] = useState<{ capture: BrowserCaptureDraft; userId: string } | null>(null);
   const [selectedCaptureItems, setSelectedCaptureItems] = useState<number[]>([]);
   const [latestRun, setLatestRun] = useState<BackgroundRun | null>(null);
@@ -142,7 +146,14 @@ export function useWorkspace(
   const [learningProgress, setLearningProgress] = useState<{
     planId: string; userId: string; plan: LearningPlan;
   } | null>(null);
-  const recordKey = reportId ? "report:" + reportId : analysisId ? "analysis:" + analysisId : proposalId ? "proposal:" + proposalId : "";
+  const recordKey = reportId ? "report:" + reportId
+    : analysisId ? "analysis:" + analysisId
+    : savedJob ? "savedJob:" + savedJob
+    : application ? "application:" + application
+    : proposalId ? "proposal:" + proposalId : "";
+  const [focusedRequirement, setFocusedRequirement] = useState<string | null>(requirement);
+  const [focusedApplication, setFocusedApplication] = useState<JobApplication | null>(null);
+  const [focusedGoalId, setFocusedGoalId] = useState<string | null>(goal);
   const [resolvedReportKey, setResolvedReportKey] = useState<string | null>(null);
   const selectedReport = !reportId || storedReport?.id === reportId || reportId === "demo-report-latest" && resolvedReportKey === reportId;
   const recordFailure = recordError?.key === recordKey ? recordError.text : null;
@@ -381,13 +392,29 @@ export function useWorkspace(
           restoreAnalysis(saved);
         }
       }
-      if (active) setRecordError(null);
+      if (savedJob && !demoCase) {
+        const job = await getSavedJob(userId, savedJob);
+        if (!active) return;
+        setJobTitle(job.title);
+        setJdText(job.jd_text);
+        setSavedJobSource({ id: job.id, jd_text: job.jd_text });
+        setJobComparison([]);
+      }
+      if (application && !demoCase) {
+        const row = await getJobApplication(userId, application);
+        if (active) setFocusedApplication(row);
+      }
+      if (goal && !demoCase && active) setFocusedGoalId(goal);
+      if (active) {
+        setFocusedRequirement(requirement);
+        setRecordError(null);
+      }
     }
     void load().catch(() => {
       if (active && recordKey) setRecordError({ key: recordKey, text: "无法读取所选结果。记录可能已删除或不属于当前工作区。" });
     });
     return () => { active = false; };
-  }, [analysisId, demoCase, proposalId, recordKey, recordRetry, reportId, userId]);
+  }, [analysisId, application, demoCase, goal, proposalId, recordKey, recordRetry, reportId, requirement, savedJob, userId]);
 
   function addCaseEvidence() {
     if (!demoCase) return;
@@ -466,6 +493,24 @@ export function useWorkspace(
       });
       setSavedFilter({ q: "", offset: 0 });
       setSavedJobTitle("");
+      if (sourceAnalysis) {
+        const refreshed = await getJobAnalysis(sourceAnalysis.id);
+        setAnalysis(refreshed);
+        const sourceId = refreshed.saved_job_id;
+        if (sourceId) {
+          try {
+            const source = await getSavedJob(userId, sourceId);
+            setSavedJobSource({ id: source.id, jd_text: source.jd_text });
+          } catch {
+            setSavedJobSource(null);
+          }
+        } else {
+          setSavedJobSource(null);
+          setNotice({ kind: "ok", text:
+            `已保存「${saved.title}」；该分析已属于其他岗位，未复用为新收藏的来源。` });
+          return;
+        }
+      }
       setNotice({ kind: "ok", text: `已保存「${saved.title}」。` });
     });
   }
@@ -780,18 +825,34 @@ export function useWorkspace(
     if (!deleteEvidenceId || !window.confirm("确认删除这条 Evidence？关联的解析块、Wiki 专题和版本也可能被删除。")) return;
     void run("delete", async () => {
       const result = await deleteEvidence(deleteEvidenceId);
+      const generation = ++deleteGeneration.current;
       setDeleteEvidenceId("");
-      setProfile(await getProfile(userId));
-      setOverview(await getProfileOverview(userId));
-      setEvidenceList((await listEvidence(userId)).items);
+      // F24: deletion is authoritative. Clear every derived sensitive view
+      // before any follow-up read so a later refresh failure cannot restore it.
       setOpenedWiki(null);
       setChat(null);
       setAnalysis(null);
       setReport(null);
+      setProfile(null);
+      setOverview(null);
+      setEvidenceList([]);
       setWikiSources(null);
       setWikiSelection([]);
-      setAuditEvents(await getAuditLog(userId));
-      setNotice({ kind: "ok", text: `Evidence 已删除，并清理 ${result.removed_profile_items} 个失去证据的画像条目。` });
+      setAuditEvents([]);
+      setResourceRefresh((value) => value + 1);
+      const [profileResult, overviewResult, evidenceResult, auditResult] = await Promise.allSettled([
+        getProfile(userId), getProfileOverview(userId), listEvidence(userId), getAuditLog(userId),
+      ]);
+      if (generation !== deleteGeneration.current) return;
+      if (profileResult.status === "fulfilled") setProfile(profileResult.value);
+      if (overviewResult.status === "fulfilled") setOverview(overviewResult.value);
+      if (evidenceResult.status === "fulfilled") setEvidenceList(evidenceResult.value.items);
+      if (auditResult.status === "fulfilled") setAuditEvents(auditResult.value);
+      const failed = [profileResult, overviewResult, evidenceResult, auditResult]
+        .filter((item) => item.status === "rejected").length;
+      setNotice(failed ? { kind: "error", text:
+        `Evidence 已删除，但 ${failed} 项刷新失败；已清除旧内容，请重试读取。` }
+        : { kind: "ok", text: `Evidence 已删除，并清理 ${result.removed_profile_items} 个失去证据的画像条目。` });
     });
   }
 
@@ -809,6 +870,7 @@ export function useWorkspace(
   return {
     userId, retryRecord: () => { setRecordError(null); setRecordRetry((value) => value + 1); },
     addCaseEvidence, askCaseQuestion, learningPlan, applySchedule, recordAvailable, recordError: recordFailure,
+    focusedRequirement, focusedApplication, focusedGoalId, focusedAction: action,
     evidenceText, setEvidenceText, profile, setProfile, overview, setOverview, evidenceList, setEvidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, setAnalysis, roleSuggestions, setRoleSuggestions, courses, setCourses, savedJobs, setSavedJobs, savedJobTitle, setSavedJobTitle, report, setReport, chatInput, setChatInput, chat, setChat, knowledgeMode, setKnowledgeMode, wikiSources, setWikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, setOpenedWiki, memoryInput, setMemoryInput, proposal, setProposal, evaluation, setEvaluation, telemetry, setTelemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, setAuditEvents, busy, setBusy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, setLatestRun, importResult, setImportResult, tasksVersion, setTasksVersion, run, submitTask, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, savedFilter, setSavedFilter, handleEditSavedJob, handleDeleteSavedJob, jobHistory, loadJobHistory, handleRecommendRoles, planProgress, handleProgress, handleChat, loadWikiSources, handleWikiCompile, openWiki, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleUpload, submitFile, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
   };
 }

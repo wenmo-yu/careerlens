@@ -562,3 +562,88 @@ async def test_due_followup_is_labelled_goal_or_global(session_factory):
     assert decision["primary"]["code"] == "followup_due"
     assert decision["primary"]["target"]["scope"] == "goal"
     assert any(row["target"]["scope"] == "global" for row in decision["candidates"])
+
+
+def test_action_merge_does_not_mutate_requirements():
+    from copy import deepcopy
+
+    from app.services.goal_overview import _merge_action_rows
+
+    rows = [
+        {"key": "skill:required:docker:", "name": "Docker", "category": "skill",
+         "priority": "required", "minimum_level": 4, "status": "gap",
+         "jobs": [{"saved_job_id": "a", "status": "gap"}],
+         "sources": [{"analysis_id": "ra", "requirement_ids": ["r1"]}],
+         "job_count": 1, "required_jobs": 1, "preferred_jobs": 0,
+         "covered_jobs": 0, "partial_jobs": 0, "unknown_jobs": 0, "gap_jobs": 1},
+        {"key": "skill:preferred:docker:", "name": "Docker", "category": "skill",
+         "priority": "preferred", "minimum_level": 2, "status": "gap",
+         "jobs": [{"saved_job_id": "b", "status": "gap"}],
+         "sources": [{"analysis_id": "rb", "requirement_ids": ["r2"]}],
+         "job_count": 1, "required_jobs": 0, "preferred_jobs": 1,
+         "covered_jobs": 0, "partial_jobs": 0, "unknown_jobs": 0, "gap_jobs": 1},
+    ]
+    original = deepcopy(rows)
+    actions = _merge_action_rows(rows)
+    assert rows == original
+    assert len(actions) == 1
+    assert actions[0]["minimum_level"] == 4
+    assert actions[0]["priority"] == "required"
+    assert actions[0]["required_jobs"] == 1 and actions[0]["preferred_jobs"] == 1
+
+
+async def test_verified_progress_is_not_recommended_again(session_factory):
+    await _seed(session_factory)
+    jd = "岗位必需条件：能使用 Docker 容器。"
+    async with session_factory() as session:
+        _job(session, "progress-job", "岗位", jd)
+        goal = _goal(session, USER, "进度目标", ["progress-job"])
+        analysis = await _analyze(
+            session, "岗位", jd,
+            requirements=[_req("r-docker", "Docker")], saved_job_id="progress-job",
+            self_assessment={"confirmed_gaps": ["Docker"], "education": None},
+        )
+        step = analysis.learning_path[0]
+        session.add(LearningProgress(
+            user_id=USER, plan_id=analysis.id, skill=step["skill"], stage=step["stage"],
+            status="已核对", evidence_ids=["e-python"], revision=2,
+        ))
+        await session.commit()
+        overview = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+
+    assert all(row["skill"] != "Docker" for row in overview["budget_preview"]["stages"])
+    assert any(row["skill"] == "Docker" and row["action_type"] == "verified"
+               for row in overview["budget_preview"]["needs_attention"])
+
+
+async def test_pending_hours_override_is_not_mistaken_for_effective_schedule(session_factory):
+    await _seed(session_factory)
+    jd = "岗位必需条件：能使用 Docker 容器。"
+    async with session_factory() as session:
+        _job(session, "override-job", "岗位", jd)
+        goal = _goal(session, USER, "覆盖目标", ["override-job"])
+        analysis = await _analyze(
+            session, "岗位", jd,
+            requirements=[_req("r-docker", "Docker")], saved_job_id="override-job",
+            self_assessment={"confirmed_gaps": ["Docker"], "education": None},
+        )
+        step = analysis.learning_path[0]
+        session.add(LearningScheduleVersion(
+            user_id=USER, plan_id=analysis.id, version=1, weekly_hours=6,
+            algorithm="sequential-weeks-v1", request_key="override-schedule",
+            fingerprint="0" * 64,
+            stages=[{"stage": step["stage"], "skill": step["skill"],
+                     "estimated_hours": 30, "start_week": 1, "weeks": 5}],
+        ))
+        session.add(LearningProgress(
+            user_id=USER, plan_id=analysis.id, skill=step["skill"], stage=step["stage"],
+            status="待开始", estimated_hours_override=40,
+        ))
+        await session.commit()
+        stage = (await build_goal_overview(
+            session, user_id=USER, goal_id=goal.id,
+        ))["budget_preview"]["stages"][0]
+
+    assert stage["estimated_hours"] == 30
+    assert stage["estimate_basis"] == "effective_schedule"
+    assert stage["pending_override_hours"] == 40

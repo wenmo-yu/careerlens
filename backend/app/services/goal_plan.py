@@ -56,6 +56,28 @@ def _out(row: CareerGoalPlan, *, dedup: bool = False,
     }
 
 
+def snapshot_analysis_ids(snapshot: Any) -> set[str]:
+    """T04: one dependency extractor for every known snapshot source field."""
+    if not isinstance(snapshot, dict):
+        return set()
+    ids: set[str] = set()
+    for key in ("source_analysis_ids",):
+        value = snapshot.get(key)
+        if isinstance(value, list):
+            ids.update(item for item in value if isinstance(item, str) and item)
+    for section in ("stages", "unestimated", "needs_attention"):
+        value = snapshot.get(section)
+        if not isinstance(value, list):
+            continue
+        for item in value:
+            if not isinstance(item, dict):
+                continue
+            refs = item.get("source_analysis_ids")
+            if isinstance(refs, list):
+                ids.update(ref for ref in refs if isinstance(ref, str) and ref)
+    return ids
+
+
 def _request_fingerprint(
     user_id: str, goal_id: str, weekly_hours: int, expected_digest: str,
     expected_goal_revision: int | None,
@@ -110,10 +132,18 @@ async def create_plan(
         )
     )
     if existing is not None:
+        if existing.status == "redacted":
+            raise GoalPlanConflict("snapshot_redacted: 已清理的快照不能重放")
+        if existing.status == "archived":
+            raise GoalPlanConflict("archived_request_key: 归档后请生成新的确认请求")
         prior = (existing.snapshot or {}).get("request") or {}
-        if prior.get("fingerprint") != fingerprint:
+        if not isinstance(existing.snapshot, dict) or not prior.get("fingerprint"):
+            raise GoalPlanConflict("legacy_request_unverified: 旧请求缺少指纹，请重新预览")
+        if prior["fingerprint"] != fingerprint:
             raise GoalPlanConflict("request_key_conflict: 同一请求键对应不同确认内容")
-        return _out(existing, dedup=True)
+        return _out(existing, dedup=True, current_digest=await _current_digest(
+            session, user_id, goal_id,
+        ))
 
     overview = await build_goal_overview(session, user_id=user_id, goal_id=goal_id)
     if overview is None:
@@ -162,6 +192,11 @@ async def list_plans(
     return [_out(row, current_digest=current_digest) for row in rows]
 
 
+async def _current_digest(session: AsyncSession, user_id: str, goal_id: str) -> str | None:
+    overview = await build_goal_overview(session, user_id=user_id, goal_id=goal_id)
+    return overview["budget_preview"]["digest"] if overview else None
+
+
 async def archive_plan(
     session: AsyncSession, user_id: str, goal_id: str, plan_id: str, *, expected_version: int,
 ) -> dict[str, Any]:
@@ -169,8 +204,12 @@ async def archive_plan(
     row = await session.get(CareerGoalPlan, plan_id)
     if row is None or row.user_id != user_id or row.goal_id != goal_id:
         raise GoalPlanNotFound("Goal plan not found")
+    if row.status == "redacted":
+        raise GoalPlanConflict("redacted_plan_is_terminal: 已清理快照不能归档")
     if row.version != expected_version:
         raise GoalPlanConflict("plan_version_conflict: 计划已被其他操作更新")
+    if row.status == "archived":
+        return _out(row, dedup=True)
     row.status = "archived"
     await session.flush()
     await session.refresh(row)

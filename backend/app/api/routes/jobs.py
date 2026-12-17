@@ -36,11 +36,23 @@ async def create_analysis(
         required_scope="write",
     )
     try:
-        return await analyze_job(session, **payload.model_dump())
+        row = await analyze_job(session, **payload.model_dump())
     except StaleInput as exc:
         raise HTTPException(409, "Inputs changed. Analyze the JD again.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    profile, valid_ids = await job_inputs(session, payload.user_id, require_profile=False)
+    state = await read_build_status(session, payload.user_id)
+    live_ids = await live_evidence_ids(session, payload.user_id)
+    saved = await session.get(SavedJob, row.saved_job_id) if row.saved_job_id else None
+    if saved is not None and saved.user_id != payload.user_id:
+        saved = None
+    result = JobAnalysisRead.model_validate(row)
+    result.availability = analysis_availability(
+        row, profile, valid_ids, state, live_ids,
+        source_status=job_links.source_status(row, saved),
+    )
+    return result
 
 
 @router.get("")

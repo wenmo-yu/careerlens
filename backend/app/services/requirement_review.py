@@ -258,12 +258,28 @@ async def review_requirements(
             })
             reviews.append(entry)
             continue
-        if requests_made >= budget.max_total_requests or time.monotonic() >= deadline:
-            entry["diagnostics"] = {"reason": "global_budget_exhausted"}
+        remaining_candidate_budget = budget.max_candidates - total_candidates
+        if remaining_candidate_budget <= 0:
+            entry["diagnostics"] = {"reason": "candidate_budget_exhausted"}
             unchecked.append({
                 "requirement_id": entry["requirement_id"],
                 "requirement_name": entry["requirement_name"],
-                "reason": "global_budget_exhausted",
+                "reason": "candidate_budget_exhausted",
+            })
+            truncated = True
+            reviews.append(entry)
+            continue
+        remaining_seconds = deadline - time.monotonic()
+        if requests_made >= budget.max_total_requests or remaining_seconds <= 0:
+            reason = (
+                "request_budget_exhausted" if requests_made >= budget.max_total_requests
+                else "global_budget_exhausted"
+            )
+            entry["diagnostics"] = {"reason": reason}
+            unchecked.append({
+                "requirement_id": entry["requirement_id"],
+                "requirement_name": entry["requirement_name"],
+                "reason": reason,
             })
             truncated = True
             reviews.append(entry)
@@ -274,7 +290,7 @@ async def review_requirements(
                 search(
                     user_id=user_id, query=query, session=session, limit=budget.top_k,
                 ),
-                timeout=budget.timeout_seconds,
+                timeout=min(budget.timeout_seconds, remaining_seconds),
             )
         except Exception as exc:  # timeout, retrieval outage, provider failure
             degraded += 1
@@ -290,9 +306,11 @@ async def review_requirements(
 
         candidates: list[dict] = []
         seen_ids: set[str] = set()
+        candidate_budget_exhausted = False
         for result in results:
             if total_candidates >= budget.max_candidates:
                 truncated = True
+                candidate_budget_exhausted = True
                 break
             candidate = _candidate(result, requirement)
             if candidate is None or candidate["evidence_id"] in seen_ids:
@@ -302,9 +320,19 @@ async def review_requirements(
             total_candidates += 1
 
         entry["candidates"] = candidates
-        entry["review_status"] = "candidates_found" if candidates else "no_candidate"
+        if candidate_budget_exhausted:
+            entry["review_status"] = "candidates_found" if candidates else "not_checked"
+            if not candidates:
+                unchecked.append({
+                    "requirement_id": entry["requirement_id"],
+                    "requirement_name": entry["requirement_name"],
+                    "reason": "candidate_budget_exhausted",
+                })
+        else:
+            entry["review_status"] = "candidates_found" if candidates else "no_candidate"
         entry["diagnostics"] = {
-            "reason": (diagnostics or {}).get("reason") or (diagnostics or {}).get("fallback"),
+            "reason": "candidate_budget_exhausted" if candidate_budget_exhausted else
+                (diagnostics or {}).get("reason") or (diagnostics or {}).get("fallback"),
             "backend": (diagnostics or {}).get("backend"),
             "candidate_count": len(candidates),
             "retrieved_count": len(results),
@@ -316,10 +344,10 @@ async def review_requirements(
         entry["review_status"] in {"candidates_found", "no_candidate"} for entry in reviews
     )
     partial = truncated or degraded or completed < len(pending)
-    if requests_made == 0:
-        status, reason = "not_checked", "budget_exhausted"
-    elif degraded:
+    if degraded:
         status, reason = "degraded", "partial_coverage"
+    elif requests_made == 0 or completed == 0:
+        status, reason = "not_checked", "budget_exhausted"
     elif found:
         status, reason = "candidates_found", "partial_coverage" if partial else None
     else:

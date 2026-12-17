@@ -91,6 +91,11 @@ export function workspaceRecord(url: URL) {
     analysisId: reportId ? null : url.searchParams.get("analysis"),
     reportId,
     proposalId: pane === "profile" ? url.searchParams.get("proposal") : null,
+    savedJob: url.searchParams.get("savedJob"),
+    requirement: url.searchParams.get("requirement"),
+    goal: url.searchParams.get("goal"),
+    application: url.searchParams.get("application"),
+    action: url.searchParams.get("action"),
     anchor: pane === "profile" && ["#import-form", "#sources"].includes(url.hash) ? url.hash.slice(1) : null,
   };
 }

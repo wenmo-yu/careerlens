@@ -63,3 +63,27 @@ async def test_saving_after_analysis_establishes_exact_link(client):
     assert rows[saved.json()["id"]]["freshness"] == "current"
     assert rows[saved.json()["id"]]["saved_job_id"] == saved.json()["id"]
     assert rows[second.json()["id"]] == {"freshness": "missing"}
+
+
+async def test_saving_second_job_does_not_steal_existing_analysis_link(client):
+    user_id = "link-not-stolen"
+    jd = "岗位必需条件：能使用 Python 开发。"
+    await client.post("/api/v1/evidence/text", json={
+        "user_id": user_id, "content": "用 Python 开发工具。",
+    })
+    assert (await client.post(f"/api/v1/profiles/{user_id}/rebuild")).is_success
+    analysis = await client.post("/api/v1/jobs/analyze", json={
+        "user_id": user_id, "title": "岗位", "jd_text": jd,
+    })
+    analysis_id = analysis.json()["id"]
+    first = await client.post("/api/v1/saved-jobs", json={
+        "user_id": user_id, "title": "原岗位", "jd_text": jd, "analysis_id": analysis_id,
+    })
+    second = await client.post("/api/v1/saved-jobs", json={
+        "user_id": user_id, "title": "同文新岗位", "jd_text": jd + " ",
+        "analysis_id": analysis_id,
+    })
+    assert second.is_success, second.text
+    detail = await client.get(f"/api/v1/jobs/{analysis_id}", params={"user_id": user_id})
+    assert detail.json()["saved_job_id"] == first.json()["id"]
+    assert detail.json()["availability"]["source_status"] == "linked_current"

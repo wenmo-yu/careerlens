@@ -300,6 +300,21 @@ async def compare_saved_jobs(
     }
 
 
+@router.get("/saved-jobs/{job_id}", response_model=SavedJobRead)
+async def get_saved_job(
+    job_id: str, user_id: str, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> SavedJobRead:
+    """T01: exact, user-scoped read for deep links; never search by title."""
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="read",
+    )
+    record = await session.get(SavedJob, job_id)
+    if record is None or record.user_id != user_id:
+        raise HTTPException(404, "Saved job not found")
+    return SavedJobRead.from_row(record)
+
+
 @router.get("/learning/plans/{plan_id}")
 async def get_learning_plan(
     plan_id: str,

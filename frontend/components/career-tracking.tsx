@@ -235,7 +235,9 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob, analys
   </section>;
 }
 
-export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice }: BaseProps & { analysis: JobAnalysis | null }) {
+export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice, focusedApplication }: BaseProps & {
+  analysis: JobAnalysis | null; focusedApplication?: JobApplication | null;
+}) {
   const [rows, setRows] = useState<JobApplication[] | null>(null);
   const [versions, setVersions] = useState<CareerDocumentVersion[]>([]);
   const [analyses, setAnalyses] = useState<JobHistoryEntry[]>([]);
@@ -253,6 +255,7 @@ export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice }
   useEffect(() => {
     if (edit && edited) return registerWorkspaceDraft();
   }, [edit, edited]);
+
 
   useEffect(() => {
     let active = true;
@@ -279,7 +282,9 @@ export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice }
   }, [userId, analysisOffset]);
 
   const currentDate = today();
-  const editing = edit && edit !== "new" ? edit : null;
+  const focusedEdit = focusedApplication && rows?.some((row) => row.id === focusedApplication.id)
+    ? focusedApplication : null;
+  const editing = edit && edit !== "new" ? edit : focusedEdit;
   const newer = rows?.find((row) => row.id === editing?.id);
   const locked = busy || saving;
   async function perform(action: () => Promise<JobApplication | { deleted: boolean }>, message: string, close = false) {

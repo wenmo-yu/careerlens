@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from copy import deepcopy
 from datetime import date
 from typing import Any
 
@@ -20,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.career_tracking import CareerGoal, JobApplication
 from app.models.job_analysis import JobAnalysis
-from app.models.learning import LearningScheduleVersion, SavedJob
+from app.models.learning import LearningProgress, LearningScheduleVersion, SavedJob
 from app.services import job_links
 from app.services.job_requirements import normalize_skill
 from app.services.jobs import (
@@ -239,27 +240,44 @@ def _action_type(row: dict) -> str:
 
 
 def _merge_action_rows(requirements: list[dict]) -> list[dict]:
-    """One task per canonical skill + priority, keeping the stricter level."""
+    """Build independent action objects; never mutate the requirement layer.
+
+    Reusable learning is keyed by canonical capability, not by priority. The
+    strictest priority/level and every source pair are preserved; non-learning
+    actions stay separate so verification and qualification work is not hidden.
+    """
     merged: dict[tuple, dict] = {}
-    order = []
-    for row in requirements:
-        if row.get("status") == "covered":
+    order: list[tuple] = []
+    for original in requirements:
+        if original.get("status") == "covered":
             continue
-        key = (
-            row.get("category"), row.get("priority"), _canonical(row.get("name")),
-        )
-        if row.get("alternative") or row.get("category") == "qualification":
-            key = (row["key"],)
+        row = deepcopy(original)
+        action_type = _action_type(row)
+        if action_type == "learn_skill":
+            key = ("learn_skill", _canonical(row.get("name")))
+        else:
+            key = (action_type, row["key"])
+
         if key not in merged:
+            row["action_type"] = action_type
+            row["job_priorities"] = {
+                item["saved_job_id"]: row.get("priority")
+                for item in row.get("jobs", [])
+            }
             merged[key] = row
             order.append(key)
             continue
+
         prior = merged[key]
         level = row.get("minimum_level")
         if isinstance(level, int) and (
             not isinstance(prior.get("minimum_level"), int) or level > prior["minimum_level"]
         ):
             prior["minimum_level"] = level
+        prior["priority"] = (
+            "required" if "required" in {prior.get("priority"), row.get("priority")}
+            else "preferred"
+        )
         prior["status"] = _worst(prior["status"], row["status"])
         jobs = {item["saved_job_id"]: item["status"] for item in prior["jobs"]}
         for item in row["jobs"]:
@@ -269,6 +287,10 @@ def _merge_action_rows(requirements: list[dict]) -> list[dict]:
         prior["jobs"] = [
             {"saved_job_id": job_id, "status": status} for job_id, status in jobs.items()
         ]
+        prior["job_priorities"].update({
+            item["saved_job_id"]: row.get("priority")
+            for item in row.get("jobs", [])
+        })
         sources = {item["analysis_id"]: list(item["requirement_ids"])
                    for item in prior["sources"]}
         for item in row["sources"]:
@@ -277,14 +299,38 @@ def _merge_action_rows(requirements: list[dict]) -> list[dict]:
                 if requirement_id not in bucket:
                     bucket.append(requirement_id)
         prior["sources"] = [
-            {"analysis_id": key, "requirement_ids": ids} for key, ids in sources.items()
+            {"analysis_id": analysis_id, "requirement_ids": ids}
+            for analysis_id, ids in sources.items()
         ]
         prior["job_count"] = len(prior["jobs"])
+        prior["required_jobs"] = sum(
+            1 for value in prior["job_priorities"].values() if value == "required"
+        )
+        prior["preferred_jobs"] = sum(
+            1 for value in prior["job_priorities"].values() if value == "preferred"
+        )
         for status in _STATUS_RANK:
             prior[f"{status}_jobs"] = sum(
                 1 for item in prior["jobs"] if item["status"] == status
             )
     return [merged[key] for key in order]
+
+
+async def _progress_states(
+    session: AsyncSession, user_id: str, analysis_ids: list[str],
+) -> dict[str, dict[str, list[LearningProgress]]]:
+    """B1/T02: read existing single-job progress; never invent a goal task id."""
+    result: dict[str, dict[str, list[LearningProgress]]] = {}
+    if not analysis_ids:
+        return result
+    rows = await session.scalars(select(LearningProgress).where(
+        LearningProgress.user_id == user_id,
+        LearningProgress.plan_id.in_(analysis_ids),
+    ).order_by(LearningProgress.stage, LearningProgress.id))
+    for row in rows:
+        key = normalize_skill(row.skill).casefold()
+        result.setdefault(row.plan_id, {}).setdefault(key, []).append(row)
+    return result
 
 
 async def _schedule_estimates(
@@ -366,6 +412,21 @@ def _budget_preview(
             })
             continue
         key = normalize_skill(action["skill"]).casefold()
+        if action.get("progress_status") in {"verified", "paused"}:
+            status = action["progress_status"]
+            needs_attention.append({
+                "key": action["key"], "skill": action["skill"],
+                "action_type": status, "priority": action["priority"],
+                "status": action["status"],
+                "source_analysis_ids": action["source_analysis_ids"],
+                "requirement_ids": action["requirement_ids"],
+                "reason": (
+                    "已有核对成果，不重复排课；证据不足时请核实成果或更新画像。"
+                    if status == "verified" else
+                    "用户已暂停该任务，不自动恢复；如需继续请在学习看板恢复。"
+                ),
+            })
+            continue
         found = estimates.get(key)
         if found is None:
             unestimated.append({
@@ -382,6 +443,9 @@ def _budget_preview(
             "minimum_level": action.get("minimum_level"),
             "estimate_basis": found[1],
             "estimated_hours": found[0],
+            "progress_status": action.get("progress_status", "not_started"),
+            "actual_hours": action.get("actual_hours", 0),
+            "pending_override_hours": action.get("pending_override_hours"),
             "source_analysis_ids": action["source_analysis_ids"],
             "saved_job_ids": action["saved_job_ids"],
             "requirement_ids": action["requirement_ids"],
@@ -402,6 +466,8 @@ def _budget_preview(
             {
                 "skill": row["skill"], "hours": row["estimated_hours"],
                 "action_type": row["action_type"], "estimate_basis": row["estimate_basis"],
+                "progress_status": row.get("progress_status", "not_started"),
+                "pending_override_hours": row.get("pending_override_hours"),
                 "start_week": row["start_week"], "weeks": row["weeks"],
                 "source_analysis_ids": row["source_analysis_ids"],
                 "saved_job_ids": row.get("saved_job_ids", []),
@@ -501,8 +567,16 @@ def _decision_projection(
                 4, action["action_type"],
                 f"要求 {action['skill']} 尚需核实：{action['category']}。",
                 "matching", {
-                    "requirement": action["key"],
-                    "savedJob": action["saved_job_ids"][0] if action["saved_job_ids"] else None,
+                    "requirement": (
+                        action["requirement_ids"][0] if action["requirement_ids"] else action["key"]
+                    ),
+                    "analysis": (
+                        action["source_analysis_ids"][0]
+                        if action["source_analysis_ids"] else None
+                    ),
+                    "savedJob": (
+                        action["saved_job_ids"][0] if action["saved_job_ids"] else None
+                    ),
                 },
             )
             if primary is None:
@@ -516,7 +590,19 @@ def _decision_projection(
             item = add(
                 5, "learning_task",
                 f"下一步学习 {stage['skill']}（{stage['estimated_hours']} 小时）。",
-                "growth", {"goal": goal_id, "action": stage["skill"]},
+                "growth", {
+                    "goal": goal_id, "action": stage["skill"],
+                    "analysis": (
+                        stage["source_analysis_ids"][0]
+                        if stage.get("source_analysis_ids") else None
+                    ),
+                    "requirement": (
+                        stage["requirement_ids"][0] if stage.get("requirement_ids") else None
+                    ),
+                    "savedJob": (
+                        stage["saved_job_ids"][0] if stage.get("saved_job_ids") else None
+                    ),
+                },
             )
             if primary is None:
                 primary = item
@@ -731,6 +817,31 @@ async def build_goal_overview(
         }
         for row in _merge_action_rows(requirements)
     ]
+
+    progress_rows = await _progress_states(
+        session, user_id, [analysis.id for _, analysis in current_analyses],
+    )
+    for action in actions:
+        if action.get("action_type") != "learn_skill":
+            continue
+        key = normalize_skill(action["skill"]).casefold()
+        matches: list[LearningProgress] = []
+        for analysis_id in action["source_analysis_ids"]:
+            matches.extend(progress_rows.get(analysis_id, {}).get(key, []))
+        status = "not_started"
+        if any(row.status == "已核对" and row.evidence_ids for row in matches):
+            status = "verified"
+        elif any(row.status == "暂停" for row in matches):
+            status = "paused"
+        elif any(row.status == "待提交作品" for row in matches):
+            status = "submission_pending"
+        elif any(row.status == "进行中" for row in matches):
+            status = "in_progress"
+        action["progress_status"] = status
+        action["actual_hours"] = sum(int(row.actual_hours or 0) for row in matches)
+        overrides = [row.estimated_hours_override for row in matches
+                     if isinstance(row.estimated_hours_override, int)]
+        action["pending_override_hours"] = max(overrides) if overrides else None
 
     focus = None
     if current_analyses:

@@ -309,3 +309,38 @@ def test_normalized_whitespace_is_never_labelled_verbatim():
     quote, check = excerpt("使用  Python\n开发服务。", requirement)
     assert "Python" in quote
     assert check == "normalized_match"
+
+
+def test_candidate_budget_exhaustion_is_not_reported_as_no_candidate():
+    first = [{"evidence_id": f"e-{index}", "content": "Kubernetes 实践"} for index in range(2)]
+    second = [{"evidence_id": "e-late", "content": "Python 实践"}]
+
+    async def search(**kwargs):
+        if kwargs["query"].startswith("Kubernetes"):
+            return first, {"backend": "local"}
+        return second, {"backend": "local"}
+
+    reviews, diagnostics = _run(
+        review_requirements, _requirements(), _matches(python_status="unknown"),
+        search=search, budget=ReviewBudget(max_candidates=2, top_k=3),
+    )
+    late = next(row for row in reviews if row["requirement_name"] == "Python")
+    assert late["review_status"] != "no_candidate"
+    assert late["diagnostics"]["reason"] == "candidate_budget_exhausted"
+    assert diagnostics["partial_coverage"] is True
+
+
+def test_global_deadline_stops_later_requirements():
+    import asyncio
+
+    async def slow_search(**_):
+        await asyncio.sleep(0.02)
+        return [], {"backend": "local"}
+
+    _, diagnostics = _run(
+        review_requirements, _requirements(), _matches(python_status="unknown"),
+        search=slow_search,
+        budget=ReviewBudget(total_timeout_seconds=0.001, timeout_seconds=1.0),
+    )
+    assert diagnostics["status"] in {"not_checked", "degraded"}
+    assert diagnostics["requirements_attempted"] <= 1

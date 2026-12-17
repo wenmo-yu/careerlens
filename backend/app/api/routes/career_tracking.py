@@ -494,6 +494,21 @@ async def list_applications(
     return {"items": items, "stages": list(STAGES)}
 
 
+@router.get("/job-applications/{app_id}", response_model=dict)
+async def get_application(
+    app_id: str, user_id: str, session: Session,
+    authorization: Annotated[str | None, Header()] = None,
+) -> dict:
+    """T01: exact user-scoped read for application deep links."""
+    await authorize_user(
+        session, user_id=user_id, authorization=authorization, required_scope="read",
+    )
+    row = await session.get(JobApplication, app_id)
+    if row is None or row.user_id != user_id:
+        raise HTTPException(404, "Application not found")
+    return _application_out(row)
+
+
 @router.put("/job-applications/{app_id}", response_model=dict)
 async def update_application(
     app_id: str, payload: ApplicationUpdate, session: Session,
