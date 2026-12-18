@@ -26,7 +26,7 @@ print('接上第 37 课：fencing 拒绝旧执行 =', l['fencing_rejects_stale']
 
 `runs.py` 的 stream 端点（`GET /runs/{id}/stream`）做一件事：从客户端给的 `Last-Event-ID` 开始，把该 Run 之后的新事件按 `seq` 推给客户端。
 
-事件存 `run_events` 表，每条带 `seq`。`append_event`（`store.py` 第 150 行）写事件时用 `generation=run.fencing_token`——事件也带代次，旧执行的事件能被识别。
+事件存 `run_events` 表，每条带 `seq`。`event`（`store.py` 第 129 行起，generation 在第 150 行）写事件时用 `generation=run.fencing_token`——事件也带代次，旧执行的事件能被识别。
 
 **为什么不用 WebSocket**：SSE 是单向流（服务端→客户端），正好够用；浏览器原生支持重连与 Last-Event-ID；比 WebSocket 简单，不需要双向通道。项目选它是因为"进度推送"是单向需求。
 

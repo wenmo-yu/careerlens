@@ -29,10 +29,10 @@ print('接上第 31 课：受控分工 =', s['orchestration'])
 | Provider | 类 | 特点 |
 | --- | --- | --- |
 | Demo | `DemoProvider`（第 54 行） | 确定性输出，无需密钥，可复现 |
-| OpenAI 兼容 | `OpenAICompatibleProvider`（第 70 行） | 走 `AI_PROVIDER` / `AI_BASE_URL` / `AI_MODEL` 配置 |
+| OpenAI 兼容 | `OpenAICompatibleProvider`（第 80 行） | 走 `AI_PROVIDER` / `AI_BASE_URL` / `AI_MODEL` 配置 |
 | 本地 | 同上，配 Ollama 等兼容端点 | 无需云密钥 |
 
-`_get_llm_provider_for(role, model)`（第 212 行）按角色选 provider。还有 `MODEL_ROLE_BINDINGS` 这样的配置，让不同角色（画像抽取、JD 解析、Agent）用不同模型。
+`_get_llm_provider_for(role, model)`（第 227 行）按角色选 provider。还有 `MODEL_ROLE_BINDINGS` 这样的配置，让不同角色（画像抽取、JD 解析、Agent）用不同模型。
 
 ### 代码走读：按角色绑定模型，缓存键是 (role, model)
 
