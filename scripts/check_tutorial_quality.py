@@ -116,7 +116,7 @@ def check_fence_markers(files: list[Path]) -> list[str]:
         text = path.read_text(encoding="utf-8", errors="replace")
         if "answer(" not in text or "可运行" not in text:
             continue
-        for match in re.finditer(r"```(\w*)\n(.*?)```", text, re.S):
+        for match in re.finditer(r"```(\w*)\n(.*?)```", text, re.DOTALL):
             lang, body = match.group(1), match.group(2)
             if "request(" not in body or "def answer(" not in body:
                 continue
@@ -153,7 +153,7 @@ def check_index_consistency() -> list[str]:
             reco_text = recos.read_text(encoding="utf-8")
             headings = {
                 m.group(1).split(" · ", 1)[0]: m.group(1)
-                for m in re.finditer(r"^## (A\d · .+)$", text, re.M)
+                for m in re.finditer(r"^## (A\d · .+)$", text, re.MULTILINE)
             }
             # Only tasks that the recommender actually maps need to be in sync.
             for task_id in set(re.findall(r'taskId: "(A\d)"', reco_text)):
@@ -344,12 +344,43 @@ def check_bridge_contract() -> list[str]:
                 problems.append(f"bridge imports production backend: {rel(path)}")
     return problems
 
+def check_match_status_contract(files: list[Path]) -> list[str]:
+    """Current tutorials must describe the four match states, not the retired three.
+
+    jobs.py::classify_match returns unknown when no legal evidence exists; gap is
+    reserved for a user-confirmed missing skill. Archived lessons are exempt.
+    """
+    problems: list[str] = []
+    forbidden = (
+        ("classify_match——三档", "uses the retired three-state match wording"),
+        ("三档判定", "uses the retired three-state match wording"),
+        ("statuses': ['strong','partial','gap']", "lists three match states in state output"),
+        ("画像没有 Python | gap", "maps missing evidence to gap instead of unknown"),
+    )
+    for path in files:
+        if "旧版" in path.parts:
+            continue
+        # Keep the guard tight: only the lessons that teach the match states.
+        taught = {
+            "23-匹配分与缺口.md", "22-岗位要求抽取.md",
+            "24-学习排期改一个变量看计划怎么变.md",
+        }
+        if path.name not in taught and "匹配" not in path.name and "面试" not in path.name:
+            continue
+        text = path.read_text(encoding="utf-8")
+        for needle, why in forbidden:
+            if needle in text:
+                problems.append(f"{rel(path)} {why}: {needle!r}")
+    return problems
+
+
 def main() -> int:
     files = collect_markdown()
     problems: list[str] = []
     problems += check_private_docs(files)
     problems += check_source_paths(files)
     problems += check_fence_markers(files)
+    problems += check_match_status_contract(files)
     problems += check_index_consistency()
     problems += check_state_contract()
     problems += check_retrieval_contract()

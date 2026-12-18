@@ -22,7 +22,7 @@ print('接上第 36 课：门禁顺序 =', i['check_before_gate'])
 
 ## 第 1 块：领取 Run 就是拿租约
 
-`store.py::claim_next`（第 287 行）找可领取的 Run：
+`store.py::claim_next`（第 315 行）找可领取的 Run：
 
 ```python
 where(
@@ -33,7 +33,7 @@ where(
 .order_by(AgentRun.lease_until)
 ```
 
-领到后（`claim_next` 第 336-341 行）：
+领到后（`claim_next` 第 365-368 行）：
 
 ```python
 run.fencing_token += 1
@@ -66,7 +66,7 @@ if loop.time() - renewed >= lease_seconds - interval:
 
 系统在写事件/结算时检查 token：只有 `claim.fencing_token == run.fencing_token` 才允许写。A 的 3 ≠ 当前的 4，被拒。
 
-`store.py` 里 `append_event`（第 150 行）用 `generation=run.fencing_token`，以及 `interrupt` / `release_lease`（第 275、346 行）都递增 token——确保旧代次的执行写不进来。
+`store.py` 里 `event`（第 129 行起）把 `generation=run.fencing_token` 写进事件（第 150 行），`interrupt`（第 373 行）递增 token，终态清理由 `end`（第 229 行起）完成——确保旧代次的执行写不进来。
 
 <details>
 <summary>一张图（租约接管与 fencing）</summary>
@@ -124,13 +124,13 @@ async def heartbeat(session, claim) -> bool:
     )) is not None
 ```
 
-**这是关键设计**：续租、写事件、结算都用 `WHERE *live_claim(claim)`。如果 Worker A 拿着旧 token=3 想续租或写结果，而 run 的 token 已经是 B 的 4，`UPDATE ... WHERE fencing_token=3` 匹配不到任何行——**写回自然失败，不是靠应用层 if 判断**。
+**这是关键设计**：续租与结算前锁定用 `WHERE *live_claim(claim)`；写事件把 `generation` 记入事件，Agent 工作台另有代次守卫。如果 Worker A 拿着旧 token=3 想续租或锁定写回，而 run 的 token 已经是 B 的 4，`UPDATE ... WHERE fencing_token=3` 匹配不到任何行——**写回自然失败，不是靠应用层 if 判断**。
 
 为什么这样更好：
 
 1. **原子性**：检查和写入在同一个 SQL 语句里，没有"先查再写"的竞态窗口（对比第 35 课 event_seq 的道理）。
 2. **绕过不了**：就算某段代码忘了手动检查 token，只要它用 `live_claim` 构造 WHERE，数据库就会挡住旧代次写回。
-3. **一个条件函数复用到所有写回**：heartbeat、append_event、settle 共用 `live_claim`，规则不漂移。
+3. **一个条件函数复用到续租与写回锁定**：`heartbeat`、`lock_claim` 共用 `live_claim`；写事件把 `generation` 记入事件，Agent 工作台的 `append_event` / `settle` 另有 `require_active_execution` 守卫，规则不漂移。
 
 `lease_until > now_seconds()` 这第六条也重要——租约过期的执行者，token 再新也不能写。
 

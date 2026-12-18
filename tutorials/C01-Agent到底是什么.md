@@ -240,6 +240,16 @@ checkpoint 保存图的执行状态，多轮对话的历史消息另存数据库
 - **研究助手**会分解问题、找来源、整理带引用的结果。遇到冲突材料时，哪个步骤负责把冲突显示出来？ [Gemini Deep Research](https://gemini.google/overview/deep-research/)
 - **编排工具**可以把「读订单 → 判断售后条件 → 转人工」画成固定节点；LangGraph 和 Dify 都提供这类组织方式。 [Dify 文档](https://docs.dify.ai/en/home) · [LangGraph 概览](https://docs.langchain.com/oss/python/langgraph/overview)
 
+## 想一想：三个判断，自查是否真懂
+
+不用电脑，回答三道题，每道都要能说出理由：
+
+1. "一个 if-else 加一个 API 调用，算不算 Agent？"——想一想 Agent 和普通程序的区别到底在哪（提示：谁决定下一步）。
+2. "模型说'我查到了证据'，但没给你 ID，你能核对吗？"——这指向 CareerLens 哪条设计原则？
+3. 如果 Agent 的每一步都固定写死，它和普通脚本有什么区别？什么时候才需要"让模型决定下一步"？
+
+答不出第 2 题，回到 [C02 证据与断言](C02-证据与断言.md) 再读一遍"可追溯"。
+
 ## 下一步
 
 带上第一次和第三次找到的材料，去 [02 提示词与证据](C03-提示词怎样用证据.md)看它们怎样进入模型请求、角色怎么标、以及编号正确之后还要检查什么。想先看「状态、节点、边」在代码里怎么落到一起，可以跳到 [05 LangGraph 与工作流](C06-工作流与LangGraph.md)。

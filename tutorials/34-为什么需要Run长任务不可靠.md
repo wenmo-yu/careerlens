@@ -120,13 +120,13 @@ flowchart TB
 
 ## 第 4 块：先提交、后执行的语义
 
-`submit_turn`（`store.py` 第 165 行）在一个事务里做三件事：
+`runtime/agent/store.py::submit_turn`（第 203 行起）在一个事务里做三件事：
 
-1. `append_message()` 写用户消息；
-2. 建 `AgentRun`；
+1. 校验会话、角色与 actor token，并比对 `request_hash` 做幂等；
+2. 建 `AgentRun`（payload 里 `user_input_pending=True`）；
 3. 写一条 `run.queued` 事件。
 
-事务保证"消息和 Run 要么一起在、要么一起不在"。这就是第 02 课讲的"不会出现消息有了、Run 丢了"。
+事务保证 Run 和 `run.queued` 事件要么一起在、要么一起不在。用户消息由领取 Run 的 Worker 在后续步骤追加，不会先于 Run 落库——这就是第 02 课讲的"不会出现消息有了、Run 丢了"。
 
 `request_key` 的唯一约束 `(user_id, request_key)`（`uq_run_user_request_key`）让同一个请求重放不会建第二条 Run——第 36 课展开。
 
