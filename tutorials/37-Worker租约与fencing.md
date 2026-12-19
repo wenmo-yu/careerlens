@@ -1,97 +1,203 @@
 # 37 · Worker 租约与 fencing：两个 Worker 抢同一任务怎么办
 
-第 36 课解决了"重复提交"。这一课解决"重复执行"：如果一个 Worker 卡住，租约过期后另一个 Worker 接手，旧 Worker 醒来还想写结果——系统必须拒绝它。`lease_owner` / `lease_until` / `fencing_token` 三件套就是干这个的。 [上一课：36 幂等](36-幂等同键返回同任务.md) · 下一课：38 SSE 事件流
+第 36 课你保证了"同样的请求不会建两个任务"。这一课解决另一个真实故障：**Worker 领了任务，卡住了，被判定死亡，另一个 Worker 接手做完了——这时第一个 Worker 又醒了，拿着旧结果来写。系统应该听谁的？**
 
-**对应版本**：按当前 `backend/app/runtime/store.py::claim_next` 与 `worker.py::keep_lease` 核对。
-**对应源码**：`backend/app/runtime/store.py`、`backend/app/runtime/worker.py`、`backend/app/models/run.py`。
+阅读约 40 分钟，动手约 45 分钟。 [上一课：36 幂等同键返回同任务](36-幂等同键返回同任务.md) · 下一课：38 SSE 事件流与持久 seq
+
+**对应源码**：`backend/app/runtime/store.py::{claim_next,event,interrupt,live_claim}`、`backend/app/runtime/worker.py::keep_lease`、`backend/app/models/run.py`。
 **前置**：第 36 课的 `state/idempotency.json`。
-**本篇产出**：`state/lease.json`——租约与 fencing 的对照。
+**本篇产出**：`state/lease.json`——租约代次与 fencing 拒绝的对照。
 
 ---
 
-## 先把上一课的产出接上
+## 先看最终效果：学完你能做出什么
 
-```bash
-python3 -c "
-import sys; sys.path.insert(0, 'examples/tutorials')
-from course.state import read
-i = read('idempotency')
-print('接上第 36 课：门禁顺序 =', i['check_before_gate'])
-"
+学完这一课，你用一个**假时钟**（不真的 sleep）模拟出这段过程：
+
+```text
+t=0    Worker A 领取 Run，generation=1，租约有效
+t=30   推进时钟到租约过期，A 被标记中断
+t=31   Worker B 领取同一个 Run，generation=2
+t=32   A 醒来，持 generation=1 写回  → 拒绝
+t=33   B 持 generation=2 写回        → 接受，结果保留
 ```
 
-## 第 1 块：领取 Run 就是拿租约
+关键不是让 A"消失"，而是让系统能分辨"这是旧代次的写入"并拒绝它。这就是 fencing。
 
-`store.py::claim_next`（第 315 行）找可领取的 Run：
+## 上一课留下的问题
+
+第 36 课的幂等保证了"同一个请求键只建一个任务"。但任务建好后，由一个 Worker 执行。如果 Worker 卡住：
+
+- 不做租约：任务永远卡在 running，没人救。
+- 做租约但没 fencing：B 接手做完后，A 醒来又把旧结果写回去，覆盖 B 的正确结果。
+
+先看三个容易混的概念：
+
+| 概念 | 是什么 | 解决什么 |
+| --- | --- | --- |
+| 任务意图 | "要分析这份 JD" | 同一个任务，谁来做都一样 |
+| 租约有效期 | 一段时间内你有权做 | 卡死的任务能被别人接管 |
+| fencing（围栏） | 新旧代次的写入边界 | A 的旧结果不能覆盖 B 的新结果 |
+
+**意图相同，不代表两次执行可以都写。** 这是这一课的核心。
+
+## 第一层：理解租约 + fencing 的配合
+
+用一个生活类比：你借了一本书（领了租约），图书管理员给你一个借阅号（generation）。你借太久没还，管理员把书借给别人，并给了新借阅号。你后来拿旧借阅号来还书——管理员一看号码过期，拒绝。
+
+对应到代码：
+
+- **租约**：`lease_until` 时间戳，过期前只有持租约的 Worker 能续租/写。
+- **generation / fencing_token**：每次接管递增的整数。写回时带上它，服务端比对当前值，不一致就拒绝。
+
+看生产源码里的代次（`backend/app/runtime/store.py`）：
 
 ```python
-where(
-    AgentRun.lease_owner.is_(None),
-    AgentRun.status == "queued",
-    or_(AgentRun.lease_until.is_(None), AgentRun.lease_until <= now),
-)
-.order_by(AgentRun.lease_until)
-```
-
-领到后（`claim_next` 第 365-368 行）：
-
-```python
+# 领取时递增 fencing_token（claim_next，第 315 行起）
+run.status = "running"
 run.fencing_token += 1
 run.lease_owner = owner
 run.lease_until = now_seconds() + settings.run_lease_seconds
-return Claim(run.id, ..., run.fencing_token, ...)
+
+# 写事件时把代次记进事件（event，第 129 行起）
+session.add(RunEvent(
+    run_id=run.id, ..., seq=seq,
+    generation=run.fencing_token,   # 事件打上当前代次标记
+    event_type=kind, data=data,
+))
+
+# 中断时再递增，让旧代次失效（interrupt，第 373 行）
+run.fencing_token += 1
 ```
 
-三件事一起发生：**fencing token 递增、写入 owner、设定到期时间**。token 随每次领取递增，是判断"谁是当前合法执行者"的凭据。
-
-## 第 2 块：续租——长任务不能让租约过期
-
-`worker.py::keep_lease`（第 51 行）起一个后台任务定期续租：
+注意源码里 fencing 靠的是**数据库层的条件更新**，不是应用层一句 `if token != current: return`。真正挡住旧执行的是 `store.py::live_claim`（第 385 行）——它把一个执行者的代次、owner、租约是否过期拼成 `WHERE` 条件：
 
 ```python
-lease_seconds = get_settings().run_lease_seconds
-interval = min(2, lease_seconds / 3)
-...
-if loop.time() - renewed >= lease_seconds - interval:
-    await renew_lease(...)
+def live_claim(claim):
+    return (
+        AgentRun.id == claim.run_id,
+        AgentRun.status == "running",
+        AgentRun.lease_owner == claim.owner,
+        AgentRun.fencing_token == claim.token,   # 代次不符就匹配不到
+        AgentRun.lease_until > now_seconds(),
+    )
 ```
 
-每 2 秒（或租约期的 1/3）检查一次，快到期就续。这样正常运行的长任务不会因超时被别人抢走。
+`heartbeat`（续租）和 `lock_claim`（结算前锁定）都用 `UPDATE ... WHERE *live_claim(claim)`。为什么不在应用层判断？因为两个 Worker 可能同时写，应用层的 `if` 有竞态——两个进程都读到"我是最新的"，都写进去。数据库的条件更新在同一个语句里完成"检查 + 写入"，保证只有一个成功。
 
-**注意**：租约过期不是"任务失败"，是"原执行者失联"的判定。如果原 Worker 还在正常跑，续租会一直续下去。
+> 别混：`check_write_scope` 也存在，但它管的是**资源作用域是否过期**（抛 `StaleInput`），用在画像、报告等写操作上；Worker 租约这层的 fencing 是 `fencing_token` + `live_claim`。两者都是"过期写回要拒绝"，但作用在不同对象上。
 
-## 第 3 块：fencing——拒绝旧执行写回
+## 第二层：用假时钟写可观察的接管实验
 
-关键场景：Worker A 持有 token=3，卡住了，租约过期。Worker B 领取，token 递增到 4。这时 A 醒来，拿着 token=3 想写结果。
+真实并发需要 sleep 等待超时，慢且不稳定。教学用**假时钟**：把"现在"做成一个变量，想推进就推进。
 
-系统在写事件/结算时检查 token：只有 `claim.fencing_token == run.fencing_token` 才允许写。A 的 3 ≠ 当前的 4，被拒。
+新建 `my-practice/lease_practice.py`：
 
-`store.py` 里 `event`（第 129 行起）把 `generation=run.fencing_token` 写进事件（第 150 行），`interrupt`（第 373 行）递增 token，终态清理由 `end`（第 229 行起）完成——确保旧代次的执行写不进来。
+```python
+class FakeClock:
+    def __init__(self):
+        self.now = 0
 
-<details>
-<summary>一张图（租约接管与 fencing）</summary>
+    def advance(self, seconds):
+        self.now += seconds
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, sans-serif","fontSize":"14px","lineColor":"#55746c","edgeLabelBackground":"#f4f8f6"},"flowchart":{"nodeSpacing":20,"rankSpacing":26,"curve":"basis"}}}%%
-flowchart TB
-    accTitle: 租约过期接管与 fencing token 拒绝旧执行
-    accDescr: Worker A 领 Run 得 token=3 并续租，卡住后租约过期被标记中断，Worker B 领取后 token 递增为 4；A 醒来持 token=3 写回时被系统拒绝。
-    A["Worker A 领取<br/>token=3, lease"] --> K["正常续租"]
-    K --> S["A 卡住，租约到期"]
-    S --> I["interrupt: lease_expired<br/>token 递增"]
-    I --> B["Worker B 领取<br/>token=4"]
-    B --> W["B 合法执行"]
-    S -. "A 醒来" .-> OLD["A 持 token=3 写回"]
-    OLD --> REJ["拒绝：token 不匹配"]
+class Lease:
+    def __init__(self, clock, owner, generation, ttl=10):
+        self.clock = clock
+        self.owner = owner
+        self.generation = generation
+        self.lease_until = clock.now + ttl
+
+    def is_expired(self):
+        return self.clock.now >= self.lease_until
+
+    def renew(self):
+        self.lease_until = self.clock.now + 10
 ```
 
-**文字版**：A 拿 token=3 并续租；卡住后租约过期，系统标记中断；B 领取 token=4 合法执行；A 醒来持旧 token 写回被拒。
+逐行解释：
 
-</details>
+- `FakeClock.now` 是整数，不依赖真实时间。`advance(30)` 一下跳过 30 秒——测试瞬间完成，可重复。
+- `Lease.is_expired()` 用 `>=` 判断：到期那一刻就算过期。边界要测。
+- `renew()` 把到期时间重置为"现在 + ttl"。只有持租约者能续租。
 
-## 第 4 块：数据库层约束兜底
+### 第 1 步：写"按代次比较才能落地"的写入函数
 
-`ck_running_has_lease` 约束（第 35 课讲过）保证 running 状态必须有租约。加上 fencing token，两层保护：
+```python
+def write_result(run, owner_generation, value, log):
+    if owner_generation != run["generation"]:        # ① fencing 检查
+        log.append(f"拒绝：持有 {owner_generation}，当前 {run['generation']}")
+        return False
+    run["result"] = value                            # ② 才允许写
+    log.append(f"接受：generation={owner_generation}, result={value}")
+    return True
+```
+
+**① 为什么必须先比较**：这是围栏。旧代次的写入在这里被挡住，不能碰 `run["result"]`。
+**② 为什么写在检查之后**：顺序反了就会先覆盖再发现错误，无法回滚。
+
+### 第 2 步：把整个接管过程跑出来
+
+```python
+clock = FakeClock()
+run = {"generation": 1, "result": None}
+log = []
+
+lease_a = Lease(clock, "A", generation=1, ttl=10)
+assert write_result(run, 1, "A的部分结果", log)       # A 正常写，接受
+
+clock.advance(11)                                     # 推进到 A 租约过期
+assert lease_a.is_expired()
+
+run["generation"] = 2                                 # B 接管，代次递增
+lease_b = Lease(clock, "B", generation=2, ttl=10)
+assert write_result(run, 1, "A的迟到结果", log) is False  # A 醒来写 → 拒绝
+assert write_result(run, 2, "B的最终结果", log) is True   # B 写 → 接受
+
+assert run["result"] == "B的最终结果"                  # 最终结果是 B 的
+print("\n".join(log))
+```
+
+预期输出：
+
+```text
+接受：generation=1, result=A的部分结果
+拒绝：持有 1，当前 2
+接受：generation=2, result=B的最终结果
+```
+
+最后那条断言是全课重点：**A 的迟到写入没有覆盖 B 的结果**。
+
+## 第三层：故意制造三个失败
+
+1. **删掉 fencing 检查**（注释掉第①行）：A 的迟到写入会覆盖 B 的结果。跑测试看到 `run["result"] == "A的迟到结果"`——这就是没有围栏的灾难。补回检查。
+2. **把 `is_expired` 的 `>=` 改成 `>`**：在恰好到期那一刻（t=10），A 还没算过期，还能续租。写一个 t=10 的边界测试抓住它。
+3. **让 B 用 A 的 generation 写**：`write_result(run, 1, ...)` 在 B 接管后应该被拒。确认代次是"绑定的"，不是"谁都能用"。
+
+这三个实验分别对应：围栏存在、过期边界、代次不可伪造。
+
+## 第四层：回到生产源码
+
+生产里 fencing 不是应用层 if，而是数据库条件更新。看 `store.py::event`（第 129 行起）——每个事件都带 `generation=run.fencing_token`：
+
+```python
+session.add(RunEvent(
+    run_id=run.id, ..., seq=seq,
+    generation=run.fencing_token,   # 事件打上当前代次标记
+    event_type=kind, data=data,
+))
+```
+
+而 `interrupt`（第 373 行）会递增 token、`end`（第 229 行起）在终态时清掉租约，确保旧代次的执行写不进来。真正拦截旧写回的是 `live_claim` 里的 `fencing_token == claim.token`：
+
+```python
+# heartbeat 续租：只有代次、owner、租约都匹配的行才更新成功
+update(AgentRun).where(*live_claim(claim)).values(lease_until=...)
+```
+
+**为什么要数据库层做**：两个 Worker 同时写时，应用层的 `if` 有竞态窗口（都读到"我是最新"）。数据库用行锁 + 条件更新（`UPDATE ... WHERE fencing_token = current AND ...`）保证只有一个成功。教学版用单线程模拟逻辑，生产版靠数据库保证原子性——**逻辑相同，保证强度不同**。
+
+还有一个兜底：DB 约束 `ck_running_has_lease` 保证 running 状态必须有租约。两层保护：
 
 | 保护 | 防什么 |
 | --- | --- |
@@ -100,73 +206,25 @@ flowchart TB
 | fencing token | 旧执行不能写回 |
 | DB 约束 | 不允许无租约的 running |
 
-### 代码走读：fencing 是一个 SQL WHERE，不是应用层的 if
+## 独立挑战：事件游标（接第 38 课）
 
-第 3 块说"检查 token"，具体怎么检查？看 `store.py::live_claim`——所有写回操作都带这六个条件：
+第 38 课讲 SSE 断线重连，需要一个"游标"告诉客户端"你看到哪了"。请给上面的实验加一个 `seen_seq`：
 
-```python
-# backend/app/runtime/store.py（当前源码）
-def live_claim(claim: Claim):
-    return (
-        AgentRun.id == claim.run_id,
-        AgentRun.user_id == claim.user_id,
-        AgentRun.status == "running",
-        AgentRun.lease_owner == claim.owner,          # ① 还是这个人持有吗
-        AgentRun.fencing_token == claim.token,        # ② 还是这一代吗
-        AgentRun.lease_until > now_seconds(),         # ③ 租约还没过期吗
-    )
+1. 每次写事件时给它一个递增的 seq。
+2. 客户端重连时带上 `seen_seq`，系统只返回 seq 更大的新事件。
+3. 测试"读取历史但不重复显示已见事件"。
 
-async def heartbeat(session, claim) -> bool:
-    return (await session.scalar(
-        update(AgentRun).where(*live_claim(claim))    # ← 六条件都满足才更新
-        .values(lease_until=now_seconds() + get_settings().run_lease_seconds)
-        .returning(AgentRun.id)
-    )) is not None
-```
-
-**这是关键设计**：续租与结算前锁定用 `WHERE *live_claim(claim)`；写事件把 `generation` 记入事件，Agent 工作台另有代次守卫。如果 Worker A 拿着旧 token=3 想续租或锁定写回，而 run 的 token 已经是 B 的 4，`UPDATE ... WHERE fencing_token=3` 匹配不到任何行——**写回自然失败，不是靠应用层 if 判断**。
-
-为什么这样更好：
-
-1. **原子性**：检查和写入在同一个 SQL 语句里，没有"先查再写"的竞态窗口（对比第 35 课 event_seq 的道理）。
-2. **绕过不了**：就算某段代码忘了手动检查 token，只要它用 `live_claim` 构造 WHERE，数据库就会挡住旧代次写回。
-3. **一个条件函数复用到续租与写回锁定**：`heartbeat`、`lock_claim` 共用 `live_claim`；写事件把 `generation` 记入事件，Agent 工作台的 `append_event` / `settle` 另有 `require_active_execution` 守卫，规则不漂移。
-
-`lease_until > now_seconds()` 这第六条也重要——租约过期的执行者，token 再新也不能写。
-
-**先预测，再核对**：
-
-| 情形 | 预期 |
-| --- | --- |
-| A 正常续租 | 不会被 B 抢 |
-| A 卡住，租约过期 | B 接管 |
-| A 醒来写结果 | 被 fencing 拒绝 |
-| 手动删掉租约但状态还是 running | DB 约束拒绝这种状态 |
-
-## 第 5 块：只改一个变量
-
-**只改的变量**：`run_lease_seconds` 设置得非常短（比如 1 秒）。
-
-| 配置 | 后果 |
-| --- | --- |
-| 正常租约（如 30s） | 续租跟得上，任务稳定 |
-| 过短租约 | 续租来不及，任务频繁被误判失联、反复接管 |
-
-这解释了为什么续租间隔是 `min(2, lease_seconds/3)`——留足余量。
-
-## 第 6 块：诚实边界
-
-- 租约与 fencing 是**机制**，源码与测试证明它们按设计工作；
-- 真实分布式环境下的时钟偏差、网络分区下的表现，本课没有真实验证；
-- 这是单机/同进程多 Worker 项目的实现，不等于经过大规模分布式验证。
+用合成事件列表测试，不碰真实数据库。这个练习把 fencing 的"代次"和 SSE 的"游标"接起来——两者都是"用序号标记进度"。
 
 ## 能证明什么 / 不能证明什么
 
 | 档位 | 本课能给出的东西 | 依据 |
 | --- | --- | --- |
-| 源码事实 | 领取、续租、fencing 递增、DB 约束 | `store.py`、`worker.py`、`models/run.py` |
-| 你的推演 | 为什么 token 能防旧执行 | 设计分析 |
-| 未验证 | 真实网络分区、时钟偏差、大规模并发 | 未实测 |
+| 本机验证 | 假时钟模拟的接管全过程；旧代次写被拒；三个失败实验按预期 | 你的断言 |
+| 源码事实 | `generation`/`fencing_token` 递增、事件带 generation、写回校验、DB 约束 | `store.py`、`run.py` 源码 |
+| 未验证 | 真实多机并发、数据库事务隔离级别、防重试计费、重连 SSE | 假时钟单线程模拟，**未验证** |
+
+**不要用玩具示例声称生产的多机一致性已经验证**。教学版让你理解 fencing 的逻辑，生产版的正确性靠数据库事务保证，那需要真实并发测试。
 
 ## 本篇产物 → 被谁用
 
@@ -175,17 +233,14 @@ python3 -c "
 import sys; sys.path.insert(0, 'examples/tutorials')
 from course.state import write
 write('lease', {
-  'claim_sets': ['fencing_token++','lease_owner','lease_until'],
-  'renew': 'min(2s, lease/3)',
-  'fencing_rejects_stale': True,
-  'db_constraint': 'ck_running_has_lease'
+  'concepts': ['lease','renew','expiry','generation','fencing'],
+  'key_rule': 'write only if owner_generation == current_generation',
+  'rejected': 'stale generation write (A after B took over)',
+  'production': 'DB conditional update + ck_running_has_lease constraint',
+  'boundary': 'expired when now >= lease_until'
 })
 print('已写入 state/lease.json')
 "
 ```
 
-下一课 [38 SSE 事件流与持久 seq](38-SSE事件流与持久seq.md) 会把第 35 课的 event_seq 接到前端——断线怎样续看、AbortSignal 怎样中断订阅。
-
-## 下一步
-
-第 38 课拆 `api/routes/runs.py` 的 stream 端点与 `frontend/lib/api.ts::streamRun`：Last-Event-ID 游标、AbortSignal.any、轮询兜底。
+下一课 [38 SSE 事件流与持久 seq](38-SSE事件流与持久seq.md) 会用 `UPDATE ... RETURNING` 讲事件序号怎么在并发下依然连续——今天你写的事件游标会派上用场。
