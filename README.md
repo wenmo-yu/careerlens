@@ -8,7 +8,7 @@
 
 从 RAG、Agent Loop、MCP 到 Agent Harness：先跑通，再跟做，再读源码，最后交出一个经得起追问的个人项目。
 
-[**免安装体验案例**](https://wenmo-yu.github.io/careerlens/demo-case/) · [跑通最小 Agent](examples/tutorials/course/mini_agent/README.md) · [开始学习](tutorials/README.md) · [源码精读 S01–S10](docs/source-reading-guide.md) · [项目改造](tutorials/个人作品/README.md) · [面试准备](tutorials/附/面试问答参考.md)
+[**免安装体验案例**](https://wenmo-yu.github.io/careerlens/demo-case/) · [四关互动实验](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/) · [跑通最小 Agent](examples/tutorials/course/mini_agent/README.md) · [开始学习](tutorials/README.md) · [源码精读 S01–S10](docs/source-reading-guide.md) · [项目改造](tutorials/个人作品/README.md) · [面试准备](tutorials/附/面试问答参考.md)
 
 `Python` · `LangGraph` · `RAG` · `MCP` · `FastAPI` · `Next.js` · `Tauri` · `MIT`
 
@@ -73,7 +73,7 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 ![CareerLens 职业工作台：当前目标、建议下一步、投递跟进与已整理材料](docs/assets/workbench-overview-ui.jpg)
 
-这是当前 Web 与 Windows 桌面共用的工作台，使用林澈的虚构案例数据。想不安装先体验，打开[免安装公开案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/)：按六步引导核对证据、判断岗位、调整排期、下载报告和简历，每一步都可以操作或跳过。
+这是当前 Web 与 Windows 桌面共用的工作台，使用林澈的虚构案例数据。想不安装先体验，打开[免安装公开案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/)：按六步引导核对证据、判断岗位、调整排期、下载报告和简历，每一步都可以操作或跳过。想动手做决策，再试[四关互动实验](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/)——证据判断题、按公式实算的计分实验、开发者视角和 Agent 执行回放。
 
 更多界面分区与操作路径见[界面导览](docs/showcase.md)；想复现这些机制，可以从[开发学习中心](https://wenmo-yu.github.io/careerlens/demo-case/learn/)进入课程。
 
@@ -245,6 +245,7 @@ careerlens/
 | 方式 | 需要什么 | 适合 |
 | --- | --- | --- |
 | [免安装公开案例](https://wenmo-yu.github.io/careerlens/demo-case/) | 浏览器 | 先看产品怎么用，不装任何东西 |
+| [四关互动实验](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/) | 浏览器 | 做证据判断、动态计分、开发者视角与 Agent 回放实验 |
 | Docker Compose | Git + Docker Desktop / Engine + Compose v2 | 完整 Web 工作台与 API |
 | Windows 安装预览 | Windows x64 | 桌面宿主、托盘与后台任务 |
 | 源码构建 | Python 3.11+、Node 22、pnpm 10 | 改代码、跑测试、做二次开发 |
