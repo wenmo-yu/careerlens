@@ -30,6 +30,7 @@ export default function DemoGuide() {
         <a className="site-button site-button-outline" href={siteHref(complete ? "/learn" : "/workspace?demo=1")}>
           {complete ? "进入开发学习中心" : "自由探索"}
         </a>
+        <a className="site-button site-button-outline" href={siteHref("/demo/experiments")}>做四个互动实验</a>
         {complete && <a href={siteHref("/start")}>用自己的资料开始 →</a>}
       </div>
     </section>

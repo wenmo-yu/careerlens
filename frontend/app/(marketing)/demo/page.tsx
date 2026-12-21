@@ -14,6 +14,7 @@ export default function DemoPage() {
         <p>{demoStory.summary} 你会核对一条项目证据、调整每周时间，并带走一份可下载的报告。</p>
         <div className="landing-actions">
           <a className="site-button site-button-dark" href={siteHref("/demo/guide")}>用虚构资料走一遍</a>
+          <a className="site-button site-button-outline" href={siteHref("/demo/experiments")}>做四个互动实验</a>
           <a className="site-button site-button-outline" href={siteHref("/workspace?demo=1")}>自由探索</a>
         </div>
         <p className="landing-boundary">练习在当前窗口保存。无需登录、密钥或上传个人资料。</p>
