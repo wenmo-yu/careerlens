@@ -32,8 +32,8 @@ python3 examples/tutorials/course/smoke.py       # 环境自检
 | `wiki.json` | 15 | 编译出的 Wiki 页 | 16 |
 | `profile.json` | 18 | 带 evidence_ids 的画像 | 19/22 |
 | `jd.json` | 22 | 结构化岗位要求 | 23 |
-| `match.json` | 23 | 匹配分与缺口 | 24 |
-| `plan.json` | 24 | 学习周计划 | 25 |
+| `match.json` | 23（`step23_match.py`） | 真实算出的匹配分与四档结果 | 24 |
+| `plan.json` | 24（`step24_plan.py`） | 由 match.json 生成的真实排期 | 25 |
 | `session.json` | 30 | 两轮会话记录 | 31 |
 | `run.json` | 36 | 一次可重放的 Run | 38/39 |
 | `approval.json` | 39 | 审批与 digest | 40 |
@@ -53,11 +53,18 @@ python3 examples/tutorials/course/smoke.py       # 环境自检
 
 ```
 course/
-├── README.md        本文件
-├── state.py         读写 state/ 的标准库helper
-├── smoke.py         环境自检
-└── state/           你的本地工作数据（gitignore）
+├── README.md            本文件
+├── state.py             读写 state/ 的标准库 helper
+├── smoke.py             环境自检
+├── step06_evidence.py   第 06 课：写入第一条证据
+├── step07_dedup.py      第 07 课：去重
+├── step08_blocks.py     第 08 课：切块
+├── step23_match.py      第 23 课：真实算出四档匹配与分数 → match.json
+├── step24_plan.py       第 24 课：读 match.json 生成真实排期 → plan.json
+└── state/               你的本地工作数据（gitignore）
 ```
+
+**贯通示范（23→24）**：`python3 examples/tutorials/course/step23_match.py` 算出真实结果，`python3 examples/tutorials/course/step24_plan.py 6` 读它生成计划。改 step23 的夹具证据后依次重跑，分数、缺口、计划会一起变化——这是全书"数据链不断"的可运行样例。
 
 ## 从最小 Agent 到可启动的小应用：`bridge/`
 

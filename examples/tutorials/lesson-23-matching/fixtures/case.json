@@ -1,0 +1,23 @@
+{
+  "title": "AI Agent 开发实习",
+  "requirements": [
+    {"name": "Python", "priority": "required", "minimum_level": 3, "id": "r-py"},
+    {"name": "Docker", "priority": "required", "minimum_level": 3, "id": "r-docker", "alternative_group": "deploy"},
+    {"name": "Podman", "priority": "required", "minimum_level": 3, "id": "r-podman", "alternative_group": "deploy"},
+    {"name": "MCP", "priority": "preferred", "minimum_level": 3, "id": "r-mcp"},
+    {"name": "Kubernetes", "priority": "preferred", "minimum_level": 3, "id": "r-k8s"}
+  ],
+  "skills": {
+    "python": {"level": 4, "evidence_ids": ["ev-py-1", "ev-py-2"]},
+    "docker": {"level": 2, "evidence_ids": ["ev-docker-1"]}
+  },
+  "confirmed_gaps": ["kubernetes"],
+  "expected": {
+    "score": 55.0,
+    "statuses": {"Python": "strong", "Docker": "partial", "Podman": "unknown", "MCP": "unknown", "Kubernetes": "gap"}
+  },
+  "variants": [
+    {"name": "补 Docker 充分证据", "patch": {"docker": {"level": 4, "evidence_ids": ["ev-docker-1", "ev-docker-2"]}}, "expected_score": 66.7},
+    {"name": "MCP 本人确认缺口", "patch_gap": "mcp", "expected_score": 55.0}
+  ]
+}
