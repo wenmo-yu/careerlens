@@ -73,18 +73,27 @@ function ScoreExperiment() {
 /** 第三个互动模块：开发者视角，展示功能→课程→源码的映射。 */
 function DeveloperView() {
   const [open, setOpen] = useState(false);
+  const SOURCE_BASE = "https://github.com/wenmo-yu/careerlens/blob/main/";
   const mappings = [
-    { feature: "证据支持度", lesson: "06 / 21", source: "evidence.py", href: "evidence" },
-    { feature: "岗位匹配计分", lesson: "22 / 23", source: "jobs.py", href: "jobs" },
-    { feature: "学习排期", lesson: "24 / 25", source: "learning_path.py", href: "learning-path" },
-    { feature: "Agent 工具调用", lesson: "28 / 31", source: "career.py", href: "career" },
+    { feature: "证据支持度", lesson: "06 / 21",
+      source: "api/routes/evidence.py", label: "evidence.py" },
+    { feature: "岗位匹配计分", lesson: "22 / 23",
+      source: "services/jobs.py", label: "jobs.py" },
+    { feature: "学习排期", lesson: "24 / 25",
+      source: "services/learning_path.py", label: "learning_path.py" },
+    { feature: "Agent 工具调用", lesson: "28 / 31",
+      source: "graph/career.py", label: "career.py" },
   ];
   return <section className="exp-card">
     <h3>第三关 · 开发者视角</h3>
     <p className="exp-question">同一个界面，普通用户看结果，开发者看实现。打开开关，查看每个功能对应的课程与源码。</p>
     <label className="exp-toggle"><input type="checkbox" checked={open} onChange={(event) => setOpen(event.target.checked)} /> 开发者视角</label>
     {open && <table className="exp-map"><thead><tr><th>你看到的功能</th><th>课程</th><th>源码</th></tr></thead><tbody>
-      {mappings.map((row) => <tr key={row.feature}><td>{row.feature}</td><td><a href={lessonHref(row.lesson.split(" / ")[0])}>第 {row.lesson} 课</a></td><td><code>{row.source}</code></td></tr>)}
+      {mappings.map((row) => <tr key={row.feature}>
+        <td>{row.feature}</td>
+        <td><a href={lessonHref(row.lesson.split(" / ")[0])}>第 {row.lesson} 课</a></td>
+        <td><a href={`${SOURCE_BASE}backend/app/${row.source}`}><code>{row.label}</code></a></td>
+      </tr>)}
     </tbody></table>}
     <p className="exp-note">「查看实现原理」只是导航入口，不改变产品数据；源码链接指向公开仓库 main 分支。</p>
   </section>;

@@ -4,6 +4,13 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 教学体验与教程可信度收口（2026-12-21）
+
+- 新增免安装「四关互动实验」页（`demo/experiments/`）：证据判断题、按当前公式实算的动态计分实验、开发者视角映射、Agent 执行事件回放（明确标注模拟执行）。只读公开案例数据，不调用模型、不产生费用；配套 3 项计分契约测试。
+- 第 23 课贯通示范可运行：`step23_match.py` 真实算出四档结果与分数写入 `state/match.json`，`step24_plan.py` 读它生成 `state/plan.json`；改证据后分数与计划联动（实测补 Docker 证据 55%→66.7%、Docker 退出计划）。
+- 新增 `lesson-23-matching/` 渐进式教学工程样板（starter / solution / tests / fixtures）；参考实现 4 项测试通过、起点实现 4 项失败，验证测试能区分完成度。
+- 教程入口统一：首页与教程站「想先体验产品」优先指向免安装案例、本地 Docker 降为进阶；教程行号声明与源码逐条核对无过时；第 23/24 课产物段由规则笔记改为真实计算产物。
+
 ### W06 G2 启用链路补齐
 
 - 前端首页目标卡片在存储功能可用时提供确认保存与版本列表；同 digest 不重复保存，Demo 模式不请求新 API。TypeScript / ESLint / 单测 / 构建通过。
