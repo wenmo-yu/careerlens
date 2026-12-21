@@ -1,6 +1,7 @@
 - [从这里开始](tutorials/从这里开始.md)
 - [完整学习路线](tutorials/README.md)
 - [贯穿项目骨架](examples/tutorials/course/README.md)
+- [四关互动实验（浏览器直接玩）](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/)
 
 - **概念预备篇 C01–C18（零基础先看，只用浏览器）**
   - [概念篇说明](tutorials/C00-概念篇导读.md)

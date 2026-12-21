@@ -1,6 +1,6 @@
 # 最小示例脚本
 
-这里有六个练习。01–04 用 Python 标准库调用本机 Demo API。05 用标准库离线算排名。06 离线调用项目的评测代码，需要安装后端 Python 依赖。
+这里有六个小练习（01–06）和一个四目录样板工程（lesson-23）。01–04 用 Python 标准库调用本机 Demo API。05 用标准库离线算排名。06 离线调用项目的评测代码，需要安装后端 Python 依赖。
 
 跑 01–04 前，先按 [01 第一次跑起来](../../tutorials/旧版/上手/09-第一次跑起来.md) 启动默认 Compose（`AUTH_MODE=disabled`）。
 
@@ -50,6 +50,18 @@ python3 examples/tutorials/lesson-05-rrf/main.py --rankings "A,X,Y,B" "C,U,V,B"
 ```
 
 06 沿用[动手准备](../../tutorials/旧版/上手/11-环境与编号.md)里的后端 Python。从仓库根运行 `python examples/tutorials/lesson-06-eval/main.py`。预期打印两组召回率 `1.0` 和 `0.5`。
+
+## 四目录教学工程样板
+
+[lesson-23-matching](lesson-23-matching/) 是"渐进式教学工程"的完整样板：`starter/` 留三个 TODO 函数、`solution/` 给参考实现、`tests/` 做功能验收、`fixtures/` 放固定输入。对应课程 [23 匹配分与缺口](../../tutorials/23-匹配分与缺口.md)，只用 Python 标准库。
+
+```bash
+# 从仓库根目录：先用参考实现跑一遍，确认全绿
+MATCH_IMPL=solution python -m unittest discover -s examples/tutorials/lesson-23-matching/tests
+
+# 再拿 starter 跑，应该全部失败——那才是你的起点
+python -m unittest discover -s examples/tutorials/lesson-23-matching/tests
+```
 
 ## MCP 与测评的额外练习
 
