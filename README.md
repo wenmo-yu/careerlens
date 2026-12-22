@@ -60,7 +60,7 @@
 
 ## 先跑通一个 Agent
 
-不用装数据库、不用配密钥、不用起后端。从仓库根目录运行：
+不用装数据库、不用配密钥、不用起后端。第一次使用先在 GitHub 点 **Code → Download ZIP**（或 `git clone https://github.com/wenmo-yu/careerlens.git`）并准备 Python 3.11+；命令在仓库根目录运行（Windows 用 `py` 或 `python`，macOS / Linux 用 `python3`）：
 
 ```bash
 python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Python 证据" --mock

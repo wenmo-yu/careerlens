@@ -1,5 +1,6 @@
 - [从这里开始](tutorials/从这里开始.md)
 - [完整学习路线](tutorials/README.md)
+- [按基础选路线](tutorials/学习路线选择.md)
 - [贯穿项目骨架](examples/tutorials/course/README.md)
 - [四关互动实验（浏览器直接玩）](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/)
 

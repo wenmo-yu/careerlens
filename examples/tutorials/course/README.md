@@ -15,7 +15,7 @@
 python3 examples/tutorials/course/smoke.py       # 环境自检
 ```
 
-01/02 是概念课，不需要启动服务；从 04 起按第 09 课启动本机 Demo（默认 Compose）。
+01–05 不需要启动服务；从 06 起按[第一次跑起来](../../../tutorials/旧版/上手/09-第一次跑起来.md)启动本机 Demo（默认 Compose）。
 
 ## 状态契约表（每课的产出与消费者）
 

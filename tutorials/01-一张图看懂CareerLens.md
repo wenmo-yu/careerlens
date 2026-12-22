@@ -197,7 +197,7 @@ flowchart LR
 
 ## 本篇产物 → 被谁用
 
-把你的四层对照表写入 `state/overview.json`：
+把你的四层对照表写入 `state/overview.json`（需要 Python 3.11+ 和本仓库代码，在仓库根目录运行；还没准备环境先看[按系统准备 Python](旧版/上手/12-Python准备.md)）：
 
 ```bash
 python3 -c "
