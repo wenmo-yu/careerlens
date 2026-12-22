@@ -2,7 +2,7 @@
 
 > 更新时间：2026-12-15（W06 G2 存储默认关闭 + W07–W12 可本机验证范围）。这个文件是给 AI 查阅用的代码与公开文档索引。
 > 目标：让 AI 在回答「某个功能在哪、以前怎么做、现在怎么做、改它要读什么」时，不必重新遍历整个仓库。
-> 入口规则见 [`AGENTS.md`](AGENTS.md)；仓库外的本地管理文档见 [`../AI查阅导航.md`](../AI查阅导航.md)。
+> 本文件是公开仓库的 AI 查阅入口；先读本文件，再按「任务 → 先读文件」定位源码。
 
 ---
 
@@ -17,7 +17,7 @@
 | 验证基线 | Quality Gate 七个 job，后端覆盖率门槛 78%。Desktop Host 和 Docsify Pages 独立运行，实时结果按对应提交查询 |
 | 默认可运行方式 | Web 用 Docker Compose 和 Demo。Windows `desktop/scripts/start.ps1` 启动 Tauri、SQLite、API、Worker 和 scheduler |
 | 交付边界 | Windows 有源码与独立安装预览流程。成熟度、签名及外部服务验收范围见 `ROADMAP.md` |
-| 本地 git 状态 | 本地 `HEAD` 和 `ahead` 可能滞后；**远端 main + Actions + Pages 才是权威** |
+| 当前状态 | 以远端 `main`、Actions 与 Pages 为准 |
 
 Web 与 Desktop 共用业务 API。同步 Copilot 使用 LangGraph，Worker 跑结构化业务任务，scheduler 监督 Python Agent CLI。Windows 外部 MCP 工具在 AppContainer 内运行，普通会话从受信网关获取显式启用的只读工具。
 
@@ -32,15 +32,11 @@ Web 与 Desktop 共用业务 API。同步 Copilot 使用 LangGraph，Worker 跑�
 1. **当前源码**与运行结果；
 2. `CHANGELOG.md`（版本级权威变更记录）、`docs/README.md`（技术文档入口）、`README.md`（产品入口）；
 3. `tutorials/`（公开教学材料，当前版本已按源码核对）；
-4. 本地 `../CareerLens文档导航.md` 与 `../CareerLens教学项目台账/`（本地沟通真相源，不在仓库内）；
-5. 三份验收报告（**当时快照**，不要改写其中数字）；
-6. `../历史归档/` 与旧 commit（只用于追溯决策，不作为当前依据）。
+4. `docs/adr/` 与历史 commit（只用于追溯决策，不作为当前依据）。
 
 ### 1.2 不要读的目录
 
 `.git/`、`.venv/`、`node_modules/`、`.next/`、`__pycache__/`、`.pytest_cache/`、`.ruff_cache/`、`.cache/`、`*.egg-info/` 都是依赖或缓存，不是项目源码。
-
-工作区根目录下的 `app.asar.extracted/`、`weknora-source/` 是外部参考材料，不属于 CareerLens 仓库；只有明确要求做实现对照时才读取。
 
 ### 1.3 前端框架例外
 
@@ -48,22 +44,9 @@ Web 与 Desktop 共用业务 API。同步 Copilot 使用 LangGraph，Worker 跑�
 
 ---
 
-## 2. 工作区与仓库边界
+## 2. 仓库边界
 
-```text
-D:/work/career/                     本地工作区，不是 Git 仓库
-├── CareerLens文档导航.md           管理文档真相源（当前状态、有效/归档分层）
-├── AI查阅导航.md                   工作区级 AI 入口（本文件的上级）
-├── CareerLens教学项目台账/          本地执行台账，不上传、不发布
-├── 历史归档/                       早期草案与已完成方案，理解来龙去脉时才读
-├── CareerLens三阶段迭代方案.md      产品三期蓝图与验收结论
-├── CareerLens零基础教程体系方案.md  教程设计原理与写作方法
-├── CareerLens教程思考题集.md / CareerLens面试问答_清理重写版.md
-├── CareerLens第一/二/三期验收报告.md
-└── careerlens/                    公开 GitHub 仓库（本文件所在）
-```
-
-**关键规则**：本地台账和历史归档不在产品 Git 工作树内。不要把它们复制到公开 Issue、PR 或 Pages。
+本仓库包含源码、文档、教程、示例与 CI 配置，可独立克隆并运行。依赖与缓存目录不提交：`.venv/`、`node_modules/`、`.next/`、`__pycache__/`、`.pytest_cache/`、`.ruff_cache/`、`.cache/`、本地数据库与导出产物；具体以 `.gitignore` 为准。
 
 ---
 
@@ -539,16 +522,6 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 | 首页视觉 | 深色改版被否定 | 暖白编辑风：象牙白、墨黑、黄铜、真实产品截图主视觉 |
 | 截图 | 旧界面截图 | 23 张 `docs/assets/*.jpg` 按新界面重拍（1425×891），首页另有 `workspace-preview.jpg` |
 | 文件名/链接 | 英文/混合命名、旧双目录地址、锚点未实校 | 中文文件名为主；兼容旧地址；build 校验 0 坏链/坏锚点 |
-| 推送方式 | git HTTPS 502 / schannel 失败；本地 `git hash-object` 受 CRLF 影响产生假阴性 | 通过 Git Data API（blob→tree→commit→ref）推送，校验用原始字节算 SHA；本地 git 指针可能滞后，远端权威 |
-
-### 10.3 本地管理文档
-
-| 事项 | 以前 | 现在 |
-| --- | --- | --- |
-| 文档状态 | 早期草案、被裁剪设计、验收快照、当前计划混在根目录 | 当前有效文档在根目录，草案移入 `../历史归档/`，`../CareerLens文档导航.md` 是唯一状态真相源 |
-| 教程方案 | 方案文档同时承担设计与执行状态 | `CareerLens零基础教程体系方案.md` 只讲设计原理；执行状态在台账 01/02/03/04 |
-| 验收报告 | 过程记录很长 | 压缩为「留数据删过程」，作为当时快照保留，不改写历史数字 |
-| AI 查阅 | 每次重新读目录、代码和管理文档 | 入口是 `AGENTS.md` → 本文件；工作区入口是 `../AI查阅导航.md` → `../CareerLens文档导航.md` |
 
 ---
 
@@ -595,22 +568,21 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 | 评测 | `evaluation/runner.py` → `evaluation/regression.py` → `eval/` | `docs/evaluation-and-operations.md`、`lesson-06-eval/` |
 | 前端页面/样式 | `frontend/app/page.tsx` 或 `workspace/page.tsx` → `globals.css` → `components/` → `lib/api.ts` | `frontend/AGENTS.md`、Next 本地 docs |
 | 教程站发布 | `docs-site/index.html` → `_sidebar.md` → `build.py` → `test_build.py` | `.github/workflows/docs-pages.yml` |
-| 改教程正文 | `tutorials/README.md` → 对应篇章 → `tutorials/更新记录.md` → `docs-site/build.py` | `../CareerLens教学项目台账/06-教程写作与验收规范.md` |
-| 找配合教程的思考题 | `../CareerLens教程思考题集.md`（62 题：47 技术题 + 15 道写进简历的表达题） | 对应篇章正文与源码 |
-| 判断当前状态 | 本文件 §0 → `CHANGELOG.md` → `../CareerLens文档导航.md` | 台账 01/02/03、验收报告（仅历史数据） |
+| 改教程正文 | `tutorials/README.md` → 对应篇章 → `tutorials/附/更新记录.md` → `docs-site/build.py` | `scripts/check_tutorial_quality.py`、`docs-site/build.py` |
+| 判断当前状态 | 本文件 §0 → `CHANGELOG.md` → GitHub Actions 与 Pages | 对应提交的提交说明与 ADR |
 
 ---
 
 ## 12. 不要先读 / 容易误判的地方
 
-1. **不要从 `app.asar.extracted/` 或 `weknora-source/` 推断 CareerLens 实现**；它们是外部参考。
-2. **不要把验收报告里的数字当当前值**；它们各自标注了当时版本。当前值看本文件 §0。
+1. **不要从截图、第三方项目或历史方案推断当前实现**；以当前源码与测试为准。
+2. **不要把历史 ADR 里的旧数字当当前值**；它们各自标注了当时版本。当前值看本文件 §0。
 3. **不要把「Demo 默认可跑」当成真实模型验收结论**；接真实模型后，用 `mini_agent --no-mock` 或本地 Ollama/兼容 API 单独自测（见 `docs/api-and-configuration.md`）。OCR/ASR 效果同样单独验证。
 4. **不要把 M5 写成工具账本当成完整沙箱**：`save_career_note` 只写数据库 artifact；OS 文件/网络 broker 与真实高风险工具仍未开放。
 5. **不要把 M6/M8 当成已产品化**：多专家质量评测、系统级唤醒、通知与真实用户反馈不在现有验证范围；`skip/run_once` 只覆盖恢复后的策略，不覆盖睡眠唤醒本身。
 6. **不要把「旧库迁移」写成「代码不支持迁移」**；迁移存在，升级前先备份并在独立环境验证。
 7. **不要把「课程加厚完成」当成「学习者已学会」**；学习效果以独立学习者的反馈为准。
-8. **不要因为本地 `git status` ahead 就重推**；远端内容与 Actions 是权威，本地引用可能滞后。
+8. **不要因为本地分支与远端不同步就强制推送**；远端 `main` 与 Actions 是权威。
 9. **不要在教程里恢复「LangChain 项目没用」的说法**；00-6 已是 LangChain 入门，项目用 LangGraph 编排、LangChain 作为基础概念讲解。
 10. **不要直接改 `docs-site/vendor/` 里的压缩资源**；除非先读 `VERSIONS.md` 并在 CI 验证。
 
@@ -620,13 +592,13 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 
 - 新增/删除/重命名源码文件、教程篇章、文档或工作流时，更新本文件对应表格。
 - 发生版本发布或行为变化时，更新 `CHANGELOG.md`，并在本文件 §10 写清「以前 → 现在」。
-- 本地状态变化更新 `../CareerLens文档导航.md` 与台账；不要改历史归档和旧验收报告。
+- 状态或架构决策变化时，更新 `CHANGELOG.md`、`docs/adr/` 与本文件对应表格；旧 ADR 保持历史记录不变。
 - 发现文档与代码不一致，先按 §1.1 定真相，再修导航，不把猜测写进文档。
 
 ---
 
 ## 14. 本导航的审计边界
 
-- 本文件基于 2026-11-25 的本地工作树与远端公开交付记录整理；已排除 `.venv/`、`node_modules/`、`__pycache__/` 等缓存目录。
+- 本文件基于 2026-11-25 的仓库工作树与远端公开记录整理；已排除 `.venv/`、`node_modules/`、`__pycache__/` 等缓存目录。
 - 它描述的是**代码与文档在哪里、职责是什么**，不是运行时质量证明：真实模型、OCR/ASR、旧库迁移与真实用户反馈的情况以对应文档与 Issue 记录为准。
 - 若源码与本文件冲突，以源码为准并立即修正本文件；若状态与远端 Actions 冲突，以远端为准。

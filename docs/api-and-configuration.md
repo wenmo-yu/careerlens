@@ -390,6 +390,8 @@ uvicorn app.main:app --app-dir backend --reload
 
 设置后在 Copilot 里问一个与证据相关的问题：响应里 `model.provider` 为 `local` 且 `fallback=false`，说明回答由真实模型生成并通过引用校验；如果 `fallback=true`，常见原因是模型输出了不可用的引用格式或服务不可达，换一个更大的模型重试即可。Ollama 的 `/v1` 接口兼容 OpenAI 协议，`AI_API_KEY` 填任意非空占位值即可（本地服务不校验）。
 
+`qwen2.5:3b` 的模型文件约占 1.9GB 磁盘（可用 `ollama list` 核对大小）；不需要时执行 `ollama rm qwen2.5:3b` 即可删除模型并释放空间。
+
 最小 Agent 也可以直接连本机 Ollama 验证真实模型回路：
 
 ```powershell

@@ -36,6 +36,19 @@ def _runtime_root() -> Path:
     return Path(base) / "CareerLens" / "agent-runtime"
 
 
+def _display_path(path: Path) -> str:
+    """Render machine paths portably in committed evidence."""
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        try:
+            relative = path.resolve().relative_to(Path(local).resolve())
+        except ValueError:
+            pass
+        else:
+            return "%LOCALAPPDATA%\\" + str(relative).replace("/", "\\")
+    return str(path)
+
+
 def _sync_app(root: Path) -> Path:
     shutil.copytree(
         BACKEND / "app",
@@ -129,11 +142,11 @@ def main(argv: list[str] | None = None) -> int:
             "mode": "appcontainer",
             "profile": sandbox.PROFILE,
             "sid": sid,
-            "runtime": str(root),
+            "runtime": _display_path(root),
         },
         "server": {
-            "launcher": str(root / "python" / "python.exe"),
-            "script": str(fixture),
+            "launcher": _display_path(root / "python" / "python.exe"),
+            "script": _display_path(fixture),
             "protocol": "MCP stdio JSON-RPC 2.0",
         },
         "calls": {

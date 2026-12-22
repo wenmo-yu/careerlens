@@ -185,13 +185,13 @@ def admit(record, *, qualified_name, caller_scopes, config_digest_supplied=None)
 **前置条件与命令**（在 `backend/` 执行）：
 
 ```bash
-cd D:/work/career/careerlens/backend
+cd backend
 python -m pytest tests/test_agent_mcp_connector.py -q
 # 只看判定矩阵那一项：
 python -m pytest tests/test_agent_mcp_connector.py::test_admission_default_deny_matrix -q
 ```
 
-本机用 `D:/work/career/.venv-careerlens/Scripts/python.exe` 复跑，整文件 `10 passed in 1.09s`；单节点 `1 passed`。`backend/.venv` 当前缺 `greenlet._greenlet`，会在 `conftest.py` 导入时 `ImportError`；换装齐依赖的解释器即可，无需改代码。
+预期整文件 `10 passed`，单节点 `1 passed`。若在 `conftest.py` 导入时报 `ImportError`（如缺 `greenlet` 等编译依赖），先按 README 在虚拟环境中安装完整 dev 依赖即可，无需改代码。
 
 **固定输入**（概念矩阵）：注册一个 `fixture` connector，白名单 `["echo"]`，scope `read`。自动化测试的实际输入是 `namespace="docs"`、`allowed_tools=["search"]`、`required_scope="write"`，两者判定规则相同。
 
@@ -252,7 +252,7 @@ python -m pytest tests/test_agent_mcp_connector.py::test_admission_default_deny_
 **第一组：跑判定矩阵**（一次只动一个条件，pytest 内部逐项断言）：
 
 ```bash
-cd D:/work/career/careerlens/backend
+cd backend
 python -m pytest tests/test_agent_mcp_connector.py::test_admission_default_deny_matrix -q
 ```
 

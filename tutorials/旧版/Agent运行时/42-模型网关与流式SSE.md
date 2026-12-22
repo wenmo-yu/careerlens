@@ -180,7 +180,7 @@ CLI 侧收到 `done(model_unavailable)` 会把 Run 结算为 `failed`，并在�
 本地兼容服务器能注入失败模式，覆盖"MockTransport 测不到"的传输层行为。
 
 ```bash
-cd D:/work/career/careerlens/backend
+cd backend
 # 命令行 --port 默认是 8123；脚本内部 serve() 的默认 0 才是随机端口
 python tools/openai_conformance_server.py --port 8123
 ```
@@ -192,7 +192,7 @@ python tools/openai_conformance_server.py --port 8123
 **命令**：在 `backend/` 下执行下面这条（pytest 会自己拉起一致性服务器并选随机端口）：
 
 ```bash
-cd D:/work/career/careerlens/backend
+cd backend
 ./.venv/Scripts/python.exe -m pytest tests/test_agent_model_conformance.py -q
 ```
 
@@ -238,7 +238,7 @@ macOS/Linux 把 `./.venv/Scripts/python.exe` 换成 `./.venv/bin/python`。想�
 测试用 URL 构造器是 `query(base, "rate_limit", fail=2)` 与 `query(base, "rate_limit", fail=99)`，对应两条真实测试：
 
 ```bash
-cd D:/work/career/careerlens/backend
+cd backend
 ./.venv/Scripts/python.exe -m pytest tests/test_agent_model_conformance.py::test_rate_limit_is_retried_and_then_succeeds tests/test_agent_model_conformance.py::test_persistent_rate_limit_fails_closed -q
 ```
 

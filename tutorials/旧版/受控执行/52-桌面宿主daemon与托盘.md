@@ -179,7 +179,7 @@ pub struct AutostartStatus {
 **前置条件与命令**：Python 3.12 + 后端依赖；完整桌面动手还需要 Windows/WebView2/Node 22/pnpm/Rust。逻辑层从 `backend/` 跑：
 
 ```bash
-cd D:/work/career/careerlens/backend
+cd backend
 python -m pytest tests/test_daemon_contract.py tests/test_daemon_lifecycle.py -q
 # CI 的 daemon-windows job 实际跑这五个文件：
 python -m pytest tests/test_daemon_contract.py tests/test_daemon_supervisor.py tests/test_daemon_control.py tests/test_daemon_lifecycle.py tests/test_daemon_windows.py -q

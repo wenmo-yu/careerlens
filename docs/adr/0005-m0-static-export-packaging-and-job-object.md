@@ -57,7 +57,7 @@ M0 除自研 Runner 外，还需要证明 Web 前端能被静态导出、后端�
 - 用 `userenv!CreateAppContainerProfile` + `DeriveAppContainerSidFromAppContainerName` 建立 profile 与 SID（两者 HRESULT 0）。
 - 用 `STARTUPINFOEXW` + `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` + `CreateProcessW(EXTENDED_STARTUPINFO_PRESENT)` 直接在 AppContainer 内启动 `cmd.exe`，进程创建成功。
 - 差异对照（同一路径、同一次运行）：
-  - 宿主 Python 直接写 `D:/work/career/.cache/.../appcontainer-write.txt` 成功；
+  - 宿主 Python 直接写本地临时文件（同一目标路径）成功；
   - AppContainer 内 `cmd.exe /c echo ... > 同一路径` 退出码 1，文件未生成（写被拒）；
   - AppContainer 内 `cmd.exe /c type C:\Windows\win.ini >nul` 退出码 0（读系统文件仍允许，说明进程确实起来了，不是启动失败）。
 - 早期用 `%LOCALAPPDATA%` 做目标时宿主写也失败，结论无效，已弃用该次结果；`CreateAppContainerToken` 在本机 `userenv.dll` 中不存在，因此改用属性列表方式，而非复制他人的 token 方案。

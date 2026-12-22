@@ -65,7 +65,7 @@ export AGENT_MODEL_NAME="qwen-plus"
 python3 examples/tutorials/course/mini_agent/main.py --no-mock --question "查一下 Python 证据"
 ```
 
-没有云端密钥时，可以用本机 [Ollama](https://ollama.com/) 跑真实模型（示例模型 `qwen2.5:3b`，约 2GB）：
+没有云端密钥时，可以用本机 [Ollama](https://ollama.com/) 跑真实模型（示例模型 `qwen2.5:3b`，约 1.9GB；不需要时 `ollama rm qwen2.5:3b` 可释放磁盘）：
 
 ```bash
 ollama pull qwen2.5:3b

@@ -36,9 +36,9 @@ PATH_ALLOWLIST = (
     "backend/app/api/routes/career-workspace.tsx",  # historical task text only
 )
 PRIVATE_DOC_PATTERNS = (
-    "CareerLens教程思考题集.md",
-    "CareerLens面试问答_清理重写版.md",
-    "本地管理文档，不入库",
+    "CareerLens教程",
+    "CareerLens面试问答",
+    "本地管理文档",
     "工作区根目录",
 )
 

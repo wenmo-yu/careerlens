@@ -237,7 +237,7 @@ async def review_requirements(
             "partial_coverage": bool(pending),
         }
 
-    deadline = time.monotonic() + budget.total_timeout_seconds
+    deadline = time.perf_counter() + budget.total_timeout_seconds
     requests_made = 0
     for requirement in selected:
         query = build_query(requirement)
@@ -269,7 +269,7 @@ async def review_requirements(
             truncated = True
             reviews.append(entry)
             continue
-        remaining_seconds = deadline - time.monotonic()
+        remaining_seconds = deadline - time.perf_counter()
         if requests_made >= budget.max_total_requests or remaining_seconds <= 0:
             reason = (
                 "request_budget_exhausted" if requests_made >= budget.max_total_requests
@@ -285,15 +285,21 @@ async def review_requirements(
             reviews.append(entry)
             continue
         requests_made += 1
+        timeout_seconds = min(budget.timeout_seconds, remaining_seconds)
+        global_deadline_binds = remaining_seconds <= budget.timeout_seconds
         try:
             results, diagnostics = await asyncio.wait_for(
                 search(
                     user_id=user_id, query=query, session=session, limit=budget.top_k,
                 ),
-                timeout=min(budget.timeout_seconds, remaining_seconds),
+                timeout=timeout_seconds,
             )
         except Exception as exc:  # timeout, retrieval outage, provider failure
             degraded += 1
+            if global_deadline_binds and isinstance(exc, TimeoutError):
+                # A timeout rounded to the event loop's tick can return before the
+                # wall-clock deadline; do not let another request slip into that tick.
+                deadline = time.perf_counter()
             entry["review_status"] = "degraded"
             entry["diagnostics"] = {"reason": type(exc).__name__, "candidate_count": 0}
             unchecked.append({

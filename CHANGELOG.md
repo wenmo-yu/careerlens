@@ -8,7 +8,9 @@ All notable changes to CareerLens are documented here.
 
 - 用本机 Ollama `qwen2.5:3b` 实测真实模型链路：`mini_agent --no-mock` 完成工具调用与结果回灌；后端 `POST /api/v1/chat` 在 `AI_PROVIDER=local` 下返回 `model.provider=local`、`fallback=false` 且答案通过引用校验；持久 Agent 的 `stream_provider(provider="local")` 流式返回 `tool_call` 与带 usage 的 `done`。接入命令写入 `docs/api-and-configuration.md` 与 `mini_agent/README.md`。见 [ADR 0052](docs/adr/0052-cross-environment-verification.md)。
 - `desktop/scripts/test-install.ps1`、`scripts/docker-smoke.ps1` 补 UTF-8 BOM，修复 Windows PowerShell 5.1 无法解析中文字面量的问题；本机 Windows 11 核对 CI 构建的 NSIS 安装包 SHA256 与目录结构。
-- 文档整理：README、ROADMAP、版本文档、评测文档、源码精读指南与个人作品路线改用面向读者的表述，不再列内部验收阻塞状态；移除未公开的候选镜像段落；内部试学模拟记录移至仓库外归档。
+- 文档整理：README、ROADMAP、版本文档、评测文档、源码精读指南与个人作品路线改用面向读者的表述，聚焦可复现用法与验证范围。
+- 仓库清洁：移除仓库级 `AGENTS.md`（工作区 AI 规则保留在仓库外）；清理 AI_CONTEXT、ADR、旧版课程、工具脚本与沙盒证据中的本机路径引用；补充 Ollama `qwen2.5:3b` 的磁盘占用（约 1.9GB）与 `ollama rm` 清理说明。
+- 稳定性：需求审查的全局预算改用高分辨率计时；命中全局截止时间的超时不会因事件循环时钟粒度在同一时钟滴答内再发起一次检索（修复 `test_global_deadline_stops_later_requirements` 偶发失败）。
 - 桌面文档补充安装校验脚本用法（含交互式 WebView 界面验证）；ADR 0052 改写为面向维护流程的验证说明。
 
 ### 教学体验与教程可信度收口（2026-12-21）

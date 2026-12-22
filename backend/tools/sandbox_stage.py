@@ -1,10 +1,10 @@
 """Stage a self-contained, container-readable agent runtime.
 
-Why not a venv: a venv's ``python.exe`` still loads its base interpreter. On this
-machine the base lives behind ``C:/Users/<user>/.workbuddy`` → ``D:/work/workbuddy``
-(a junction), and the AppContainer cannot traverse ``D:/work``. So the stage copies
-the interpreter itself, plus ``site-packages`` and the app, and runs with
-``PYTHONPATH`` instead of a virtualenv.
+Why not a venv: a venv's ``python.exe`` still loads its base interpreter. On
+Windows the base interpreter can live behind a junction outside the directory
+the AppContainer can traverse. The stage therefore copies the interpreter itself,
+plus ``site-packages`` and the app, and runs with ``PYTHONPATH`` instead of a
+virtualenv.
 
 Layout::
 
