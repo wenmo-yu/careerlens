@@ -51,6 +51,8 @@ Invoke-RestMethod 'http://127.0.0.1:8123/api/v1/runtime/status?user_id=demo-user
 
 Desktop Host 工作流在 Windows 暂存运行时、编译并安装 NSIS，验收通过后保存安装程序和 SHA256。与包版本匹配的 `desktop-v*` 预览标签触发独立发行。桌面预览随附 TXT、DOCX 与文本 PDF 所需解析依赖。扫描件 OCR 和音视频转写依赖另行配置。 [Desktop Host 工作流](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml)
 
+在普通 Windows 桌面上，可用 `.\desktop\scripts\test-install.ps1 -Installer <安装包路径>` 复跑安装、Agent 沙箱、导出与重装检查；加 `-VerifyWebView` 会额外验证安装后的 WebView 界面（设置页加载与新建会话）。
+
 宿主也支持已有的独立打包 daemon。设置 `CAREERLENS_DAEMON_EXE` 和 `CAREERLENS_API_EXE` 后优先使用这组路径。`CAREERLENS_DAEMON_PIPE` 可以改本机命名管道，`CAREERLENS_DESKTOP_NO_DAEMON=1` 可用于单独调试窗口。
 
 控制协议记录了 `hello`、`status`、`restart` 和 `stop` 的参数和错误码。进程职责、外接 MCP 和任务恢复见[桌面与持久 Agent](../docs/desktop-and-agent.md)。

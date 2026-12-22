@@ -26,12 +26,12 @@ ADR 0050 记录了真实浏览器三视口、规模基线与干净目录教学�
 
 - `desktop/scripts/test-install.ps1` 与 `scripts/docker-smoke.ps1` 含中文字面量且原文件无 BOM；Windows PowerShell 5.1 会按 ANSI 解析并报语法错误。已为两者补 UTF-8 BOM，PowerShell 5.1 与 PowerShell 7 均可正常解析。
 - 从 `Desktop Host` 工作流 `main` 的 `b4bc03c` 构建产物取到 NSIS 安装包，核对 `SHA256SUMS.txt`（`47d002ec…`）与文件一致，并检查安装目录包含随包的 Python、后端与契约文件。CI 的 `Verify installer and bundled runtime` 在 `windows-latest` 上覆盖安装、私有会话、Agent AppContainer、报告与简历导出、重装与卸载保留数据。
-- 交互式 WebView 冒烟（`test-install.ps1 -VerifyWebView`）需要普通桌面会话。自动化执行环境的宿主进程受沙箱约束，WebView2 创建返回 `HRESULT 0x8007139F`，因此该项由维护者在交互式 Windows 上按 README 命令复跑。
+- 交互式 WebView 冒烟（`test-install.ps1 -Installer <安装包> -VerifyWebView`）用于在普通 Windows 桌面确认安装后的界面能加载设置页并新建 Agent 会话；CI 的无界面运行器不暴露 WebView2 调试端口，该项由维护者在交互式 Windows 桌面上复跑。
 
 ## 文档与交付范围整理
 
 - `README.md`、`ROADMAP.md`、`docs/version-and-access.md`、`docs/evaluation-and-operations.md`、`docs/evaluation-experiments.md`、`docs/source-reading-guide.md`、`docs/community-projects.md` 与相关课程段落改用面向读者的说明；不再列出内部验收阻塞状态与未公开的镜像候选。
-- 预构建镜像候选（`docker-compose.ghcr.yml`、发布与验证工作流）仍作为维护者工具保留在仓库，但不作为读者部署路径；镜像是否公开匿名拉取取决于 GitHub Packages 可见性设置，不属于公开交付物。
+- 预构建镜像相关配置（`docker-compose.ghcr.yml`、发布与验证工作流）保留为维护者工具，不作为读者部署路径。
 - 内部试学模拟记录移出仓库，归档在工作区本地（`历史归档/试学模拟记录-2026-11-23.md`）；`tutorials/附/试学走查指南.md` 保留为社区反馈工具。
 - ADR 0040/0049/0050 保持原有决策记录；需要了解当前状态时以本 ADR 为准。
 
