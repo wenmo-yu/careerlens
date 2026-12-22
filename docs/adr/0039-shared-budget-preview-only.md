@@ -22,7 +22,7 @@
 ## 验证
 
 - `backend/tests/test_goal_overview.py` 新增 1 项：Docker 出现在两个岗位时只计一次 18h，Redis 18h；每周 6h → 共 36h / 6 周，阶段 1–3 与 4–6 顺序正确；两次读取 digest 稳定；`LearningProgress` 记录数与目标 revision 不变。
-- 该测试文件 10 项通过；前端类型检查、ESLint、单测与构建通过（结果见实施台账）。
+- 该测试文件 10 项通过；前端类型检查、ESLint、单测与构建通过（结果见对应提交的 CI 记录）。
 
 ## B1 增补：行动分层与有效排期工时（2026-12-16）
 

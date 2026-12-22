@@ -39,7 +39,7 @@
 ## 验证
 
 - 新增 `backend/tests/test_agent_context_budget.py` 8 项：预算四组件与硬上限、回收保底、默认配置、system 保留与工具对完整、裁剪保留未完成状态、撤回/更正与助手建议、回查提示不伪造、调度器环境传递。
-- 既有 `test_agent_cli.py`、`test_agent_audit_regressions.py`、`test_agent_model_conformance.py`、`test_agent_gateway.py` 通过；后端全量与 Ruff 结果见实施台账。
+- 既有 `test_agent_cli.py`、`test_agent_audit_regressions.py`、`test_agent_model_conformance.py`、`test_agent_gateway.py` 通过；后端全量与 Ruff 结果见对应提交的 CI 记录。
 
 ## 未验证与边界
 

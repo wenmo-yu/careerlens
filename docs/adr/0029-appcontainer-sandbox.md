@@ -25,7 +25,7 @@
 2. 环境块缺少 `USERPROFILE`/`APPDATA`/`LOCALAPPDATA` 时，AppContainer 内启动会失败并返回 `ERROR_ENVVAR_NOT_FOUND (203)`。
 3. 所有 Win32 调用必须显式声明 `restype`/`argtypes`；不声明 HANDLE 返回值会在 64 位被截断。
 4. 捕获输出不能只用 `GENERIC_WRITE` 打开再读同一文件（写句柄独占导致 `PermissionError`）：需 `FILE_SHARE_READ|FILE_SHARE_WRITE`，并在读取前关闭宿主句柄。
-5. **不要沿父目录链授权**：`icacls` 在大目录（`node_modules`、用户目录）上会触发继承传播，耗时以分钟计，且本机 `C:\Users\momo\.workbuddy` 是指向 D 盘的 junction，会走进另一棵大树。实测只需授权叶子目录即可（用户 Temp 默认可穿越）。
+5. **不要沿父目录链授权**：`icacls` 在大目录（`node_modules`、用户目录）上会触发继承传播，耗时以分钟计，且用户目录下的工具工作目录可能是指向其他盘的 junction，会走进另一棵大树。实测只需授权叶子目录即可（用户 Temp 默认可穿越）。
 6. 探针子进程用 PowerShell 而不是 Python：`%SystemRoot%\System32` 对 AppContainer 默认可读，因此探针**不需要**给解释器授权，避免了"用自己的 ACL 证明自己安全"。
 
 ## 实测结果（提权后，2026-11-28）

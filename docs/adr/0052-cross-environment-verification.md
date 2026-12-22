@@ -6,11 +6,11 @@
 
 ## 背景
 
-ADR 0050 记录了真实浏览器三视口、规模基线与干净目录教学复核。之后收尾事项集中在真实模型链路与 Windows 桌面环境。本轮用本机可用的真实模型与 Windows 11 环境补做了可复现验证，并整理了读者文档中属于内部验收状态的表述。
+ADR 0050 记录了真实浏览器三视口、规模基线与干净目录教学复核。之后收尾事项集中在真实模型链路与 Windows 桌面环境。本轮用本机可用的真实模型与 Windows 11 环境补做了可复现验证，并整理了面向读者的验证范围表述。
 
 ## 本地真实模型链路（Ollama，OpenAI 兼容接口）
 
-环境：Windows 11 x64；教学脚本使用 Python 3.13.14，后端使用虚拟环境 Python 3.12.7；模型为 Ollama `qwen2.5:3b`（`http://127.0.0.1:11434/v1`，Q4_K_M，约 1.9GB）。
+环境：Windows 11 x64；教学脚本使用 Python 3.13.14，后端使用虚拟环境 Python 3.12.7；模型为 Ollama `qwen2.5:3b`（`http://127.0.0.1:11434/v1`，Q4_K_M，约 1.9GB）；同一台机器还保留 `qwen2.5:0.5b`（约 397MB）用于对照。不再需要该模型时可执行 `ollama rm qwen2.5:3b` 释放磁盘。
 
 | 路径 | 验证方式 | 结果 |
 | --- | --- | --- |
@@ -30,12 +30,12 @@ ADR 0050 记录了真实浏览器三视口、规模基线与干净目录教学�
 
 ## 文档与交付范围整理
 
-- `README.md`、`ROADMAP.md`、`docs/version-and-access.md`、`docs/evaluation-and-operations.md`、`docs/evaluation-experiments.md`、`docs/source-reading-guide.md`、`docs/community-projects.md` 与相关课程段落改用面向读者的说明；不再列出内部验收阻塞状态与未公开的镜像候选。
+- `README.md`、`ROADMAP.md`、`docs/version-and-access.md`、`docs/evaluation-and-operations.md`、`docs/evaluation-experiments.md`、`docs/source-reading-guide.md`、`docs/community-projects.md` 与相关课程段落改用面向读者的说明，聚焦可复现用法与验证范围。
 - 预构建镜像相关配置（`docker-compose.ghcr.yml`、发布与验证工作流）保留为维护者工具，不作为读者部署路径。
-- 内部试学模拟记录移出仓库，归档在工作区本地（`历史归档/试学模拟记录-2026-11-23.md`）；`tutorials/附/试学走查指南.md` 保留为社区反馈工具。
+- 过程性试学模拟记录不随仓库发布；`tutorials/附/试学走查指南.md` 保留为社区反馈工具。
 - ADR 0040/0049/0050 保持原有决策记录；需要了解当前状态时以本 ADR 为准。
 
 ## 后果
 
 - 真实模型路径可在无云端密钥的机器上复现；后续升级模型配置时，用同一套 Ollama 命令做冒烟，并在后端响应中检查 `provider` 与 `fallback`。
-- 公开文档只描述可复现的用法与验证范围；内部验收与发布流程留在线下台账和 ADR 历史记录中。
+- 公开文档只描述可复现的用法与验证范围；过程性记录不随仓库发布，决策历史保留在 ADR 中。

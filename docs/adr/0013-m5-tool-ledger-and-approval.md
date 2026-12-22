@@ -87,7 +87,7 @@ daemon 重启，等待批准的 tool call、文本和轮次都会丢失；即使
 
 ## Testing
 
-命令与真实输出（2026-11-28，Windows，venv `D:/work/career/.venv-careerlens`，
+命令与真实输出（2026-11-28，Windows，项目虚拟环境，
 工作目录 `backend`）：
 
 ```

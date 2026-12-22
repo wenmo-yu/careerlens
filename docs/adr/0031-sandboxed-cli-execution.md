@@ -16,7 +16,7 @@ ADR 0029 证明了容器隔离，但 scheduler 仍用 `asyncio.create_subprocess
 
 **3. 只让子端的三个管道句柄可继承。** 父端 `SetHandleInformation(..., 0)`；`bInheritHandles=TRUE` + `STARTF_USESTDHANDLES`。
 
-**4. 暂存运行时。** 容器穿不过 `D:\work`（写 DACL 会触发全树传播，`icacls` 与 `SetNamedSecurityInfoW` 都会卡数分钟），因此真实部署把解释器与应用复制到 `%LOCALAPPDATA%\CareerLens\agent-runtime`，一次性授予 `(OI)(CI)(RX)`。scheduler 通过 `AGENT_SANDBOX=appcontainer` + `AGENT_SANDBOX_RUNTIME` 使用它，缺任一条件直接报错，不静默回退。
+**4. 暂存运行时。** 容器穿不过仓库所在的上级开发目录（对大树写 DACL 会触发全树传播，`icacls` 与 `SetNamedSecurityInfoW` 都会卡数分钟），因此真实部署把解释器与应用复制到 `%LOCALAPPDATA%\CareerLens\agent-runtime`，一次性授予 `(OI)(CI)(RX)`。scheduler 通过 `AGENT_SANDBOX=appcontainer` + `AGENT_SANDBOX_RUNTIME` 使用它，缺任一条件直接报错，不静默回退。
 
 **5. 环境白名单。** 沙箱 CLI 只拿到 `PYTHONPATH`/`PYTHONUNBUFFERED`；capability 令牌走 JSONL 管道，API key 留在可信网关。主机环境里的密钥不会进容器。
 
@@ -36,7 +36,7 @@ ADR 0029 证明了容器隔离，但 scheduler 仍用 `asyncio.create_subprocess
 
 ## 为什么不用 venv
 
-venv 的 `python.exe` 仍要加载 base 解释器；base 在本机位于 `C:/Users/<user>/.workbuddy` → `D:/work/workbuddy`（junction），容器穿不过 `D:/work`。所以暂存的是解释器本体 + site-packages，用 `PYTHONPATH` 而不是虚拟环境。第一次实现用 venv，容器里报 `Unable to create process using ...python.exe`，就是这个原因。
+venv 的 `python.exe` 仍要加载 base 解释器；base 解释器可能位于用户目录下的 junction，而容器无法穿越该目录。所以暂存的是解释器本体 + site-packages，用 `PYTHONPATH` 而不是虚拟环境。第一次实现用 venv，容器里报 `Unable to create process using ...python.exe`，就是这个原因。
 
 ## 回滚
 

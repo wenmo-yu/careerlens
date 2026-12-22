@@ -98,7 +98,7 @@ venv 的 `python.exe` 是一个 shim，它还要加载 base 解释器。base 解
 # 把解释器本体 + site-packages 复制到 %LOCALAPPDATA% 下的暂存目录，并一次性授权
 ```
 
-不是复制整个 venv，也不是给开发目录（如 `D:\work`）加 ACE——后者会触发 NTFS 继承传播，`icacls` 在大树上卡几分钟。暂存目录是最小、可控的授权范围。`sandbox_stage.py` 的布局注释写死了三块：
+不是复制整个 venv，也不是给仓库所在的上级开发目录加 ACE——后者会触发 NTFS 继承传播，`icacls` 在大树上卡几分钟。暂存目录是最小、可控的授权范围。`sandbox_stage.py` 的布局注释写死了三块：
 
 | 暂存目录 | 来源 | 容器内用途 |
 | --- | --- | --- |
@@ -197,7 +197,7 @@ env.update({
 **前置条件**：Windows 11、管理员权限（只为 loopback 豁免做一次）、后端依赖齐全。下面的命令按顺序执行，全部从 `backend/` 目录发起：
 
 ```bash
-cd D:/work/career/careerlens/backend
+cd backend
 # 1. 暂存解释器/site-packages/app，并在容器内验证 import
 python tools/sandbox_stage.py --confirm --verify-only
 # 2. 同一 SID 的 loopback 豁免（需要管理员；换机器或删 profile 后要重做）
@@ -208,7 +208,7 @@ python tools/sandbox_cli_check.py
 python tools/sandbox_e2e.py --confirm
 ```
 
-第 1 步预期 `{"verify": {"ok": true, ...}}` 且 stdout 含 `staged-ok`；第 3 步预期 `kind: runtime.ready`、`protocol: 1`；第 4 步预期 `status: succeeded`、`messages` 两条。`sandbox_cli_check.py` 顶部把仓库路径写死为 `D:/work/career/careerlens/backend`，换目录运行时要留意这一行。
+第 1 步预期 `{"verify": {"ok": true, ...}}` 且 stdout 含 `staged-ok`；第 3 步预期 `kind: runtime.ready`、`protocol: 1`；第 4 步预期 `status: succeeded`、`messages` 两条。`sandbox_cli_check.py` 会从脚本位置推导后端子目录，不依赖当前工作目录。
 
 **先预测，再核对**：
 
@@ -228,7 +228,7 @@ python tools/sandbox_e2e.py --confirm
 | --- | --- | --- |
 | `Python 报 203` | 环境块缺 `APPDATA`/`LOCALAPPDATA` | 检查 `ENV_WHITELIST` 与暂存环境 |
 | `ERROR_INVALID_PARAMETER (87)` | UTF-16 环境块没配 `CREATE_UNICODE_ENVIRONMENT` | 检查 `CreateProcessW` 标志 |
-| `icacls` 在大树上卡住 | NTFS 继承传播 | 只授权暂存目录，不给 `D:\work` 加 ACE |
+| `icacls` 在大树上卡住 | NTFS 继承传播 | 只授权暂存目录，不给仓库上级目录加 ACE |
 | loopback 项失败 | 没提权或 profile 重建后豁免丢失 | 管理员重跑 `--grant-loopback` |
 | `sandbox_e2e.py` 拒绝启动 | 少了 `--confirm` | 补上参数 |
 | 非 Windows 上跑这些命令 | `supported()` 返回 false | 换 Windows；CI 里按 skip 处理 |
@@ -240,7 +240,7 @@ python tools/sandbox_e2e.py --confirm
 | 容器连不上 API | loopback 豁免丢失 | 重新 `--grant-loopback` |
 | 子进程 0xC0000142 | 管道句柄写反 | 检查 STARTF_USESTDHANDLES 三个句柄 |
 | Python 报 203 | 缺 APPDATA 环境变量 | 看 `popen()` 的 env 构造 |
-| 想给 D:\work 加 ACE 卡住 | NTFS 继承传播 | 改用暂存运行时 |
+| 想给仓库上级目录加 ACE 卡住 | NTFS 继承传播 | 改用暂存运行时 |
 | 以为沙箱可选回退 | 设计上不回退（MCP 路径） | 查 `AGENT_SANDBOX` 配置与 ADR 0033 |
 | `CreateProcessW` 报 87 | UTF-16 环境块缺 `CREATE_UNICODE_ENVIRONMENT` | 看启动标志 |
 | `--verify-only` 被拒 | 还要同时给 `--confirm` | 写 `--confirm --verify-only` |

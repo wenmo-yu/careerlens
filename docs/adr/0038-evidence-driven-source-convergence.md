@@ -28,7 +28,7 @@ W10 规范明确「文件行数或字节数不等于设计缺陷」，禁止为�
 ## 验证
 
 - `test_agent_context_budget.py` 新增 1 项：共享 helper 确定性、无密钥键、两个启动路径逐键一致、`PYTHONPATH` 仍各自存在。
-- 定向回归：`test_agent_context_budget.py`、`test_scheduler_sandbox.py`、`test_agent_scheduler.py` 共 28 项通过；Ruff 全量通过。完整后端与 CI 结果见实施台账。
+- 定向回归：`test_agent_context_budget.py`、`test_scheduler_sandbox.py`、`test_agent_scheduler.py` 共 28 项通过；Ruff 全量通过。完整后端与 CI 结果见对应提交的 CI 记录。
 
 ## 后续局部收敛
 
