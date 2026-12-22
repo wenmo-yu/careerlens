@@ -68,8 +68,9 @@ class RagRewriteCaseTests(unittest.TestCase):
         self.assertTrue(before["q5"]["hit"], "baseline must answer q5 correctly")
         self.assertFalse(after["q5"]["hit"], "q5 is the author's real regression example")
         self.assertEqual(after["q3"]["retrieved"], ["ev-deploy"])
-        self.assertEqual(baseline["metrics"]["evidence_recall_at_k"], 0.6)
+        self.assertEqual(baseline["metrics"]["evidence_recall_at_k"], 0.8)
         self.assertEqual(improved["metrics"]["evidence_recall_at_k"], 0.8)
+        self.assertEqual(improved["metrics"]["failure_count"], 1)
 
     @unittest.skipUnless(
         (ROOT / "eval" / "compare_runs.py").is_file(),
@@ -88,8 +89,9 @@ class RagRewriteCaseTests(unittest.TestCase):
                 cwd=ROOT, capture_output=True, text=True, timeout=60, check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("0.6000", output.read_text(encoding="utf-8"))
-            self.assertIn("0.8000", output.read_text(encoding="utf-8"))
+            report = output.read_text(encoding="utf-8")
+            self.assertIn("0.8000", report)
+            self.assertIn("0.0000", report)
 
 
 if __name__ == "__main__":

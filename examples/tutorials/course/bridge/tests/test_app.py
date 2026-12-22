@@ -52,7 +52,7 @@ class AppTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         body = response.json()
-        self.assertIn("综合检索结果", body["answer"])
+        self.assertIn("[ev-py-001]", body["answer"])
         self.assertEqual(body["tool_calls"], ["search_evidence"])
 
         history = self.client.get(f"/api/sessions/{session_id}").json()["messages"]

@@ -4,6 +4,13 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 最小 Agent 教学衔接修复（2026-12-22）
+
+- 课程产物接入：`mini_agent/retrieval.py` 兼容第 06 课 `evidence.json` 单条证据对象与第 08 课 `blocks.json` 预览块；第 07 课 `evidence_dedup.json` 识别为去重元数据自动跳过并提示。显式传 `--state-dir` 但目录不存在、为空或只有去重元数据时，明确打印「证据加载失败」并以退出码 2 结束，不再静默退回内置示例；启动行显示证据条数与来源（文件名/课次）。
+- 中文混合检索：英文/数字按词切分并小写，中文按二元词切分并过滤「一下 / 哪些 / 证据」等提问虚词，附小型技术别名表；`查一下Python证据`、`查一下状态管理`、`我做过哪些Docker项目` 可正确命中，`查一下 Rust 证据` 返回空。CLI、Bridge 与 MCP 共用同一实现。
+- Mock 回答更诚实：`EchoModel` 每轮先请求 `search_evidence`，命中时逐条引用 `[evidence_id]` 与原文，0 条命中明确说材料里没有相关证据、无法判断，工具报错明确说检索失败；`turns` 改为模型调用轮数（检索 + 回答 = 2）。
+- 测试与实验：`mini_agent` 20 → 39 项（课程产物加载/跳过/报错、中英混合查询、Mock 三种结果、CLI 集成）；`bridge` 33 → 35 项；查询改写案例按新分词重新产出结果（基线 0.8000 / 改写 0.8000，q4 修好而 q5 回退，聚合持平并保留失败例）。
+
 ### 跨环境补验与文档整理（2026-12-22）
 
 - 用本机 Ollama `qwen2.5:3b` 实测真实模型链路：`mini_agent --no-mock` 完成工具调用与结果回灌；后端 `POST /api/v1/chat` 在 `AI_PROVIDER=local` 下返回 `model.provider=local`、`fallback=false` 且答案通过引用校验；持久 Agent 的 `stream_provider(provider="local")` 流式返回 `tool_call` 与带 usage 的 `done`。接入命令写入 `docs/api-and-configuration.md` 与 `mini_agent/README.md`。见 [ADR 0052](docs/adr/0052-cross-environment-verification.md)。

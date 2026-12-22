@@ -74,11 +74,12 @@ def to_provider_messages(messages: list[dict]) -> list[dict]:
 
 
 class EchoModel:
-    """确定性教学模型：按最后一条用户消息决定是否请求工具。
+    """确定性教学模型：每轮先请求检索，再按工具返回的真实结果回答。
 
-    - 含「证据/Python/检索」等词 → 请求 search_evidence 工具；
-    - 本轮工具结果回来后 → 直接给出带证据的回答；
-    - 从不产生非法工具名，也不无限循环。
+    - 本轮还没有工具结果 → 请求 search_evidence；
+    - 工具失败 → 明确说检索失败，不编造结论；
+    - 0 条命中 → 明确说材料里没有相关证据、暂时无法判断；
+    - 有命中 → 逐条引用 [evidence_id] 与原文。
     它不调用任何外部服务，适合空白环境与离线课堂。
     """
 
@@ -94,13 +95,11 @@ class EchoModel:
             else ""
         )
         # 只看本轮用户消息之后的工具结果：上一轮的 tool 记录不能让本轮跳过检索。
-        has_tool_result = any(
-            m.get("role") == "tool" for m in messages[last_user_index + 1 :]
-        )
+        tool_messages = [
+            m for m in messages[last_user_index + 1 :] if m.get("role") == "tool"
+        ]
 
-        if not has_tool_result and any(
-            kw in last for kw in ("证据", "Python", "检索", "查", "找")
-        ):
+        if not tool_messages:
             if "search_evidence" in tool_names:
                 return {
                     "role": "assistant",
@@ -109,13 +108,55 @@ class EchoModel:
                         {"name": "search_evidence", "arguments": {"query": last}}
                     ],
                 }
-        return {
-            "role": "assistant",
-            "content": f"根据可用材料：{last}（这是一个确定性教学答复，不是真实模型生成）"
-            if not has_tool_result
-            else f"综合检索结果，回答：{last}",
-            "tool_calls": [],
-        }
+            return {
+                "role": "assistant",
+                "content": "没有可用的检索工具，无法查询证据。",
+                "tool_calls": [],
+            }
+
+        payload = tool_messages[-1].get("content")
+        if isinstance(payload, str):
+            try:
+                payload = json.loads(payload)
+            except json.JSONDecodeError:
+                payload = {"error": payload}
+        if not isinstance(payload, dict):
+            payload = {"error": "工具返回格式不是对象"}
+
+        if payload.get("error"):
+            return {
+                "role": "assistant",
+                "content": (
+                    f"检索工具执行失败：{payload['error']}。"
+                    "本次无法获取有效证据，请检查数据来源后重试。"
+                ),
+                "tool_calls": [],
+            }
+
+        items = payload.get("items")
+        if not isinstance(items, list):
+            items = []
+        if not items:
+            return {
+                "role": "assistant",
+                "content": (
+                    f"检索完成，共找到 0 条相关证据。\n"
+                    f"当前材料中没有找到与「{last}」相关的经历，暂时无法判断是否具备该能力，"
+                    "也不会编造结论。\n"
+                    "建议补充项目经历或换一个技术关键词再查。"
+                ),
+                "tool_calls": [],
+            }
+
+        lines = [f"检索完成，共找到 {len(items)} 条相关证据："]
+        for item in items:
+            eid = item.get("evidence_id") or "无ID"
+            content = item.get("content") or ""
+            source = item.get("source_name")
+            suffix = f"（来源：{source}）" if source else ""
+            lines.append(f"- [{eid}] {content}{suffix}")
+        lines.append("（确定性 Mock 模型：以上仅复述检索结果，未调用真实模型。）")
+        return {"role": "assistant", "content": "\n".join(lines), "tool_calls": []}
 
 
 class OpenAICompatModel:

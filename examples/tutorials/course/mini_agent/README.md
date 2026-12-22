@@ -18,24 +18,52 @@ python3 examples/tutorials/course/mini_agent/main.py \
   --question "查一下 Python 证据" --mock
 ```
 
-默认（等价于显式 `--mock`）用确定性模型 `EchoModel`，无网络、无密钥、结果可复现。它按问题关键词决定是否请求检索工具，工具结果回来后给出答复——足够演示完整回路。
+默认（等价于显式 `--mock`）用确定性模型 `EchoModel`，无网络、无密钥、结果可复现。它每轮先请求 `search_evidence`，工具结果回来后按真实结果回答：命中时逐条引用 `[evidence_id]` 与原文；0 条命中时明确说材料里没有相关证据、暂时无法判断；工具报错时明确说检索失败，不会编造结论。
 
 选项：
 
-- `--max-turns N`：最多工具轮数（默认 5），到上限会明确以 `stopped_by=max_turns` 结束，不会死循环；
-- `--state-dir examples/tutorials/course/state`：改为读你在 06–08 课产出的 `evidence*.json`，接上自己的课程产物；不传则用自带的两条夹具证据；
+- `--max-turns N`：最多工具轮数（默认 5），到上限会明确以 `stopped_by=max_turns` 结束，不会死循环；输出里的 `turns` 是模型调用轮数（一轮检索 + 一轮回答 = 2）；
+- `--state-dir examples/tutorials/course/state`：读取你在 06–08 课产出的证据产物，接上自己的课程数据；不传则用内置的两条示例证据。显式传入但目录不存在、为空或只有去重元数据时，会打印「证据加载失败」并以退出码 2 结束，**不会**静默换成示例数据；
 - 不带 `--question` 进入交互模式；`--no-mock` 切到真实模型（见下）；`--mock` 与 `--no-mock` 互斥，同时传会报错并以退出码 2 结束。
+
+## 接上自己 06–08 课的产物
+
+先按主线教程跑完第 06 课（或 06–08 课），再让最小 Agent 读同一份 `state/`：
+
+```bash
+python3 examples/tutorials/course/mini_agent/main.py \
+  --state-dir examples/tutorials/course/state \
+  --question "查一下 Python 证据" --mock
+```
+
+启动第一行会打印证据条数与来源，下一行给出证据文件的完整路径，例如「加载证据 1 条 | 来源：第 06 课证据（evidence.json）」与「证据文件：…/state/evidence.json」；回答里的 `[evidence_id]` 就是你第 06 课写入的 ID。三类产物这样处理：
+
+| 课程 | state 文件 | 最小 Agent 如何处理 |
+| --- | --- | --- |
+| 第 06 课 | `evidence.json`（单条证据对象，含 `evidence_id` / `content`） | 读取为可检索证据，保留你的 ID 与正文 |
+| 第 07 课 | `evidence_dedup.json`（去重验证结果，无正文） | 识别为验证元数据并跳过，在来源行提示；不会当成证据 |
+| 第 08 课 | `blocks.json`（DOCX 解析出的证据块） | 取 `content_preview`（前 60 字）作为可检索证据；没有 06 产物时用它 |
+
+如果只跑了第 07 课、目录里只有 `evidence_dedup.json`，程序会明确报错告诉你缺少证据正文，而不会用内置示例假装读到了你的材料。
+
+想感受词面检索的边界，可以换几种问法：
+
+```bash
+python3 examples/tutorials/course/mini_agent/main.py --question "查一下Python证据" --mock      # 中英连写也能命中
+python3 examples/tutorials/course/mini_agent/main.py --question "查一下状态管理" --mock        # 中文二元词匹配
+python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Rust 证据" --mock       # 没有证据：明确说无法判断
+```
 
 ## 文件与职责
 
 ```
 mini_agent/
-├── model.py      模型接口：EchoModel（确定性）/ OpenAICompatModel（可选真实）
-├── retrieval.py  词面检索，返回带 evidence_id 的证据（或用课程 state 产物）
+├── model.py      模型接口：EchoModel（确定性，命中/未命中/失败分别回答）/ OpenAICompatModel（可选真实）
+├── retrieval.py  词面检索（英文词 + 中文二元词），读 06–08 课 state 产物并标明来源
 ├── tools.py      工具注册表 + 参数 schema + 白名单 + 非法调用拒绝
 ├── agent.py      Agent Loop：模型 → 工具 → 结果回灌 → 再模型 → 终止
-├── main.py       CLI 入口
-└── tests/        unittest（20 项）：回路、回灌、多轮、非法工具、终止、CLI 互斥参数
+├── main.py       CLI 入口（打印证据条数与来源，加载失败返回 2）
+└── tests/        unittest（39 项）：回路、回灌、多轮、非法工具、终止、CLI 参数、课程产物衔接与中文混合检索
 ```
 
 跑测试：
@@ -81,7 +109,7 @@ Windows PowerShell 把 `export` 换成 `$env:变量名 = "值"`。运行后应�
 
 | 能力 | 本最小应用 | 完整 CareerLens |
 | --- | --- | --- |
-| 检索 | 词面重合度 | Dense + Sparse + 服务端 RRF + 引用校验 |
+| 检索 | 词面重合度（英文词 + 中文二元词，无向量/无语义） | Dense + Sparse + 服务端 RRF + 引用校验 |
 | 工具 | 2 个内存工具、schema 校验 | 白名单、scope、审批账本、幂等、沙箱 |
 | 会话 | 内存 messages | 消息表 + checkpoint + 画像长期事实 |
 | 任务 | 同步回路 + max_turns | Run/Step/Event + Worker 租约 + fencing |

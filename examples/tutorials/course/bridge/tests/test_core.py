@@ -34,7 +34,8 @@ class CoreTests(unittest.TestCase):
         )
         self.assertEqual(result["tool_calls"], ["search_evidence"])
         self.assertEqual(result["stopped_by"], "tool_round")
-        self.assertIn("综合检索结果", result["answer"])
+        self.assertIn("[ev-py-001]", result["answer"])
+        self.assertIn("我熟悉 Python", result["answer"])
         self.assertIn("tool_start", [event["type"] for event in events])
         self.assertIn("tool_end", [event["type"] for event in events])
 
@@ -49,7 +50,14 @@ class CoreTests(unittest.TestCase):
         first = core.run_turn(self.store, self.session, "查一下 Python 证据")
         second = core.run_turn(self.store, self.session, "再说 Docker")
         self.assertGreater(len(second["messages"]), len(first["messages"]))
-        self.assertIn("根据可用材料：再说 Docker", second["answer"])
+        self.assertIn("[ev-doc-002]", second["answer"])
+
+    def test_default_lexical_retriever_matches_mini_agent_query(self) -> None:
+        from retrieval import DEFAULT_EVIDENCE
+
+        retriever = core.default_retriever(DEFAULT_EVIDENCE)
+        hits = retriever("我做过哪些Docker项目", DEFAULT_EVIDENCE)
+        self.assertEqual(hits[0]["evidence_id"], "ev-doc-002")
 
     def test_validation_rejects_empty_and_bad_limits(self) -> None:
         with self.assertRaises(ValueError):
