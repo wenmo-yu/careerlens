@@ -66,3 +66,4 @@
 | [0048](0048-final-gap-closure.md) | 规范终审缺口收口（B3a、R05、C2 删除传播） | Accepted | 一致性/隐私 |
 | [0049](0049-final-wrap-up.md) | 最终收尾 T01–T06：业务闭环、门槛契约与诚实边界 | Accepted/partial | 终验 |
 | [0050](0050-residual-acceptance.md) | 残余验收：三视口浏览器、规模基线与干净目录教学复核 | Accepted | D3/F25/E2 |
+| [0051](0051-goal-level-execution-deferred.md) | B3b 目标级执行系统：设计冻结，保持 deferred | Accepted（设计冻结，未实现） | 产品范围 |
