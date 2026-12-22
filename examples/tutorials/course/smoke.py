@@ -34,7 +34,7 @@ def main() -> None:
         print(f"状态目录不可写: {exc}")
         ok = False
 
-    # 3. 服务可达（可选，仅提示不阻断——01/02 是概念课不需要服务）
+    # 3. 服务可达（可选，仅提示不阻断——01–05 不需要服务）
     from urllib.error import URLError
     from urllib.request import urlopen
 
@@ -42,7 +42,7 @@ def main() -> None:
         with urlopen("http://localhost:8000/health/ready", timeout=2) as resp:
             print(f"本机 Demo 服务: OK (HTTP {resp.status})")
     except (URLError, OSError):
-        print("本机 Demo 服务: 未启动（01/02 不需要，从 04 起再按第 09 课启动）")
+        print("本机 Demo 服务: 未启动（01–05 不需要，06 起按教程《第一次跑起来》启动）")
 
     print("-" * 40)
     if ok:
