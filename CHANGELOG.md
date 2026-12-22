@@ -10,6 +10,8 @@ All notable changes to CareerLens are documented here.
 - 第 23 课贯通示范可运行：`step23_match.py` 真实算出四档结果与分数写入 `state/match.json`，`step24_plan.py` 读它生成 `state/plan.json`；改证据后分数与计划联动（实测补 Docker 证据 55%→66.7%、Docker 退出计划）。
 - 新增 `lesson-23-matching/` 渐进式教学工程样板（starter / solution / tests / fixtures）；参考实现 4 项测试通过、起点实现 4 项失败，验证测试能区分完成度。
 - 教程入口统一：首页与教程站「想先体验产品」优先指向免安装案例、本地 Docker 降为进阶；教程行号声明与源码逐条核对无过时；第 23/24 课产物段由规则笔记改为真实计算产物。
+- README 顶部新增醒目的在线教程站入口。
+- 新增 [ADR 0051](docs/adr/0051-goal-level-execution-deferred.md)：B3b 目标级执行系统设计冻结，保持 deferred（不实现、不变更默认开关）。
 - 入口与索引补齐：四关互动实验入口接入 README 顶部快链、「从这里开始」与教程站侧边栏；`examples/tutorials/README.md` 补入 `lesson-23-matching` 四目录样板的索引与可跑命令；开发者视角表的源码列改为可点击的真实 GitHub 链接，移除无用的 `href` 死代码。
 
 ### W06 G2 启用链路补齐
