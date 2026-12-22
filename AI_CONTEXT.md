@@ -282,7 +282,7 @@ D:/work/career/                     本地工作区，不是 Git 仓库
 | `docs/evidence/appcontainer-attack-matrix.json` | 最近一次攻击矩阵实测报告（SID 脱敏） | 证据不是长期保证，换机/换系统要重跑 |
 | `backend/app/runtime/logs.py` | 按进程挂旋转文件日志，幂等；`LOG_DIR` 为空回退 stdout | 不做日志聚合/上传 |
 | `backend/app/runtime/backup.py` | SQLite `VACUUM INTO` 快照 + `integrity_check`/`alembic_version` 校验；PostgreSQL 明确拒绝 | 不是定时备份，也不是恢复演练 |
-| `backend/app/runtime/windows_tasks.py` | `WakeToRun` 计划任务定义与显式注册；非 Windows/无确认即拒绝 | 本机未注册；真实睡眠未验证 |
+| `backend/app/runtime/windows_tasks.py` | `WakeToRun` 计划任务定义与显式注册；非 Windows/无确认即拒绝 | 仅提供任务定义；默认不注册系统计划任务 |
 | `backend/tools/openai_conformance_server.py` | OpenAI 兼容一致性服务器：真实 HTTP/SSE、工具分片、429/5xx/超时注入 | 只验证客户端，不是厂商验收 |
 | `backend/app/runtime/agent/file_broker.py` | 工作区文件读写、路径白名单、符号链接拒绝、审批账本与原子写入 | 应用层边界，不是完整 OS 沙箱 |
 | `desktop/src-tauri/src/autostart.rs` | 当前用户启动项读写（HKCU Run）、`--autostart` 解析，默认关闭 | 不写机器级启动项、不自动启用 |
@@ -453,7 +453,7 @@ HTTP/MCP 请求
 | `tutorials/README.md` | 十章学习路径总入口，标注浏览器 / Python / Docker / Windows 环境 |
 | `tutorials/从这里开始.md` | Docsify 首页；3 分钟证据判断题 |
 | `tutorials/<章>/README.md` | 每章定位、先修、课文表、环境、做完能检查什么与边界 |
-| `tutorials/附/` | 术语表、常见问题、更新记录、结课模板、试学走查指南、试学模拟记录、旧编号跳转表 |
+| `tutorials/附/` | 术语表、常见问题、更新记录、结课模板、试学走查指南、旧编号跳转表 |
 
 ### 8.2 十章地图
 
@@ -605,14 +605,14 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 
 1. **不要从 `app.asar.extracted/` 或 `weknora-source/` 推断 CareerLens 实现**；它们是外部参考。
 2. **不要把验收报告里的数字当当前值**；它们各自标注了当时版本。当前值看本文件 §0。
-3. **不要把「Demo 默认可跑」理解成「真实模型已验收」**；真实模型/OCR/ASR 仍是 Issue #3 和 M-02。
+3. **不要把「Demo 默认可跑」当成真实模型验收结论**；接真实模型后，用 `mini_agent --no-mock` 或本地 Ollama/兼容 API 单独自测（见 `docs/api-and-configuration.md`）。OCR/ASR 效果同样单独验证。
 4. **不要把 M5 写成工具账本当成完整沙箱**：`save_career_note` 只写数据库 artifact；OS 文件/网络 broker 与真实高风险工具仍未开放。
-5. **不要把 M6/M8 当成已产品化**：多专家质量评测、系统级唤醒、通知与真实用户试学都未做；`skip/run_once` 只覆盖恢复后的策略，不覆盖睡眠唤醒本身。
-4. **不要把「旧库迁移未验」写成「代码不支持迁移」**；迁移存在，但独立环境旧库验收待 Issue #2。
-5. **不要把「加厚完成」写成「真人已学会」**；T-07/T-18 仍待独立试学。
-6. **不要因为本地 `git status` ahead 就重推**；远端内容与 Actions 是权威，本地引用可能滞后。
-7. **不要在教程里恢复「LangChain 项目没用」的说法**；00-6 已是 LangChain 入门，项目用 LangGraph 编排、LangChain 作为基础概念讲解。
-8. **不要直接改 `docs-site/vendor/` 里的压缩资源**；除非先读 `VERSIONS.md` 并在 CI 验证。
+5. **不要把 M6/M8 当成已产品化**：多专家质量评测、系统级唤醒、通知与真实用户反馈不在现有验证范围；`skip/run_once` 只覆盖恢复后的策略，不覆盖睡眠唤醒本身。
+6. **不要把「旧库迁移」写成「代码不支持迁移」**；迁移存在，升级前先备份并在独立环境验证。
+7. **不要把「课程加厚完成」当成「学习者已学会」**；学习效果以独立学习者的反馈为准。
+8. **不要因为本地 `git status` ahead 就重推**；远端内容与 Actions 是权威，本地引用可能滞后。
+9. **不要在教程里恢复「LangChain 项目没用」的说法**；00-6 已是 LangChain 入门，项目用 LangGraph 编排、LangChain 作为基础概念讲解。
+10. **不要直接改 `docs-site/vendor/` 里的压缩资源**；除非先读 `VERSIONS.md` 并在 CI 验证。
 
 ---
 
@@ -628,5 +628,5 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 ## 14. 本导航的审计边界
 
 - 本文件基于 2026-11-25 的本地工作树与远端公开交付记录整理；已排除 `.venv/`、`node_modules/`、`__pycache__/` 等缓存目录。
-- 它描述的是**代码与文档在哪里、职责是什么**，不是运行时质量证明：真实模型、OCR/ASR、旧库迁移、真人试学的结论仍以台账 03 / Issue #2 / #3 为准。
+- 它描述的是**代码与文档在哪里、职责是什么**，不是运行时质量证明：真实模型、OCR/ASR、旧库迁移与真实用户反馈的情况以对应文档与 Issue 记录为准。
 - 若源码与本文件冲突，以源码为准并立即修正本文件；若状态与远端 Actions 冲突，以远端为准。

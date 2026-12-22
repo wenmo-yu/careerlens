@@ -1,13 +1,26 @@
-param(
+﻿param(
     [Parameter(Mandatory)][string]$Installer,
     [switch]$VerifyWebView
 )
 
 $ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+    Add-Type -AssemblyName System.Security
+}
 $install = Join-Path $env:RUNNER_TEMP ("careerlens-install-" + [guid]::NewGuid())
 $data = Join-Path $env:RUNNER_TEMP ("careerlens-user-" + [guid]::NewGuid())
 $pipe = "careerlens-ci-" + [guid]::NewGuid()
 $base = 'http://127.0.0.1:8123'
+
+function Invoke-WebRequestCompat {
+    param([string]$Uri, [hashtable]$Headers = @{}, [string]$OutFile)
+    $request = @{ Uri = $Uri; ErrorAction = 'Stop' }
+    if ($Headers.Count -gt 0) { $request['Headers'] = $Headers }
+    if ($OutFile) { $request['OutFile'] = $OutFile }
+    if ($PSVersionTable.PSVersion.Major -lt 6) { $request['UseBasicParsing'] = $true }
+    Invoke-WebRequest @request
+}
+
 if ($VerifyWebView) {
     $portProbe = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
     $portProbe.Start()
@@ -98,9 +111,13 @@ function Stop-CareerLens($process) {
         $writer = [IO.StreamWriter]::new($client, $utf8)
         $writer.AutoFlush = $true
         $writer.WriteLine('{"command":"hello","params":{"protocol":1,"client":"installer-check"}}')
-        $null = $reader.ReadLineAsync().WaitAsync([TimeSpan]::FromSeconds(8)).GetAwaiter().GetResult()
+        $helloReply = $reader.ReadLineAsync()
+        if (-not $helloReply.Wait(8000)) { throw 'Daemon hello timed out' }
+        $null = $helloReply.Result
         $writer.WriteLine('{"command":"stop","params":{}}')
-        $null = $reader.ReadLineAsync().WaitAsync([TimeSpan]::FromSeconds(8)).GetAwaiter().GetResult()
+        $stopReply = $reader.ReadLineAsync()
+        if (-not $stopReply.Wait(8000)) { throw 'Daemon stop timed out' }
+        $null = $stopReply.Result
     } catch {
         Write-Warning 'Daemon control pipe did not acknowledge shutdown'
     } finally {
@@ -119,8 +136,14 @@ Install-CareerLens
 $app = Start-CareerLens
 try {
     $auth = Wait-CareerLens $app
-    $anonymous = Invoke-WebRequest "$base/api/v1/agent/sessions?user_id=demo-user" -SkipHttpErrorCheck
-    if ($anonymous.StatusCode -ne 401) { throw 'An installed private workspace accepted an anonymous request' }
+    try {
+        $anonymous = Invoke-WebRequestCompat "$base/api/v1/agent/sessions?user_id=demo-user"
+        $anonymousStatus = [int]$anonymous.StatusCode
+    } catch {
+        if ($null -eq $_.Exception.Response) { throw }
+        $anonymousStatus = [int]$_.Exception.Response.StatusCode
+    }
+    if ($anonymousStatus -ne 401) { throw 'An installed private workspace accepted an anonymous request' }
     if ($VerifyWebView) {
         node (Join-Path $PSScriptRoot 'test-installed-ui.mjs') $webViewPort
         if ($LASTEXITCODE -ne 0) { throw 'Installed WebView test failed' }
@@ -157,7 +180,7 @@ with sqlite3.connect(sys.argv[1]) as db:
     $report = Start-Workflow @{
         user_id = 'demo-user'; operation = 'report'; input = @{ job_analysis_id = $job.job_analysis_id }
     } $auth
-    $markdown = Invoke-WebRequest "$base/api/v1/reports/$($report.report_id)/markdown" -Headers $auth
+    $markdown = Invoke-WebRequestCompat "$base/api/v1/reports/$($report.report_id)/markdown" -Headers $auth
     if ($markdown.StatusCode -ne 200 -or -not $markdown.Content) { throw 'Report export failed' }
     $career = "$base/api/v1/career/demo-user"
     $projectId = [guid]::NewGuid().ToString()
@@ -181,7 +204,7 @@ with sqlite3.connect(sys.argv[1]) as db:
     $document = Invoke-RestMethod "$career/documents" -Method Post -Headers $auth -ContentType 'application/json; charset=utf-8' -Body $documentBody
     $download = "$career/documents/$($document.id)/download"
     $docxPath = Join-Path $data 'installed-resume.docx'
-    Invoke-WebRequest "${download}?format=docx" -Headers $auth -OutFile $docxPath
+    Invoke-WebRequestCompat "${download}?format=docx" -Headers $auth -OutFile $docxPath
     $checkDocx = @'
 import sys
 from docx import Document

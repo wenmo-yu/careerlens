@@ -67,3 +67,4 @@
 | [0049](0049-final-wrap-up.md) | 最终收尾 T01–T06：业务闭环、门槛契约与诚实边界 | Accepted/partial | 终验 |
 | [0050](0050-residual-acceptance.md) | 残余验收：三视口浏览器、规模基线与干净目录教学复核 | Accepted | D3/F25/E2 |
 | [0051](0051-goal-level-execution-deferred.md) | B3b 目标级执行系统：设计冻结，保持 deferred | Accepted（设计冻结，未实现） | 产品范围 |
+| [0052](0052-cross-environment-verification.md) | 跨环境补验：本地真实模型链路与 Windows 桌面脚本兼容 | Accepted（本地 Ollama 真实模型实测；PS 5.1 脚本修复） | 模型/桌面/文档 |

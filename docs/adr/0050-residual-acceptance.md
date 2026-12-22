@@ -1,6 +1,6 @@
 # 0050. 残余验收：三视口浏览器、规模基线与干净目录教学复核
 
-- 状态：Accepted（本机可完成项）；真实 Windows/WebView2、匿名镜像、真实模型与独立试学仍 blocked。
+- 状态：Accepted（本机可完成项）；2026-12-22 补验与范围更新见 [ADR 0052](0052-cross-environment-verification.md)。
 - 日期：2026-12-17
 - 关联：[ADR 0049](0049-final-wrap-up.md)、最终收尾规范 F21/F25/F26/F28
 
@@ -33,6 +33,6 @@
 - `mini_agent`：20 项 unittest 全通过；`main.py --question ... --mock` 正常输出工具调用与终止原因，无需密钥、后端或网络。
 - `bridge`：33 项 unittest 通过；独立目录跳过 1 项「生产 `eval/compare_runs.py` 对比」测试，因为该脚本是仓库级评测工具，不属于可独立拷贝的教学工程。仓库内运行时该项仍执行并通过。测试已用 `skipUnless` 明确表达这一边界，避免把跨工程依赖误判为教程能力。
 
-## 仍未完成
+## 后续状态（2026-12-22 更新）
 
-真人独立试学、真实设备/WebView2、匿名镜像与 Windows 安装包、真实模型与 OCR/ASR 质量、生产面试复盘（C4）和目标级执行（B3b）缺少产品授权或外部条件，保持 blocked/deferred。本轮三视口和规模测试是自动化证据，不改写这些状态。
+真实模型链路已用本机 Ollama 实测补验，Windows 桌面脚本已适配 Windows PowerShell 5.1，详见 [ADR 0052](0052-cross-environment-verification.md)。其余事项按对应 ADR 的范围决定执行：候选镜像不属于公开交付路径（ADR 0040/0052），生产面试复盘与目标级执行保持 deferred（ADR 0045/0051），独立学习者反馈通过 Discussions 与 Issue 持续收集。

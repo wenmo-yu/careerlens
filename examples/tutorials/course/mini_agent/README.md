@@ -65,6 +65,18 @@ export AGENT_MODEL_NAME="qwen-plus"
 python3 examples/tutorials/course/mini_agent/main.py --no-mock --question "查一下 Python 证据"
 ```
 
+没有云端密钥时，可以用本机 [Ollama](https://ollama.com/) 跑真实模型（示例模型 `qwen2.5:3b`，约 2GB）：
+
+```bash
+ollama pull qwen2.5:3b
+export AGENT_MODEL_URL="http://127.0.0.1:11434/v1/chat/completions"
+export AGENT_MODEL_KEY="ollama"
+export AGENT_MODEL_NAME="qwen2.5:3b"
+python3 examples/tutorials/course/mini_agent/main.py --no-mock --question "查一下 Python 证据"
+```
+
+Windows PowerShell 把 `export` 换成 `$env:变量名 = "值"`。运行后应能看到模型自己决定调用 `search_evidence`，再把检索结果回灌成带 `evidence_id` 的答复；不同模型写出工具参数的能力有差异，小模型偶尔会直接作答而不调用工具。更完整的后端与 Agent 接法见 [API 与配置](../../../../docs/api-and-configuration.md#对话模型api-与本地双路线)。
+
 ## 与完整 CareerLens 的边界（别把教学实现当生产）
 
 | 能力 | 本最小应用 | 完整 CareerLens |

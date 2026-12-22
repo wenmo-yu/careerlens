@@ -274,7 +274,7 @@ docker compose up -d --build
 
 - 最近一次源码发行为 [v0.5.0](https://github.com/wenmo-yu/careerlens/releases/tag/v0.5.0)（2026-12-02）；其后的教程修订、`mini_agent` 协议修正与首页改版已合入 `main`，尚未另发版本。变更记录见 [CHANGELOG](CHANGELOG.md)，后续计划见 [ROADMAP](ROADMAP.md)。
 - CI 覆盖 API、前端、Agent 运行时、教程门禁、浏览器测试与 Docker 全栈；桌面工作流另验 NSIS 安装、简历导出与重装恢复。[Quality Gate](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml) · [Desktop Host](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml) · [Docsify Pages](https://github.com/wenmo-yu/careerlens/actions/workflows/docs-pages.yml)
-- **诚实边界**：仓库内的测试与门禁证明代码基线稳定，不代表真人独立试学、真实模型回答质量或 OCR/ASR 效果已经验收；这些项目在文档中标注为待验证，而不是写成已完成。
+- 想在本地接真实模型，可用兼容 API 或本机 Ollama：先看 [API 与配置](docs/api-and-configuration.md) 的模型设置，再用 `mini_agent --no-mock` 做一次最小自测。真实模型链路与合成回归分开记录，评测方法见 [评测与运维](docs/evaluation-and-operations.md)。
 
 ## 常见问题
 

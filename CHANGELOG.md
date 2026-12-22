@@ -4,6 +4,12 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 跨环境补验与文档整理（2026-12-22）
+
+- 用本机 Ollama `qwen2.5:3b` 实测真实模型链路：`mini_agent --no-mock` 完成工具调用与结果回灌；后端 `POST /api/v1/chat` 在 `AI_PROVIDER=local` 下返回 `model.provider=local`、`fallback=false` 且答案通过引用校验；持久 Agent 的 `stream_provider(provider="local")` 流式返回 `tool_call` 与带 usage 的 `done`。接入命令写入 `docs/api-and-configuration.md` 与 `mini_agent/README.md`。见 [ADR 0052](docs/adr/0052-cross-environment-verification.md)。
+- `desktop/scripts/test-install.ps1`、`scripts/docker-smoke.ps1` 补 UTF-8 BOM，修复 Windows PowerShell 5.1 无法解析中文字面量的问题；本机 Windows 11 核对 CI 构建的 NSIS 安装包 SHA256 与目录结构。
+- 文档整理：README、ROADMAP、版本文档、评测文档、源码精读指南与个人作品路线改用面向读者的表述，不再列内部验收阻塞状态；移除未公开的候选镜像段落；内部试学模拟记录移至仓库外归档。
+
 ### 教学体验与教程可信度收口（2026-12-21）
 
 - 新增免安装「四关互动实验」页（`demo/experiments/`）：证据判断题、按当前公式实算的动态计分实验、开发者视角映射、Agent 执行事件回放（明确标注模拟执行）。只读公开案例数据，不调用模型、不产生费用；配套 3 项计分契约测试。
