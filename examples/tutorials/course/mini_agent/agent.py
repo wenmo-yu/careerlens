@@ -43,8 +43,10 @@ class Agent:
         tools = definitions(self.registry)
         used: list[str] = []
         stopped = "no_tool_call"
+        rounds = 0
 
         for _ in range(self.max_turns):
+            rounds += 1
             reply = self.model.complete(self.history, tools)
             calls = reply.get("tool_calls") or []
             self.history.append(
@@ -52,7 +54,7 @@ class Agent:
             )
             if not calls:
                 answer = reply.get("content") or "（模型没有给出答复）"
-                return TurnResult(answer, list(self.history), used, len(self.history), stopped)
+                return TurnResult(answer, list(self.history), used, rounds, stopped)
 
             for tool_call in calls:
                 name = tool_call.get("name", "")
@@ -81,6 +83,6 @@ class Agent:
             last.get("content") or "（达到最大轮数，未产出最终答复）",
             list(self.history),
             used,
-            len(self.history),
+            rounds,
             stopped,
         )

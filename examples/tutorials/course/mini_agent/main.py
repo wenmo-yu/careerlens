@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from agent import Agent  # noqa: E402
 from model import build_model  # noqa: E402
-from retrieval import load_evidence  # noqa: E402
+from retrieval import EvidenceLoadError, load_evidence_source  # noqa: E402
 
 from tools import build_registry  # noqa: E402
 
@@ -41,7 +41,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--state-dir",
         type=Path,
         default=None,
-        help="可选：读课程 state/ 目录里的 evidence 产物；不传则用自带夹具",
+        help=(
+            "可选：读课程 state/ 目录里的 evidence.json / evidence_dedup.json / blocks.json；"
+            "不传则用内置示例证据，显式传入但读不到会报错"
+        ),
     )
     return parser
 
@@ -58,15 +61,23 @@ def main(argv: list[str] | None = None) -> int:
         print("--max-turns 必须 >= 1", file=sys.stderr)
         return 2
 
-    evidence = load_evidence(args.state_dir)
-    registry = build_registry(evidence)
+    try:
+        source = load_evidence_source(args.state_dir)
+    except EvidenceLoadError as exc:
+        print(f"证据加载失败：{exc}", file=sys.stderr)
+        return 2
+    registry = build_registry(source.items)
     agent = Agent(model, registry, max_turns=args.max_turns)
 
     model_label = "mock" if use_mock else "真实"
     print(
-        f"加载证据 {len(evidence)} 条 | 模型：{model_label} "
-        f"| 工具：{', '.join(registry)}"
+        f"加载证据 {len(source.items)} 条 | 来源：{source.label} "
+        f"| 模型：{model_label} | 工具：{', '.join(registry)}"
     )
+    if source.path is not None:
+        print(f"证据文件：{source.path}")
+    for note in source.notes:
+        print(f"已跳过：{note}")
     if args.question:
         questions = [args.question]
     else:

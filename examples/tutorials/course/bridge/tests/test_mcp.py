@@ -30,6 +30,12 @@ class MCPTests(unittest.TestCase):
         self.assertTrue(result["items"])
         self.assertEqual(result["items"][0]["evidence_id"], "ev-py-001")
 
+    def test_call_tool_understands_mixed_chinese_query(self) -> None:
+        result = self.client.call_tool(
+            "search_evidence", {"query": "查一下状态管理", "limit": 2}
+        )
+        self.assertEqual(result["items"][0]["evidence_id"], "ev-py-001")
+
     def test_client_allowlist_blocks_unknown_tool(self) -> None:
         with self.assertRaises(MCPError) as raised:
             self.client.call_tool("run_shell", {"command": "dir"})

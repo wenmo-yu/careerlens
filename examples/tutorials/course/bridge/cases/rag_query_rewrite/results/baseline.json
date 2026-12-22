@@ -11,12 +11,12 @@
     "baseline_file": "minimums.json"
   },
   "metrics": {
-    "evidence_recall_at_k": 0.6,
-    "query_hit_rate": 0.6,
-    "failure_count": 2
+    "evidence_recall_at_k": 0.8,
+    "query_hit_rate": 0.8,
+    "failure_count": 1
   },
   "environment": {
-    "git_sha": "91dac896fb808eccf52110f1460bac7905e06932",
+    "git_sha": "65df2d6c9f119e34073fcf1ebc8a5f348b9c8b85",
     "strategy": "baseline",
     "retriever": "mini_agent.retrieval.search (deterministic lexical)",
     "model": "none",
@@ -57,9 +57,11 @@
       "expected": [
         "ev-deploy"
       ],
-      "retrieved": [],
-      "hit": false,
-      "recall": 0.0
+      "retrieved": [
+        "ev-deploy"
+      ],
+      "hit": true,
+      "recall": 1.0
     },
     {
       "id": "q4",
@@ -87,17 +89,6 @@
     }
   ],
   "failures": [
-    {
-      "id": "q3",
-      "query": "容器 部署 服务",
-      "evaluated_query": "容器 部署 服务",
-      "expected": [
-        "ev-deploy"
-      ],
-      "retrieved": [],
-      "hit": false,
-      "recall": 0.0
-    },
     {
       "id": "q4",
       "query": "智能体 记忆",

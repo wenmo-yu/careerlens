@@ -16,7 +16,7 @@
     "failure_count": 1
   },
   "environment": {
-    "git_sha": "91dac896fb808eccf52110f1460bac7905e06932",
+    "git_sha": "65df2d6c9f119e34073fcf1ebc8a5f348b9c8b85",
     "strategy": "improved",
     "retriever": "mini_agent.retrieval.search (deterministic lexical)",
     "model": "none",
