@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$BaseUrl = "http://localhost:8000",
     [string]$McpUrl = "http://localhost:8001/mcp",
@@ -7,6 +7,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($PSVersionTable.PSVersion.Major -lt 6) {
+    Add-Type -AssemblyName System.Net.Http
+    $PSDefaultParameterValues['Invoke-WebRequest:UseBasicParsing'] = $true
+}
 $apiRoot = "$($BaseUrl.TrimEnd('/'))/api/v1"
 $headers = @{}
 $createdUser = $false

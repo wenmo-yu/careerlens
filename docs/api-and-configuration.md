@@ -375,6 +375,30 @@ uvicorn app.main:app --app-dir backend --reload
 `openai_compatible` 也可连接其他兼容服务。`AI_FAILURE_POLICY=allow_fallback` 允许相应阶段使用确定性结果，并附降级诊断。`strict` 将模型故障返回为明确的 503 或后台任务错误。
 若 API 在 Docker 容器内运行，而 Qwen 服务在宿主机，`AI_BASE_URL` 应改为 `http://host.docker.internal:8010/v1`；容器中的 `localhost` 指向容器自身。
 
+用本机 Ollama 试真实模型（无需云端密钥，示例模型 `qwen2.5:3b`）：
+
+```powershell
+ollama pull qwen2.5:3b
+$env:AI_PROVIDER = "local"
+$env:AI_BASE_URL = "http://127.0.0.1:11434/v1"
+$env:AI_API_KEY = "ollama"
+$env:AI_MODEL = "qwen2.5:3b"
+$env:AGENT_MODEL_PROVIDER = "local"
+$env:AGENT_MODEL_NAME = "qwen2.5:3b"
+uvicorn app.main:app --app-dir backend --reload
+```
+
+设置后在 Copilot 里问一个与证据相关的问题：响应里 `model.provider` 为 `local` 且 `fallback=false`，说明回答由真实模型生成并通过引用校验；如果 `fallback=true`，常见原因是模型输出了不可用的引用格式或服务不可达，换一个更大的模型重试即可。Ollama 的 `/v1` 接口兼容 OpenAI 协议，`AI_API_KEY` 填任意非空占位值即可（本地服务不校验）。
+
+最小 Agent 也可以直接连本机 Ollama 验证真实模型回路：
+
+```powershell
+$env:AGENT_MODEL_URL = "http://127.0.0.1:11434/v1/chat/completions"
+$env:AGENT_MODEL_KEY = "ollama"
+$env:AGENT_MODEL_NAME = "qwen2.5:3b"
+python examples/tutorials/course/mini_agent/main.py --no-mock --question "查一下 Python 证据"
+```
+
 ## 完整职业报告
 
 完成画像和 JD 分析后，可以生成一份独立版本的职业报告：
