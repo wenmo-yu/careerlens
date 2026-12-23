@@ -267,6 +267,18 @@ test("static export serves the root and domain directory indexes", async ({ requ
   }
 });
 
+test("exported pages expose social preview metadata", async ({ request }) => {
+  for (const path of ["/", "/demo/", "/workspace/"]) {
+    const result = await request.get(BASE + path);
+    expect(result.ok()).toBeTruthy();
+    const html = await result.text();
+    expect(html).toContain('property="og:image"');
+    expect(html).toContain("/careerlens/docs/assets/social-preview.png");
+    expect(html).toContain('property="og:title"');
+    expect(html).toContain('name="twitter:card"');
+  }
+});
+
 test("exported pages carry unique titles and the rail offsets only the product content", async ({ page, request }) => {
   const pages: [string, string][] = [
     ["/", "CareerLens · 从证据到职业决策"],

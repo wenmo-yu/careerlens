@@ -2,13 +2,13 @@
 
 > 对应方案 T09（P1）。本文只记录**当前真实存在**的版本与入口。 [变更记录](../CHANGELOG.md) · [线路图](../ROADMAP.md)
 
-## 当前版本对应（核查基线 `f3e6840`，2026-12-23；之后以远端 main ref 为准）
+## 当前版本对应（核查基线 `v0.6.0`，2026-12-23；之后以远端 main ref 为准）
 
 | 交付物 | 标签 / 提交 | 包含什么 | 不包含什么 |
 | --- | --- | --- | --- |
-| 正式源码 | [`v0.5.0`](https://github.com/wenmo-yu/careerlens/releases/tag/v0.5.0)（源码标签指向 `4d1a44c`） | Web 工作台、岗位收藏与对比、求职材料、持久 Agent、18+58 课教程 | 自动更新、代码签名 |
-| 当前主线 | `main`，核查时为 `f3e6840` | 在 v0.5.0 之上完成岗位归属、分析可用性、删除传播、目标预算、首页决策、候选核实、引用诚实边界、资源身份与 Demo 标注，以及 Warm Obsidian 全深色界面重构与审计修复（Tailwind CSS v4 + Radix 原语 + Motion） | 未在发行标签中冻结；以提交 SHA 为准 |
-| Windows 安装预览 | [`desktop-v0.4.1-rc.1`](https://github.com/wenmo-yu/careerlens/releases/tag/desktop-v0.4.1-rc.1) | Tauri 宿主、本机 API / Worker / scheduler / SQLite、迁移备份 | 未签名预览；与源码 `v0.5.0` 不是同一标签；不能假定含主线最新界面 |
+| 正式源码 | [`v0.6.0`](https://github.com/wenmo-yu/careerlens/releases/tag/v0.6.0)（2026-12-23） | Web 工作台、Warm Obsidian 全深色界面（Tailwind CSS v4 + Radix 原语 + Motion）、岗位收藏与对比、求职材料、持久 Agent、18+58 课教程与文档 | 自动更新、代码签名 |
+| 当前主线 | `main`（`v0.6.0` 之后的新提交） | 在 v0.6.0 之上继续迭代；以 `main` 最新提交为准 | 未在发行标签中冻结；以提交 SHA 为准 |
+| Windows 安装预览 | [`desktop-v0.6.0-rc.1`](https://github.com/wenmo-yu/careerlens/releases/tag/desktop-v0.6.0-rc.1) | Tauri 宿主、Warm Obsidian 工作台、本机 API / Worker / scheduler / SQLite、迁移备份 | 未签名预览；与源码 `v0.6.0` 是独立标签；不能假定含 `main` 后续改动 |
 | 在线课程 | [Docsify 教程站](https://wenmo-yu.github.io/careerlens/) | 18+58 课、个人作品路线、技术文档 | 不是可操作的职业工作台 |
 | 公开免安装案例 | [静态 Demo](https://wenmo-yu.github.io/careerlens/demo-case/)（`Docsify Pages` 工作流随 `main` 发布） | 纯前端虚构案例：画像、岗位分析、报告、学习排期 | 不收集真实材料、不调用后端或收费模型；案例内容随 `main` 更新，不冻结 |
 | 桌面课程快照 | `docs-tutorials-v1.0`（指向 `4a50e25`） | 当时的课程快照 | 不随 `main` 更新 |

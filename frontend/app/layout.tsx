@@ -3,14 +3,23 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { MotionRoot } from "@/components/motion/motion-root";
 import { Toaster } from "@/components/ui/toaster";
+import {
+  sharedOpenGraph,
+  sharedTwitter,
+  siteDescription,
+  siteUrl,
+} from "@/lib/site-metadata";
 import "./globals.css";
 
 // Latin/digits come from the bundled Geist font files (next/font/local); CJK
 // uses system stacks. No remote font requests, so offline and air-gapped
 // builds stay deterministic.
 export const metadata: Metadata = {
+  metadataBase: new URL(`${siteUrl}/`),
   title: "CareerLens",
-  description: "从个人证据到职业画像、岗位匹配、职业报告与可追问的决策工作台。",
+  description: siteDescription,
+  openGraph: sharedOpenGraph,
+  twitter: sharedTwitter,
 };
 
 export const viewport: Viewport = {
