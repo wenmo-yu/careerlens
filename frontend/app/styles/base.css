@@ -9,9 +9,10 @@ html {
 }
 
 body {
-  /* Local font stacks keep the build offline-safe. First matches are used when
-     installed; the fallback chains preserve the editorial serif/sans split. */
-  --sans: "Manrope", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  /* Local font stacks keep the build offline-safe. Latin/digits come from the
+     bundled Geist files (next/font/local via the `geist` package); CJK falls
+     back to system sans/serif stacks. */
+  --sans: var(--font-geist-sans), "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
   --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
   margin: 0;
   background-color: var(--bg);

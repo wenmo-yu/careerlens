@@ -1,64 +1,78 @@
 /* ============================================================
    CareerLens · design tokens
-   One system: warm paper, ink, terracotta. Print-like, not SaaS.
-   Single source of truth. No second :root anywhere else.
+   Warm Obsidian (暖墨黑辑): warm-black canvas, paper-white ink,
+   Ember signal brand, lime evidence accent. One dark system for
+   web and desktop. Local Geist Sans/Mono + system CJK stacks.
+   Single source of truth. No second :root palette elsewhere.
    ============================================================ */
 :root {
-  /* paper */
-  --bg: #f1ede1;
-  --bg-subtle: #f8f4e9;
-  --surface: #fffdf7;
-  --surface-2: #f7f2e5;
-  --surface-3: #ebe5d4;
+  color-scheme: dark;
 
-  /* ink */
-  --ink: #1b1912;
-  --ink-2: #3c382e;
-  --muted: #6c6659;
-  --faint: #9a9384;
-  --on-brand: #fffdf7;
+  /* surfaces — warm black, never blue-black */
+  --bg: #0b0a08;
+  --bg-subtle: #100e0b;
+  --surface: #161310;
+  --surface-2: #1d1915;
+  --surface-3: #26211b;
 
-  /* lines */
-  --line: #ddd5c2;
-  --line-strong: #c4baa2;
+  /* ink — warm paper white */
+  --ink: #f2ecdf;
+  --ink-2: #d3cbba;
+  --muted: #9c9384;
+  --faint: #6f675a;
+  --on-brand: #1a0d08;
 
-  /* brand: terracotta */
-  --brand: #a3441d;
-  --brand-hover: #873516;
-  --brand-soft: #f8e7dc;
-  --brand-line: #e2bda9;
+  /* hairlines */
+  --line: rgba(242, 236, 223, 0.09);
+  --line-strong: rgba(242, 236, 223, 0.18);
 
-  /* secondary: deep pine, used for data and confirmed evidence */
-  --pine: #1d4f45;
-  --pine-soft: #e3ece8;
+  /* brand: Ember signal */
+  --brand: #ff6a3d;
+  --brand-hover: #ff835f;
+  --brand-soft: rgba(255, 106, 61, 0.13);
+  --brand-line: rgba(255, 106, 61, 0.4);
+
+  /* evidence highlight */
+  --lime: #c9f27a;
+  --lime-soft: rgba(201, 242, 122, 0.12);
+
+  /* paper tag — rare editorial accent */
+  --tag-bg: #efe6d3;
+  --tag-ink: #1a1611;
+
+  /* secondary: data / confirmed evidence (kept for legacy naming) */
+  --pine: #c9f27a;
+  --pine-soft: rgba(201, 242, 122, 0.12);
 
   /* semantic */
-  --success: #1d4f45;
-  --success-soft: #e3ece8;
-  --warn: #8a5a13;
-  --warn-soft: #f8eed5;
-  --danger: #97281f;
-  --danger-soft: #f8e5e1;
-  --info: #2b4a6f;
-  --info-soft: #e7edf4;
+  --success: #c9f27a;
+  --success-soft: rgba(201, 242, 122, 0.12);
+  --warn: #f0b25c;
+  --warn-soft: rgba(240, 178, 92, 0.13);
+  --danger: #ff6b5e;
+  --danger-soft: rgba(255, 107, 94, 0.13);
+  --info: #8fb0ff;
+  --info-soft: rgba(143, 176, 255, 0.13);
+  --unknown: #9aa3b2;
+  --unknown-soft: rgba(154, 163, 178, 0.12);
 
-  /* radius — editorial, not bubbly */
-  --r-xs: 3px;
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 9px;
-  --r-xl: 13px;
+  /* radius */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
   --r-pill: 999px;
 
-  /* elevation — warm tint, low contrast */
-  --shadow-xs: 0 1px 1px rgba(56, 46, 28, .05);
-  --shadow-sm: 0 1px 2px rgba(56, 46, 28, .05), 0 2px 6px rgba(56, 46, 28, .04);
-  --shadow-md: 0 2px 4px rgba(56, 46, 28, .05), 0 10px 24px rgba(56, 46, 28, .07);
-  --shadow-lg: 0 10px 28px rgba(56, 46, 28, .09), 0 30px 64px rgba(56, 46, 28, .10);
-  --ring: 0 0 0 3px rgba(163, 68, 29, .16);
+  /* elevation — dark shadows with a top hairline highlight */
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45), 0 32px 72px rgba(0, 0, 0, 0.35);
+  --ring: 0 0 0 3px rgba(255, 106, 61, 0.32);
 
   /* layout */
-  --shell: 1200px;
+  --shell: 1280px;
   --gutter: 32px;
   --rail: 264px;
 
@@ -75,17 +89,17 @@
   --t-4xl: 38px;
   --t-5xl: 52px;
 
-  /* families (fallbacks only; base.css re-declares them on body for the local stack) */
-  --serif: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
-  --sans: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
-  --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  /* families — Latin from local Geist, CJK from system stacks */
+  --sans: var(--font-geist-sans), "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --mono: var(--font-geist-mono), ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
 
   /* motion */
-  --ease: cubic-bezier(.22, .61, .36, 1);
-  --fast: .16s;
-  --normal: .26s;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 0.18s;
+  --normal: 0.3s;
 
-  /* legacy aliases kept so older class names keep working */
+  /* legacy aliases kept so older class names keep working during migration */
   --paper: var(--bg);
   --panel: var(--surface);
   --lime: var(--pine);

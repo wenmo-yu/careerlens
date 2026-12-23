@@ -1,0 +1,25 @@
+"use client";
+
+import { Toaster as SonnerToaster } from "sonner";
+
+/** Global toast outlet (Sonner), themed to Warm Obsidian tokens. */
+export function Toaster() {
+  return (
+    <SonnerToaster
+      theme="dark"
+      position="bottom-right"
+      offset={20}
+      gap={10}
+      toastOptions={{
+        style: {
+          background: "var(--surface-2)",
+          border: "1px solid var(--line-strong)",
+          color: "var(--ink)",
+          borderRadius: "14px",
+          boxShadow: "var(--shadow-lg)",
+          fontFamily: "var(--sans)",
+        },
+      }}
+    />
+  );
+}
