@@ -4,6 +4,17 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+- 暂无。
+
+## 0.6.0 - 2026-12-23
+
+### 验收收口（2026-12-23）
+
+- 版本收口为 `0.6.0`：同步 `backend/pyproject.toml`、`backend/uv.lock`、`frontend/package.json`、`desktop/src-tauri/{tauri.conf.json,tauri.bundle.conf.json,Cargo.toml,Cargo.lock}`；Windows 桌面预览包版本为 `0.6.0-rc.1`。
+- 合入低风险依赖补丁：Python patch 组、`@types/react`、`@playwright/test` 与 `upload-artifact` / `download-artifact` / `upload-pages-artifact` 工作流动作；其余大版本升级（TypeScript 6、FastAPI 0.165、PyMuPDF 2.2、Pillow 13、@types/node 26、Tauri 2.13、Qdrant 1.20、Next 16.5）待验收后统一评估。
+- 为 Next.js 应用与 Docsify 教程首页补充 Open Graph / Twitter 分享元信息，复用已上线的 `docs/assets/social-preview.png`；新增静态导出元信息回归断言。
+- 文档基线同步至 `v0.6.0`：README、ROADMAP、`docs/version-and-access.md`、`AI_CONTEXT.md` 更新版本、升级入口与桌面预览说明。
+
 ### 前端 UI 重构：Warm Obsidian 全深色体系（2026-12-23）
 
 - 设计系统与工程地基（P0）：引入 Tailwind CSS v4（`@theme inline` + `@layer theme, base, components, legacy, utilities` 级联层）、Radix 原语、Motion、Lucide、Sonner、cmdk 与本地打包 Geist Sans/Mono，无远程字体或 CDN；`tokens.css` 统一暖墨黑（`#0B0A08`）、暖纸白文字、Ember 橙 `#FF6A3D` 与青柠证据色 `#C9F27A`；新增 `components/ui/*`（Button/Badge/Card/Input/Dialog/Tabs/Tooltip/Switch/Progress/Skeleton/Toaster 等）、`components/motion/*`（Reveal/Stagger/BlurText/CountUp/SpotlightCard/Marquee/BentoGrid）与 `components/THIRD_PARTY.md`（仅 MIT 组件源码入库）；`desktop/scripts/build-frontend.mjs` 同步复制 `postcss.config.mjs`。
@@ -13,7 +24,7 @@ All notable changes to CareerLens are documented here.
 - 打磨与清理（P5）：提高对比度 token（`--muted: #a79e8e`、`--faint: #948b7c`，`--faint` 由约 3.5:1 提升至全部表面 ≥ 4.6:1）；删除已无引用的 `experiments.css`，`landing.css` 仅保留共享 `site-kicker`/`site-button*` 等样式（804 → 107 行），移除 `shell.css` 旧站点头/页脚/移动菜单/移动端媒体查询与大段死样式（1062 → 612 行），清理 `experience.css` 旧营销样式并移除全部 `max-width` 移动断点（`workspace.css` 2001 → 1935 行），`base.css` 残留硬编码颜色改用语义 token；新增根级 `MotionRoot` 让手动「减弱动效」偏好跨所有路由生效；修复 `BlurText` 与 `Stagger/StaggerItem` 在系统/手动减少动效下因 SSR 初始隐藏态未解除而导致标题和卡片不可见的真实缺陷；刷新 README/界面导览中的工作台截图。
 - UI 审计问题修复（P6）：移除 `shell.css` 中重复的 `body { padding-left: var(--rail) }` 与过渡，侧栏偏移只由 `.product-content` 承担，修复工作台内容多左移 264px、1024px 顶栏重叠与营销页整体右移；`site-sidebar` 收起按钮补 `p-0`/`shrink-0`，图标不再被旧全局 button padding 压成 0 宽；`base.css` 为直接包含 checkbox/radio 的 `label` 强制横向排列，修复收藏岗位、档案/材料选项与 `.tracking-references` 竖排；`profile-enhancements` 三个故事输入补 `aria-label`；各主 pane 标题改为 `<h1>`（沿用 `.section-heading :is(h1, h2)` 视觉尺寸）；新增按 pane 实时更新 `document.title` 的平台无关标题映射与各导出页独立 `metadata`；命令面板快捷键提示按平台显示 `⌘K`/`Ctrl K`；删除未使用 `components/ui/{card,input,skeleton,progress,tabs,switch,tooltip}.tsx` 与 `TooltipProvider`，清理无引用旧选择器与 legacy CSS 硬编码颜色（改用 token/`color-mix`）；中文小字 10/11px 统一提升至 12px；新增 `e2e/layout.spec.ts` 与静态导出标题/几何断言。验证：`tsc`、`lint`、单测 36、`next build`、静态导出、桌面构建通过；静态 E2E 13/13、完整浏览器 E2E 18 passed / 1 skipped（含 1024/1280/1440 无横向溢出、顶栏不重叠、reduced-motion 标题可见）。
 - 文档与视觉同步：把 `frontend/scripts/capture-docs.mjs` 改为基于公开静态案例确定性重拍，按最新深色界面更新 18 张 `docs/assets/*.jpg`（新增首页、案例首页/六步引导/四关实验、学习中心、工作台各分区、Agent 与三张 1440×1000 桌面视口图），删除 18 张过期浅色旧图与未使用的 `frontend/public/images/workspace-preview.jpg`；品牌 SVG（`readme-banner`、`social-preview`、`logo`、`learning-roadmap`、`architecture-overview`）与 `frontend/app/icon.svg` 统一为 Warm Obsidian 配色并重渲染 PNG，测试数改为 39；README 更新技术栈标签与指标、补充前端设计系统与案例首页截图；`docs/showcase.md` 扩为含 18 张最新截图、Warm Obsidian 设计系统/前端组件栈/无障碍与验证说明的完整画廊；`docs/version-and-access.md` 更新核查基线与本地案例入口，`tutorials/旧版/上手/10` 改用新岗位匹配截图，`AI_CONTEXT.md` 同步视觉现状与资源清单。验证：docs-site 单测 3 项、站点构建 0 坏链/0 禁用文件（285 文件，25 张 docs 素材）。
-- 验证：`pnpm lint` 0 错误、`tsc --noEmit` 通过、前端单测 36 passed；`next build`、`DEMO_STATIC=1` 静态导出、桌面静态构建全部成功；静态 E2E 12/12；本地 SQLite demo 后端完整浏览器 E2E 10 passed / 1 skipped；Playwright 走查 1440/1280 全部公开路由与工作区无横向溢出、无控制台错误；键盘焦点/跳转链接/命令面板 Esc/OS 与手动减少动效均实测通过。
+- 验证：`pnpm lint` 0 错误、`tsc --noEmit` 通过、前端单测 36 passed；`next build`、`DEMO_STATIC=1` 静态导出、桌面静态构建全部成功；静态 E2E 13/13；本地 SQLite demo 后端完整浏览器 E2E 18 passed / 1 skipped；Playwright 走查 1440/1280 全部公开路由与工作区无横向溢出、无控制台错误；键盘焦点/跳转链接/命令面板 Esc/OS 与手动减少动效均实测通过。
 
 ### 最小 Agent 教学衔接修复（2026-12-22）
 

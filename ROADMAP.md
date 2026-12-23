@@ -7,8 +7,8 @@
 | 模块 | 当前入口 | 能验证什么 |
 | --- | --- | --- |
 | Web 基础功能 | [本地部署](README.md#本地部署) | 导入、证据回查、画像、JD 逐条匹配、报告、Copilot 与 Wiki |
-| 正式源码 | [v0.5.0](https://github.com/wenmo-yu/careerlens/releases/tag/v0.5.0) · [升级与回退](CHANGELOG.md#从-v040-升级与回退) | Web 与 Windows 源码、职业工作台、持久 Agent 和课程主线 |
-| 当前主线 | [`675acb2`](https://github.com/wenmo-yu/careerlens/commit/675acb2198f962b107c9d8b117072c212cae0e13) | v0.5.0 之后的岗位归属、分析可用性、目标预算、候选核实与资源身份改进；以 `main` 最新提交为准 |
+| 正式源码 | [v0.6.0](https://github.com/wenmo-yu/careerlens/releases/tag/v0.6.0) · [升级与回退](CHANGELOG.md) | Web 与 Windows 源码、Warm Obsidian 全深色工作台、持久 Agent、18+58 课教程与文档 |
+| 当前主线 | `main`（验收基线为 `v0.6.0`） | 岗位归属、分析可用性、目标预算、候选核实、资源身份、Demo 标注，以及 Warm Obsidian 界面重构与展示收口；以 `main` 最新提交为准 |
 | 第三期后台运行时 | [v0.4.0](https://github.com/wenmo-yu/careerlens/releases/tag/v0.4.0) | 双 Worker、事件重放、审批、取消、租约恢复与索引补偿 |
 | 画像与推荐增强 | [`main` 的画像与推荐说明](docs/profile-and-recommendations.md) | 导入结果卡、画像视图、本地职业和课程目录、多 JD 对比、学习看板和三份自陈量表 |
 | Windows 桌面 | [安装预览与源码启动](desktop/README.md) · [Desktop Host](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml) | Tauri、托盘、本机模型、HTTPS 服务器切换、私有 SQLite、后台进程及迁移备份 |

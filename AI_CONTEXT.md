@@ -10,7 +10,7 @@
 
 | 维度 | 当前值 |
 | --- | --- |
-| 产品版本 | `v0.5.0` 固定职业工作台、Windows 源码版、持久 Agent 及教程主线。Windows 预览安装包使用独立的 `desktop-v*` 标签。见 `CHANGELOG.md` |
+| 产品版本 | `v0.6.0`（2026-12-23）固定 Warm Obsidian 全深色职业工作台、Windows 源码版、持久 Agent 及教程主线。Windows 预览安装包使用独立的 `desktop-v*` 标签（当前 `desktop-v0.6.0-rc.1`）。见 `CHANGELOG.md` |
 | 仓库 | https://github.com/wenmo-yu/careerlens |
 | 公开教程站 | https://wenmo-yu.github.io/careerlens/ |
 | 最新公开提交 | 以远端 `main`、对应 GitHub Actions 和 Pages 部署记录为准 |
@@ -508,7 +508,7 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 | 未发布整改 | 分离 API/MCP/实例运维身份，靠持久任务清理外部副本，聊天上下文改用关系表，向量集合检查指纹 | 升级先运行迁移，维护窗口内重建旧向量集合；生产配置和恢复命令以 `docs/api-and-configuration.md` 为准 |
 | V4 M0–M8（v0.5.0 源码） | 自研 Runner/JSONL、daemon、预热池、模型网关、写工具审批账本、任务树、计划与 Tauri 宿主 | Agent 面以 `backend/app/runtime/agent/` + `contracts/agent-*` + `desktop/` 为准；M7 职业体验沿用既有业务层，不另起一套 |
 | V4 生产运行时复核 | 验收直接运行 Python CLI。模型适配、整轮工具审批、最新历史和会话排队进入回归，网关核对租约与授权 | 旧 TypeScript Runner 仍是 M0 原型。生产行为以 `cli.py`、`model.py`、`scheduler.py`、Agent store 和内网网关为准 |
-| v0.5.0 后续界面更新 | 工作台长页面、以空白输入为主 | 按任务分区；可在当前窗口走林澈案例并调整排期、版本化报告、导出材料，普通模式仍使用业务 API；2026-12-23 起界面统一为 Warm Obsidian 全深色（Tailwind CSS v4 + Radix + Motion + 本地 Geist），Web 与桌面共用 |
+| v0.5.0 → v0.6.0 界面更新 | 工作台长页面、以空白输入为主 | 按任务分区；可在当前窗口走林澈案例并调整排期、版本化报告、导出材料，普通模式仍使用业务 API；2026-12-23 起界面统一为 Warm Obsidian 全深色（Tailwind CSS v4 + Radix + Motion + 本地 Geist），Web 与桌面共用 |
 
 ### 10.2 教程与站点（2026-11-24 → 2026-11-25）
 
