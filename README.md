@@ -13,7 +13,7 @@
 
 [免安装体验案例](https://wenmo-yu.github.io/careerlens/demo-case/) · [四关互动实验](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/) · [跑通最小 Agent](examples/tutorials/course/mini_agent/README.md) · [开始学习](tutorials/README.md) · [源码精读 S01–S10](docs/source-reading-guide.md) · [项目改造](tutorials/个人作品/README.md) · [面试准备](tutorials/附/面试问答参考.md)
 
-`Python` · `LangGraph` · `RAG` · `MCP` · `FastAPI` · `Next.js` · `Tauri` · `MIT`
+`Python` · `LangGraph` · `RAG` · `MCP` · `FastAPI` · `Next.js` · `React` · `Tailwind CSS` · `Motion` · `Tauri` · `MIT`
 
 [![Quality Gate](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml) [![GitHub Releases](https://img.shields.io/github/v/release/wenmo-yu/careerlens)](https://github.com/wenmo-yu/careerlens/releases) [![MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -23,7 +23,7 @@
     <td align="center"><b>9</b><br>个工程里程碑</td>
     <td align="center"><b>10</b><br>个源码专题</td>
     <td align="center"><b>8</b><br>类改造方向</td>
-    <td align="center"><b>20</b><br>项最小 Agent 测试</td>
+    <td align="center"><b>39</b><br>项最小 Agent 测试</td>
   </tr>
 </table>
 
@@ -76,7 +76,9 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 ![CareerLens 职业工作台：当前目标、建议下一步、投递跟进与已整理材料](docs/assets/workbench-overview-ui.jpg)
 
-这是当前 Web 与 Windows 桌面共用的工作台，使用林澈的虚构案例数据。想不安装先体验，打开[免安装公开案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/)：按六步引导核对证据、判断岗位、调整排期、下载报告和简历，每一步都可以操作或跳过。想动手做决策，再试[四关互动实验](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/)——证据判断题、按公式实算的计分实验、开发者视角和 Agent 执行回放。
+这是当前 Web 与 Windows 桌面共用的工作台，使用林澈的虚构案例数据。界面统一采用 **Warm Obsidian 全深色设计系统**（暖墨黑底 `#0B0A08`、暖纸白文字、Ember 橙主行动色与青柠证据色），由 Tailwind CSS v4、Radix UI 原语、Motion 交互与本地打包的 Geist 字体构成，离线与桌面端不请求远程字体或 CDN。想不安装先体验，打开[免安装公开案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/)：按六步引导核对证据、判断岗位、调整排期、下载报告和简历，每一步都可以操作或跳过。想动手做决策，再试[四关互动实验](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/)——证据判断题、按公式实算的计分实验、开发者视角和 Agent 执行回放。看完整界面截图与组件栈说明，见[界面导览](docs/showcase.md)。
+
+![林澈案例首页：同一份虚构资料贯穿证据、岗位匹配、报告与投递](docs/assets/demo.jpg)
 
 更多界面分区与操作路径见[界面导览](docs/showcase.md)；想复现这些机制，可以从[开发学习中心](https://wenmo-yu.github.io/careerlens/demo-case/learn/)进入课程。
 
@@ -110,7 +112,8 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 | 可靠运行时 | Run、Step、Event、幂等、租约、fencing | [后台任务与恢复](docs/phase-3-runtime.md) |
 | MCP 与权限 | 工具准入、白名单、审批、Windows 沙箱 | [接入、MCP 与安全](docs/integrations-and-security.md) |
 | 评测 | 检索指标、回归测试、对照实验与数据集指纹 | [评测与运维](docs/evaluation-and-operations.md) |
-| 全栈交付 | FastAPI、Next.js、PostgreSQL、Docker、Tauri | [系统架构](docs/architecture.md) |
+| 前端体验与设计系统 | Next.js 16、React 19、Tailwind CSS v4、Radix UI 原语、Motion 交互、Lucide 图标、Sonner 通知、cmdk 命令面板、本地 Geist 字体；Warm Obsidian 深色 token、桌面优先布局与减少动效降级 | [界面导览](docs/showcase.md) · [前端源码](frontend/) |
+| 全栈交付 | FastAPI、Next.js、Tailwind CSS、PostgreSQL、Docker、Tauri | [系统架构](docs/architecture.md) |
 
 ## 项目主线：58 课，9 个里程碑
 

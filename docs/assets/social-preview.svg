@@ -3,51 +3,51 @@
   <desc id="d">CareerLens：面向 AI Agent 实习与校招的开源工程实战项目，18+58 节课程、源码精读、8 类改造方向。</desc>
   <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#070E18"/><stop offset="0.55" stop-color="#0C1728"/><stop offset="1" stop-color="#0A1524"/>
+    <stop offset="0" stop-color="#0B0A08"/><stop offset="0.55" stop-color="#161310"/><stop offset="1" stop-color="#100E0B"/>
   </linearGradient>
   <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#4FD8EA"/><stop offset="1" stop-color="#7C93FF"/>
+    <stop offset="0" stop-color="#FF6A3D"/><stop offset="1" stop-color="#C9F27A"/>
   </linearGradient>
   <linearGradient id="fadeLine" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0" stop-color="#4FD8EA" stop-opacity="0.9"/><stop offset="1" stop-color="#7C93FF" stop-opacity="0.15"/>
+    <stop offset="0" stop-color="#FF6A3D" stop-opacity="0.9"/><stop offset="1" stop-color="#C9F27A" stop-opacity="0.15"/>
   </linearGradient>
   <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-    <stop offset="0" stop-color="#4FD8EA" stop-opacity="0.18"/><stop offset="1" stop-color="#4FD8EA" stop-opacity="0"/>
+    <stop offset="0" stop-color="#FF6A3D" stop-opacity="0.18"/><stop offset="1" stop-color="#FF6A3D" stop-opacity="0"/>
   </radialGradient>
   <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
-    <path d="M64 0H0V64" fill="none" stroke="#1B2C42" stroke-width="1" opacity="0.55"/>
+    <path d="M64 0H0V64" fill="none" stroke="#241F1A" stroke-width="1" opacity="0.55"/>
   </pattern>
   <marker id="arrowhead" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto">
-    <path d="M0,0 L0,6 L8,3 z" fill="#2E4560"/>
+    <path d="M0,0 L0,6 L8,3 z" fill="#3A2F24"/>
   </marker>
   <marker id="arrowCyan" markerWidth="10" markerHeight="10" refX="8" refY="3.2" orient="auto">
-    <path d="M0,0 L0,6.4 L8.5,3.2 z" fill="#4FD8EA"/>
+    <path d="M0,0 L0,6.4 L8.5,3.2 z" fill="#FF6A3D"/>
   </marker>
 </defs>
 <rect x="0" y="0" width="1280" height="640" rx="0" fill="url(#bg)" stroke="none" stroke-width="1"/>
   <rect x="0" y="0" width="1280" height="640" rx="0" fill="url(#grid)" stroke="none" stroke-width="1" opacity="0.4"/>
   <ellipse cx="1050" cy="120" rx="380" ry="300" fill="url(#glow)"/>
   <rect x="0" y="0" width="6" height="640" rx="0" fill="url(#accent)" stroke="none" stroke-width="1"/>
-  <circle cx="1062" cy="300" r="208" fill="none" stroke="#16293E" stroke-width="1.2" stroke-dasharray="2 9"/>
-  <circle cx="1062" cy="300" r="168" fill="none" stroke="#223A55" stroke-width="1.2"/>
-  <circle cx="1062" cy="300" r="132" fill="none" stroke="#1B3149" stroke-width="1"/>
+  <circle cx="1062" cy="300" r="208" fill="none" stroke="#221C16" stroke-width="1.2" stroke-dasharray="2 9"/>
+  <circle cx="1062" cy="300" r="168" fill="none" stroke="#30281F" stroke-width="1.2"/>
+  <circle cx="1062" cy="300" r="132" fill="none" stroke="#2A231C" stroke-width="1"/>
   <path d="M1127.30,232.38 A94,94 0 1 1 996.70,232.38" fill="none" stroke="url(#accent)" stroke-width="26" stroke-linecap="round" opacity="1.0"/><circle cx="1062" cy="300" r="43.24" fill="none" stroke="url(#accent)" stroke-width="5.72" opacity="0.42"/>
-  <circle cx="1178.7026062371115" cy="179.15091354310658" r="4" fill="#4FD8EA" stroke="none" stroke-width="1"/>
-  <circle cx="945.2973937628884" cy="179.15091354310658" r="4" fill="#4FD8EA" stroke="none" stroke-width="1"/>
-  <text x="80" y="96" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="15" font-weight="600" fill="#4FD8EA" text-anchor="start" letter-spacing="3">OPEN SOURCE  ·  AI AGENT ENGINEERING</text>
-  <text x="80" y="196" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="84" font-weight="800" fill="#EEF3FA" text-anchor="start" letter-spacing="-1">CareerLens</text>
-  <text x="80" y="252" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="32" font-weight="600" fill="#D6E2F2" text-anchor="start">面向 AI Agent 实习与校招</text>
-  <text x="80" y="296" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="22" font-weight="400" fill="#AABBD2" text-anchor="start">从零构建、读懂源码、独立改造你的 Agent 项目</text>
+  <circle cx="1178.7026062371115" cy="179.15091354310658" r="4" fill="#FF6A3D" stroke="none" stroke-width="1"/>
+  <circle cx="945.2973937628884" cy="179.15091354310658" r="4" fill="#FF6A3D" stroke="none" stroke-width="1"/>
+  <text x="80" y="96" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="15" font-weight="600" fill="#FF6A3D" text-anchor="start" letter-spacing="3">OPEN SOURCE  ·  AI AGENT ENGINEERING</text>
+  <text x="80" y="196" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="84" font-weight="800" fill="#F2ECDF" text-anchor="start" letter-spacing="-1">CareerLens</text>
+  <text x="80" y="252" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="32" font-weight="600" fill="#D3CBBA" text-anchor="start">面向 AI Agent 实习与校招</text>
+  <text x="80" y="296" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="22" font-weight="400" fill="#A79E8E" text-anchor="start">从零构建、读懂源码、独立改造你的 Agent 项目</text>
   <rect x="80" y="324" width="112" height="3" rx="2" fill="url(#accent)" stroke="none" stroke-width="1"/>
-  <rect x="80" y="372" width="165.0" height="42" rx="21" fill="#0F1E33" stroke="#2A4460" stroke-width="1"/>
-  <text x="162.5" y="399" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#AABBD2" text-anchor="middle">18+58 节课程</text>
-  <rect x="259.0" y="372" width="210.0" height="42" rx="21" fill="#0F1E33" stroke="#2A4460" stroke-width="1"/>
-  <text x="364.0" y="399" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#AABBD2" text-anchor="middle">S01–S10 源码精读</text>
-  <rect x="483.0" y="372" width="180.0" height="42" rx="21" fill="#0F1E33" stroke="#2A4460" stroke-width="1"/>
-  <text x="573.0" y="399" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#AABBD2" text-anchor="middle">A1–A8 改造方向</text>
-  <rect x="677.0" y="372" width="150.0" height="42" rx="21" fill="#0F1E33" stroke="#2A4460" stroke-width="1"/>
-  <text x="752.0" y="399" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#AABBD2" text-anchor="middle">20 项可跑测试</text>
-  <text x="80" y="500" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="19" font-weight="400" fill="#7B8DA6" text-anchor="start" letter-spacing="0.5">系统教程 · 完整源码 · 独立改造 · 面试准备</text>
-  <text x="80" y="572" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="17" font-weight="400" fill="#4FD8EA" text-anchor="start">github.com/wenmo-yu/careerlens</text>
-  <text x="1200" y="572" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="16" font-weight="400" fill="#7B8DA6" text-anchor="end">MIT</text>
+  <rect x="80" y="372" width="165.0" height="42" rx="21" fill="#1D1915" stroke="#3B2F23" stroke-width="1"/>
+  <text x="162.5" y="399" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#A79E8E" text-anchor="middle">18+58 节课程</text>
+  <rect x="259.0" y="372" width="210.0" height="42" rx="21" fill="#1D1915" stroke="#3B2F23" stroke-width="1"/>
+  <text x="364.0" y="399" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#A79E8E" text-anchor="middle">S01–S10 源码精读</text>
+  <rect x="483.0" y="372" width="180.0" height="42" rx="21" fill="#1D1915" stroke="#3B2F23" stroke-width="1"/>
+  <text x="573.0" y="399" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#A79E8E" text-anchor="middle">A1–A8 改造方向</text>
+  <rect x="677.0" y="372" width="150.0" height="42" rx="21" fill="#1D1915" stroke="#3B2F23" stroke-width="1"/>
+  <text x="752.0" y="399" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#A79E8E" text-anchor="middle">39 项可跑测试</text>
+  <text x="80" y="500" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="19" font-weight="400" fill="#948B7C" text-anchor="start" letter-spacing="0.5">系统教程 · 完整源码 · 独立改造 · 面试准备</text>
+  <text x="80" y="572" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="17" font-weight="400" fill="#FF6A3D" text-anchor="start">github.com/wenmo-yu/careerlens</text>
+  <text x="1200" y="572" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="16" font-weight="400" fill="#948B7C" text-anchor="end">MIT</text>
 </svg>

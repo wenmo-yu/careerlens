@@ -65,8 +65,8 @@ Web 与 Desktop 共用业务 API。同步 Copilot 使用 LangGraph，Worker 跑�
 | `docs-site/` | Docsify 教程站壳、侧栏、构建脚本 | 改教程站、发布 Pages、链接/锚点 |
 | `docs/` | 公开技术文档 | 架构、数据、Agent/检索、运维口径；`docs/adr/` 是 V4 决策记录 |
 | `docs/product-capabilities.md` | 工作台输入、处理和导出格式 | 改入口、README 或产品功能时核对 |
-| `docs/assets/saved-job-comparison.jpg` / `docs/assets/resume-workbench.jpg` | 历史岗位对比与简历版本截图（旧暖白界面） | 仅作历史展示，改 README 首选 `workbench-overview-ui.jpg` |
-| `docs/assets/readme-banner.svg` · `logo.svg` · `learning-roadmap.svg` · `architecture-overview.svg` · `social-preview.svg` | README 展示体系：品牌首图、Logo、学习路线、三条执行路径架构总览、1280×640 社交预览（另有 `readme-banner.png`、`social-preview.png`） | 改首屏或品牌视觉只动这一组，不新增重复宣传图；生成脚本在仓库外 `tools/gen_brand_assets.py` |
+| `docs/assets/*.jpg`（README/showcase 使用） | 最新 Warm Obsidian 深色界面截图：公开首页、案例首页/引导/实验、工作台各 pane 与三张 1440×1000 共享界面；由 `frontend/scripts/capture-docs.mjs` 基于公开静态案例重拍 | 改界面后同步重拍并更新 `docs/showcase.md`；不要在仓库保留已淘汰的旧浅色截图 |
+| `docs/assets/readme-banner.svg` · `logo.svg` · `learning-roadmap.svg` · `architecture-overview.svg` · `social-preview.svg` | README 展示体系：Warm Obsidian 配色（暖墨黑底 + Ember 橙 + 青柠）的品牌首图、Logo、学习路线、三条执行路径架构总览、1280×640 社交预览（另有 `readme-banner.png`、`social-preview.png`） | 改首屏或品牌视觉只动这一组，不新增重复宣传图；PNG 由浏览器从对应 SVG 直接渲染 |
 | `contracts/` | V4 版本化机器可读契约：OpenAPI、API 基线、Runtime JSONL v1、daemon、agent runtime/multi/schedule/role/inbox/mcp-connector/wake/file broker | 改跨端/跨进程接口前先读；不要把 JSONL 日志当业务事实 |
 | `agent-runtime/` | 自研 Agent Core M0 原型：ScriptedModel、内存端口、JSONL 双向 RPC | 只用于验证状态机/协议；不要当生产运行时或安全边界 |
 | `desktop/` | Tauri 2 Host：daemon 自动启动、命名管道控制、托盘、关窗后台、NSIS 构建脚本 | 桌面壳与进程边界；不直连业务库、不替代 daemon |
@@ -353,10 +353,9 @@ HTTP/MCP 请求
 | `frontend/lib/demo-story.ts` / `demo-tracking.ts` | 案例角色、JD、要求组计分及目标和投递的隔离模拟 |
 | `frontend/lib/demo-case.ts` | 林澈练习数据及传输层拦截，案例状态保存在当前浏览器会话。退出由 `local-workspace.ts` 清理 |
 | `frontend/lib/*.test.mjs` | 浏览器采集与 Run 事件的小范围回归 |
-| `frontend/public/images/workspace-preview.jpg` | 首页真实产品截图主视觉（新版界面） |
 | `frontend/AGENTS.md` | Next.js 生成的框架规则；不要删除，提交它可保持工作树干净 |
 
-**视觉现状**：公开页与工作台都是暖白编辑风（象牙白底、墨黑字、黄铜强调色、克制动画），不再是深色改版。23 张产品截图已按新界面重拍，位于 `docs/assets/*.jpg`。
+**视觉现状**：公开页与工作台统一为 **Warm Obsidian 全深色**（暖墨黑 `#0B0A08` 底、暖纸白 `#F2ECDF` 文字、Ember 橙 `#FF6A3D` 主行动、青柠 `#C9F27A` 证据色）；前端基于 Tailwind CSS v4 + Radix 原语 + Motion + 本地 Geist 字体，桌面优先，支持系统与手动减少动效（`careerlens-motion`）。公开页、案例、工作台与 Agent/设置截图已按最新界面重拍，位于 `docs/assets/*.jpg`；过期旧图已清理。
 
 ---
 
@@ -389,16 +388,16 @@ HTTP/MCP 请求
 | `docs/phase-3-runtime.md` | 第三期 Worker、Run/Step/Event、审批、取消、重放、索引补偿 |
 | `docker-compose.ghcr.yml` / `.github/workflows/publish-images.yml` | W11 预构建镜像准备：显式 override + 仅手动派发的最小权限发布工作流；**未发布、未拉取验证**（ADR 0040） |
 | `docs/desktop-and-agent.md` | 桌面源码入口、持久会话、调度、审批、重连、通知及外部工具 |
-| `docs/assets/agent-workbench.jpg` | Windows 源码运行的持久 Agent 页面，截图使用合成数据 |
+| `docs/assets/agent-workbench.jpg` | 最新深色界面的持久 Agent 页面（公开案例数据） |
 | `docs/job-matching-and-planning.md` | 评分权重、算例、排期、历史分析失效、目标级只读聚合口径（ADR 0035） |
 | `docs/profile-and-recommendations.md` | 画像推荐导入结果卡、证据类型统一、画像概览、Agent 清单、目录推荐、多 JD 对比、测评边界、多 Agent 并发边界 |
 | `docs/agent-and-retrieval.md` | LangGraph、混合检索、模型切换与降级、与 WeKnora/WorkBuddy 的实现对照 |
 | `docs/integrations-and-security.md` | 导入、MCP、用户隔离、权限、公网边界 |
 | `docs/evaluation-and-operations.md` | 评测口径、本地验收、故障定位 |
 | `docs/api-and-configuration.md` | 完整接口、非 Docker 启动、迁移、真实模型与生产配置 |
-| `docs/assets/workbench-overview-ui.jpg` | 新版公开案例工作台截图，使用林澈的虚构资料 |
-| `docs/showcase.md` | 页面截图展示 |
-| `docs/assets/desktop-home.jpg` / `desktop-workspace.jpg` / `desktop-agent.jpg` / `desktop-settings.jpg` | 新版共享界面的合成案例截图 |
+| `docs/assets/workbench-overview-ui.jpg` | 最新公开案例工作台截图（1440×900，使用林澈虚构资料） |
+| `docs/showcase.md` | 界面与前端技术栈说明 + 最新截图画廊 |
+| `docs/assets/desktop-home.jpg` / `desktop-workspace.jpg` / `desktop-agent.jpg` | 1440×1000 桌面视口下的共享界面截图（公开案例） |
 | `docs/adr/README.md` | V4 决策索引：进程拓扑、API 基线、JSONL 协议、M0 原型边界 |
 | `docs/adr/0004-m0-scripted-runner-prototype.md` | 自研 Runner 原型的验证结论、测试 ID 与未做项 |
 | `docs/adr/0005-m0-static-export-packaging-and-job-object.md` | Next.js 静态导出、PyInstaller 启动与 Job Object 原型的已验证边界 |
@@ -421,7 +420,7 @@ HTTP/MCP 请求
 | `docs/adr/0017-m5-workspace-file-broker.md` | 工作区文件授权、路径白名单与原子写入边界 |
 | `docs/adr/0018-runtime-heartbeat-health.md` | worker/scheduler liveness 与 readiness 语义边界 |
 | `docs/adr/0019-agent-workbench-ui.md` | `/agent` 最小界面与轮询边界 |
-| `docs/assets/*.jpg` | 23 张新版截图：页面总览、工作台各分区（导入/画像/匹配/报告/Copilot/测评/质量/数据）与公开页 |
+| `docs/assets/*.jpg` | 18 张最新深色界面截图：首页、案例首页/引导/实验、工作台各分区、学习中心、系统设计与桌面视口；过期旧图已删除 |
 
 ---
 
@@ -509,7 +508,7 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 | 未发布整改 | 分离 API/MCP/实例运维身份，靠持久任务清理外部副本，聊天上下文改用关系表，向量集合检查指纹 | 升级先运行迁移，维护窗口内重建旧向量集合；生产配置和恢复命令以 `docs/api-and-configuration.md` 为准 |
 | V4 M0–M8（v0.5.0 源码） | 自研 Runner/JSONL、daemon、预热池、模型网关、写工具审批账本、任务树、计划与 Tauri 宿主 | Agent 面以 `backend/app/runtime/agent/` + `contracts/agent-*` + `desktop/` 为准；M7 职业体验沿用既有业务层，不另起一套 |
 | V4 生产运行时复核 | 验收直接运行 Python CLI。模型适配、整轮工具审批、最新历史和会话排队进入回归，网关核对租约与授权 | 旧 TypeScript Runner 仍是 M0 原型。生产行为以 `cli.py`、`model.py`、`scheduler.py`、Agent store 和内网网关为准 |
-| v0.5.0 后续界面更新 | 工作台长页面、以空白输入为主 | 按任务分区。可在当前窗口走林澈案例并调整排期、版本化报告、导出材料，普通模式仍使用业务 API |
+| v0.5.0 后续界面更新 | 工作台长页面、以空白输入为主 | 按任务分区；可在当前窗口走林澈案例并调整排期、版本化报告、导出材料，普通模式仍使用业务 API；2026-12-23 起界面统一为 Warm Obsidian 全深色（Tailwind CSS v4 + Radix + Motion + 本地 Geist），Web 与桌面共用 |
 
 ### 10.2 教程与站点（2026-11-24 → 2026-11-25）
 
@@ -519,8 +518,8 @@ Windows 源码启动通过 `desktop/scripts/start.ps1` 构建宿主并由 daemon
 | 第三章 | 8–14KB，源码导读偏浅 | 10 课 + README，15–22KB/课，附 AST 练习闭环 |
 | 第四章 | 8–11KB | 6 课 + README，17–22KB/课，按真实源码讲解析、去重、检索、Wiki |
 | 第五至八章 | 部分 3.5–11KB | 按同深度加厚到 8.6–16KB；07 已够厚未改 |
-| 首页视觉 | 深色改版被否定 | 暖白编辑风：象牙白、墨黑、黄铜、真实产品截图主视觉 |
-| 截图 | 旧界面截图 | 23 张 `docs/assets/*.jpg` 按新界面重拍（1425×891），首页另有 `workspace-preview.jpg` |
+| 首页视觉（历史） | 早期深色改版被否定 | 曾短暂使用暖白编辑风；现行（2026-12-23）为 Warm Obsidian 全深色：暖墨黑、暖纸白、Ember 橙 + 青柠，Tailwind CSS v4 + Radix + Motion |
+| 截图 | 旧界面或暖白界面截图 | 18 张 `docs/assets/*.jpg` 按最新深色界面重拍（公开静态案例），品牌 SVG 同色系重绘；旧浅色图已清理 |
 | 文件名/链接 | 英文/混合命名、旧双目录地址、锚点未实校 | 中文文件名为主；兼容旧地址；build 校验 0 坏链/坏锚点 |
 
 ---
