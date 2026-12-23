@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
+import { MotionRoot } from "@/components/motion/motion-root";
 import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       style={{ backgroundColor: "#0b0a08", colorScheme: "dark" }}
     >
       <body>
+        <MotionRoot />
         {children}
         <Toaster />
       </body>

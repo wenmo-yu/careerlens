@@ -18,8 +18,8 @@
   /* ink — warm paper white */
   --ink: #f2ecdf;
   --ink-2: #d3cbba;
-  --muted: #9c9384;
-  --faint: #6f675a;
+  --muted: #a79e8e;
+  --faint: #948b7c;
   --on-brand: #1a0d08;
 
   /* hairlines */
@@ -109,15 +109,4 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --fast: 0.18s;
   --normal: 0.3s;
-
-  /* legacy aliases kept so older class names keep working during migration */
-  --paper: var(--bg);
-  --panel: var(--surface);
-  --lime: var(--pine);
-  --accent: var(--brand);
-  --accent-soft: var(--brand-soft);
-  --brass: var(--brand);
-  --sand: var(--line-strong);
-  --clay: var(--danger);
-  --sage: var(--success-soft);
 }

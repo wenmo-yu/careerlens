@@ -4,6 +4,15 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+### 前端 UI 重构：Warm Obsidian 全深色体系（2026-12-23）
+
+- 设计系统与工程地基（P0）：引入 Tailwind CSS v4（`@theme inline` + `@layer theme, base, components, legacy, utilities` 级联层）、Radix 原语、Motion、Lucide、Sonner、cmdk 与本地打包 Geist Sans/Mono，无远程字体或 CDN；`tokens.css` 统一暖墨黑（`#0B0A08`）、暖纸白文字、Ember 橙 `#FF6A3D` 与青柠证据色 `#C9F27A`；新增 `components/ui/*`（Button/Badge/Card/Input/Dialog/Tabs/Tooltip/Switch/Progress/Skeleton/Toaster 等）、`components/motion/*`（Reveal/Stagger/BlurText/CountUp/SpotlightCard/Marquee/BentoGrid）与 `components/THIRD_PARTY.md`（仅 MIT 组件源码入库）；`desktop/scripts/build-frontend.mjs` 同步复制 `postcss.config.mjs`。
+- 营销站重构（P1）：重做营销壳层（悬浮玻璃胶囊导航、新页脚、暖橙径向光/细网格/纸纹背景）、首页（词级标题揭示、CountUp 78.8% 证据卡、技术栈跑马灯、Bento 价值区、四步流程）及 `/demo`、`/demo/guide`、`/demo/experiments`、`/learn`、`/start`、`/architecture`；保留全部 E2E 文案与锚点，并修复 `buttonVariants` 未合并导致主按钮被 `bg-transparent` 覆盖的缺陷。
+- 工作台壳层与核心 pane（P2–P3）：移除旧浅蓝作用域，侧栏改为分组图标导航 + Ember 激活条 + 动画 Tabs（`layoutId` 滑动指示条）；新增顶部上下文栏与 `⌘K`/`Ctrl+K` 命令面板（工作区跳转、站点页面、案例重置/复制链接/导航收起/减少动效）；新增 `StatusPill`/`ScoreRing`/`EvidenceCard`/`EmptyState`/`ErrorState`/`InfoBanner` 并接入工作区。`shell.css`/`workspace.css` 清除全部旧浅色硬编码，新增 9 档深色图表序列色与 P3 暖墨精修（纸标签编号、衬线报告引文卡、Ember 玻璃分数卡、卡片 hover 抬升与表格行指示）；修复命令面板 `dialog-in` 关键帧与居中位移叠加导致的面板偏移。
+- Agent、设置与桌面外观（P4）：`SectionTabs` 修复分区 Tab 原先无样式、退化为实心按钮的问题；`/agent` 与 `/settings` 改为深色玻璃卡片、消息气泡/引用卡/快捷入口/状态列表/命令块布局，保留原表单、开关与文案；`site-chrome.tsx` 精简为紧凑页脚；`desktop/src-tauri/tauri.conf.json` 新增窗口 `backgroundColor: "#0b0a08"` 并将最小窗口调整为 `1024×640`。
+- 打磨与清理（P5）：提高对比度 token（`--muted: #a79e8e`、`--faint: #948b7c`，`--faint` 由约 3.5:1 提升至全部表面 ≥ 4.6:1）；删除已无引用的 `experiments.css`，`landing.css` 仅保留共享 `site-kicker`/`site-button*` 等样式（804 → 107 行），移除 `shell.css` 旧站点头/页脚/移动菜单/移动端媒体查询与大段死样式（1062 → 612 行），清理 `experience.css` 旧营销样式并移除全部 `max-width` 移动断点（`workspace.css` 2001 → 1935 行），`base.css` 残留硬编码颜色改用语义 token；新增根级 `MotionRoot` 让手动「减弱动效」偏好跨所有路由生效；修复 `BlurText` 与 `Stagger/StaggerItem` 在系统/手动减少动效下因 SSR 初始隐藏态未解除而导致标题和卡片不可见的真实缺陷；刷新 README/界面导览中的工作台截图。
+- 验证：`pnpm lint` 0 错误、`tsc --noEmit` 通过、前端单测 36 passed；`next build`、`DEMO_STATIC=1` 静态导出、桌面静态构建全部成功；静态 E2E 12/12；本地 SQLite demo 后端完整浏览器 E2E 10 passed / 1 skipped；Playwright 走查 1440/1280 全部公开路由与工作区无横向溢出、无控制台错误；键盘焦点/跳转链接/命令面板 Esc/OS 与手动减少动效均实测通过。
+
 ### 最小 Agent 教学衔接修复（2026-12-22）
 
 - 课程产物接入：`mini_agent/retrieval.py` 兼容第 06 课 `evidence.json` 单条证据对象与第 08 课 `blocks.json` 预览块；第 07 课 `evidence_dedup.json` 识别为去重元数据自动跳过并提示。显式传 `--state-dir` 但目录不存在、为空或只有去重元数据时，明确打印「证据加载失败」并以退出码 2 结束，不再静默退回内置示例；启动行显示证据条数与来源（文件名/课次）。

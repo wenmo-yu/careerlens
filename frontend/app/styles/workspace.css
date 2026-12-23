@@ -87,15 +87,6 @@
 .agent-preview pre { max-height: 20rem; overflow: auto; padding: 8px; background: var(--surface-2); }
 .agent-feedback { margin-block: 8px; }
 
-@media (max-width: 1060px) {
-  .agent-workbench { grid-template-columns: minmax(160px, 0.9fr) minmax(0, 2.3fr); }
-  .agent-inspector { grid-column: 2; }
-}
-@media (max-width: 680px) {
-  .agent-workbench { grid-template-columns: minmax(0, 1fr); }
-  .agent-inspector { grid-column: 1; }
-}
-
 .workspace-page section[id] { scroll-margin-top: 76px; }
 
 .workspace {
@@ -1114,54 +1105,12 @@
 .github-guide code { padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); font-size: var(--t-2xs); }
 
 /* ---------- responsive ---------- */
-@media (max-width: 1000px) {
-  .two-column, .memory-panel, .jd-form, .match-grid, .report-shell,
-  .quality-grid, .chat-shell, .insight-grid { grid-template-columns: 1fr; }
-  .connector-strip { grid-template-columns: 1fr 1fr; }
-  .connector-strip > div:first-child { grid-column: 1 / -1; }
-  .privacy-grid { grid-template-columns: 1fr 1fr; }
-  .report-intro { border-right: 0; border-bottom: 1px solid var(--line); }
-  .chat-context { border-right: 0; border-bottom: 1px solid var(--line); }
-  .metric-grid { grid-template-columns: 1fr 1fr; }
-  .metric-grid article:nth-child(2) { border-right: 0; }
-  .metric-grid article:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
-  .score-breakdown-grid { grid-template-columns: 1fr; }
-}
-@media (max-width: 760px) {
-  .workspace { padding: 36px 16px; }
-  .workspace-page .hero { grid-template-columns: 1fr; padding: 24px 16px 4px; gap: 12px; }
-  .hero-metric { display: none; }
-  .section-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
-  .connector-strip, .privacy-grid, .jd-fields, .import-result-stats { grid-template-columns: 1fr; }
-  .connector-strip > div:first-child { grid-column: auto; }
-  .jd-fields .wide, .jd-fields button { grid-column: auto; }
-  .chat-shell { min-height: 420px; }
-  .conversation { padding: 16px 14px 84px; }
-  .chat-input { left: 14px; right: 14px; }
-  .bubble, .evidence-stack { max-width: 92%; }
-  .skill-list article { grid-template-columns: 1fr auto; gap: 8px 12px; }
-  .skill-list article .level-scale { grid-column: 1 / -1; grid-row: 2; }
-  .learning-board article { flex-direction: column; gap: 10px; }
-  .learning-week { display: flex; align-items: baseline; gap: 8px; padding: 0 0 8px; border-right: 0; border-bottom: 1px solid var(--line); }
-  .instrument-tabs { grid-template-columns: 1fr; }
-  .likert { gap: 4px; }
-  .likert button small { display: none; }
-  .report-actions { flex-direction: column; }
-  .import-result { margin: 12px 16px 0; }
-}
-
 /* flow strip wrapper (page level, between tool header and sections) */
 .workspace-steps-wrap {
   max-width: var(--shell);
   margin: 0 auto;
   padding: 20px 24px 0;
 }
-@media (max-width: 760px) {
-  .workspace-steps-wrap { padding: 14px 16px 0; }
-  .workspace-steps a { min-width: 132px; padding: 9px 11px; }
-  .workspace-steps small { display: none; }
-}
-
 /* ---------- refinements after visual review ---------- */
 .conversation > .empty {
   min-height: 150px;
@@ -1238,15 +1187,6 @@
 .score-card { justify-content: center; }
 .score-card .score-empty { font-size: var(--t-md); font-weight: 600; letter-spacing: 0; }
 .memory-panel form button { justify-self: start; min-width: 150px; }
-@media (max-width: 1000px) {
-  .connector-strip { grid-template-columns: 1fr 1fr; }
-  .connector-strip > div:first-child { grid-column: 1 / -1; }
-}
-@media (max-width: 760px) {
-  .connector-strip { grid-template-columns: 1fr; }
-  .role-grid, .course-grid, .source-grid { grid-template-columns: 1fr; }
-}
-
 /* ---------- second pass: panel heights and form framing ---------- */
 .two-column { align-items: start; }
 .profile-panel { display: flex; flex-direction: column; }
@@ -1376,12 +1316,6 @@
 .skill-list article small {
   overflow-wrap: anywhere;
 }
-@media (max-width: 760px) {
-  .input-panel { padding: 16px; }
-  .input-panel button[role="switch"] { width: 100%; min-width: 0; }
-  .settings-command { max-height: 96px; }
-}
-
 /* Task actions and notification centre: buttons sit inside a list row, so they
    must not stretch to the row width or inherit the 3-column grid. */
 .task-actions {
@@ -1436,7 +1370,7 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--paper);
+  background: var(--surface-2);
 }
 .practice-skill { color: var(--brand); font-size: var(--t-2xs); letter-spacing: .08em; }
 .practice-card strong { color: var(--ink); }
