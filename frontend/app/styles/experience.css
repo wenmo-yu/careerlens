@@ -77,6 +77,7 @@ html[data-nav="collapsed"] .product-content { margin-inline-start: 0; }
 .workspace-source-panel { padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
 .workspace-source-panel summary, .tracking-editor legend { color: var(--brand-hover); font-weight: 700; }
 .tracking-heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 14px; margin: 8px 0 16px; }
+.tracking-heading h1 { margin: 0; font-size: var(--t-3xl); }
 .tracking-heading p, .tracking-error p { color: var(--muted); }
 .tracking-editor { margin-bottom: 18px; }
 .tracking-editor fieldset { padding: 0; margin: 0; min-width: 0; border: 0; }

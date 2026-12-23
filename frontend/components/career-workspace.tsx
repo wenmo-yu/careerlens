@@ -244,7 +244,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       <Pane id="profile" active={activePane === "profile"}>
       <section className="workspace" id="profile">
         <div className="section-heading">
-          <div><h2>构建职业画像</h2></div>
+          <div><h1>构建职业画像</h1></div>
           <p>先从简历、自述或导出内容建立 Evidence。</p>
         </div>
         {importResult && <ImportResultCard result={importResult} onDismiss={() => setImportResult(null)} onDeleteEvidence={(id) => setDeleteEvidenceId(id)} />}
@@ -343,7 +343,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       <Pane id="matching" active={activePane === "matching"}>
       <section className="workspace dark-section" id="matching">
         <div className="section-heading light">
-          <div><h2>岗位逐项匹配</h2></div>
+          <div><h1>岗位逐项匹配</h1></div>
           <p>逐项识别岗位要求，与带证据引用的职业画像对照。</p>
         </div>
         {demoMode && <p className="workspace-case-note">林澈案例 · 可切换两份岗位样例。要调整每周时间，请到「学习与成长」重排。</p>}
@@ -545,7 +545,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       <Pane id="report" active={activePane === "report"}>
       <section className="workspace report-section" id="report">
         <div className="section-heading">
-          <div><h2>完整职业报告</h2></div>
+          <div><h1>完整职业报告</h1></div>
           <p>将画像、岗位证据、能力缺口和学习路线固化为可追溯版本。</p>
         </div>
         <PaneOverview kicker="REPORT OVERVIEW / 报告概览" title="报告现在说到哪一步"
@@ -642,7 +642,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       <Pane id="assessment" active={activePane === "assessment"}>
       <section className="workspace assessment-section" id="assessment">
         <div className="section-heading">
-          <div><h2>自我探索</h2></div>
+          <div><h1>自我探索</h1></div>
           <p>{demoMode ? "先体验两道兴趣题，再查看结果和补充画像。" : "量表可跳过，结果随时回看。"}</p>
         </div>
         <AssessmentCard userId={userId} caseMode={demoMode} onProfileApplied={retryResources}
@@ -666,7 +666,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       {!demoMode && <Pane id="privacy" active={activePane === "privacy"}>
       <section className="workspace privacy-section" id="privacy">
         <div className="section-heading light">
-          <div><h2>隐私与数据控制</h2></div>
+          <div><h1>隐私与数据控制</h1></div>
           <p>Token 只返回一次；导出和删除会留下不包含原文的审计记录。</p>
         </div>
         <PaneOverview kicker="DATA CONTROL / 数据概览" title="你的资料现在在哪里"
@@ -685,16 +685,16 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       </section>
       </Pane>}
       {demoMode && ["privacy", "quality"].includes(activePane) && <section className="workspace" id={activePane}>
-        <h2>案例能力说明</h2>
+        <h1>案例能力说明</h1>
         <p>数据控制、真实模型配置和运行评测可在本地工作区使用。案例资料使用侧栏的重置或退出功能清理。</p>
         <a href={siteHref("/start")}>查看本地使用方法</a>
       </section>}
       {!canOperate && !demoMode && activePane === "quality" && <section className="workspace" role="status">
-        <h2>质量评测</h2><p>需要实例运维权限才能使用质量评测。</p>
+        <h1>质量评测</h1><p>需要实例运维权限才能使用质量评测。</p>
       </section>}
       <Pane id="growth" active={activePane === "growth"}>
         <section className="workspace growth-page" id="growth">
-          <div className="section-heading"><div><h2>学习与成长</h2></div>
+          <div className="section-heading"><div><h1>学习与成长</h1></div>
             <p>把目标关联到收藏岗位，再从岗位要求安排练习和验收成果。</p></div>
           <GoalPanel userId={userId} busy={busy !== null} savedJobs={savedJobs} analysis={currentAnalysis}
             onPreviewBudget={(hours) => {
@@ -796,7 +796,7 @@ function QualityPanel({ evaluation, telemetry, busy, running, onEvaluate }: {
   return (
 <section className="workspace quality-section" id="quality">
         <div className="section-heading">
-          <div><h2>质量评测与观测</h2></div>
+          <div><h1>质量评测与观测</h1></div>
           <p>使用人工标注基准衡量抽取、检索和匹配，不让模型自己给自己打分。</p>
         </div>
         <div className="quality-grid">

@@ -4,7 +4,8 @@
 .site-page { overflow-x: clip; }
 
 /* ---------- fixed left navigation rail ---------- */
-body { padding-left: var(--rail); }
+/* The rail offsets only `.product-content` (experience.css); the document
+   body keeps zero padding so marketing pages are not pushed right. */
 .site-sidebar {
   position: fixed;
   inset: 0 auto 0 0;
@@ -29,19 +30,7 @@ body { padding-left: var(--rail); }
   padding: 0 2px 18px;
   border-bottom: 1px solid var(--line);
 }
-.site-brand-mark { width: 36px; height: 36px; font-size: 14px; }
-.site-brand-word { font-size: 16px; }
-.site-brand-word small { font-size: 10px; }
 .sidebar-nav { display: grid; gap: 22px; padding: 20px 0; }
-.sidebar-group { display: grid; gap: 4px; }
-.sidebar-label {
-  padding: 0 10px 8px;
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: .1em;
-}
 .sidebar-link {
   display: flex;
   align-items: center;
@@ -56,22 +45,6 @@ body { padding-left: var(--rail); }
 }
 .sidebar-link:hover { background: var(--surface-2); color: var(--ink); transform: translateX(2px); }
 .sidebar-link[aria-current="page"] { background: var(--brand-soft); color: var(--brand-hover); font-weight: 700; }
-.sidebar-link-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-tag {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  flex: none;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xs);
-  color: var(--faint);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 650;
-}
-.sidebar-link[aria-current="page"] .sidebar-tag { border-color: var(--brand-line); color: var(--brand); }
-.sidebar-ext { margin-left: auto; color: var(--faint); font-size: 13px; }
 .sidebar-foot { display: grid; gap: 10px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); }
 .sidebar-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sidebar-avatar {
@@ -109,7 +82,7 @@ body { padding-left: var(--rail); }
   min-height: 100dvh;
   padding: 48px 24px;
   background:
-    radial-gradient(circle at 50% 0%, rgba(255, 106, 61, .08), transparent 55%),
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--brand) 8%, transparent), transparent 55%),
     var(--surface);
 }
 .state-card {
@@ -150,7 +123,6 @@ body { padding-left: var(--rail); }
 }
 /* ---------- collapsible left rail: fully hidden when collapsed ---------- */
 html[data-nav="collapsed"] { --rail: 0px; }
-body { transition: padding-left var(--fast) var(--ease); }
 .site-sidebar {
   transform: translateX(0);
   opacity: 1;
@@ -299,7 +271,7 @@ html[data-motion="reduced"] .sidebar-link { transition: none; }
 
 /* ---------- case modal ---------- */
 .case-modal::backdrop {
-  background: rgba(5, 4, 3, .62);
+  background: var(--scrim);
   backdrop-filter: blur(6px);
   animation: cl-fade-in .18s var(--ease) both;
 }
@@ -321,7 +293,6 @@ html[data-motion="reduced"] .sidebar-link { transition: none; }
 .case-modal > p { margin: 0 0 12px; color: var(--muted); font-size: var(--t-base); line-height: 1.8; }
 .case-modal ul { display: grid; gap: 8px; margin: 0 0 14px; padding: 14px 18px; border-radius: var(--r-md); background: var(--surface-2); }
 .case-modal li { color: var(--ink-2); font-size: var(--t-sm); }
-.case-modal-target { padding: 10px 12px; border-left: 3px solid var(--brand); background: var(--brand-soft); font-size: var(--t-sm) !important; color: var(--brand-hover) !important; }
 .case-modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 @keyframes cl-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cl-modal-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -337,8 +308,6 @@ html[data-motion="reduced"] .sidebar-link { transition: none; }
 .workspace-pane .insight-block:hover,
 .workspace-pane .capability-grid article:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
 .hero { animation: cl-pane-in .35s var(--ease) both; }
-.hero-metric { transition: transform var(--fast) var(--ease); }
-.hero-metric:hover { transform: translateY(-3px); }
 .insight-grid > * { animation: cl-rise-in .32s var(--ease) both; }
 .insight-grid > *:nth-child(2) { animation-delay: .04s; }
 .insight-grid > *:nth-child(3) { animation-delay: .08s; }
@@ -381,16 +350,13 @@ html[data-motion="reduced"] .workspace-pane .panel:hover { transform: none; }
 .viz-skill-detail p { margin: 0 0 8px; overflow-wrap: anywhere; }
 .viz-skill-detail details + details { margin-top: 6px; }
 .workspace-case-note { margin: 0 0 12px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--brand-soft); color: var(--ink-2); font-size: var(--t-sm); }
-.case-plan-track { position: relative; height: 6px; margin: 8px 0; border-radius: var(--r-pill); background: var(--surface-3); }
-.case-plan-track span { position: absolute; height: 100%; border-radius: inherit; background: var(--success); transition: inset-inline-start .3s var(--ease), width .3s var(--ease); }
 @keyframes cl-bar-grow { from { transform: scaleX(0); transform-origin: left; } to { transform: none; } }
 html[data-motion="reduced"] .viz-panel,
 html[data-motion="reduced"] .viz-skill-detail { animation: none; }
-html[data-motion="reduced"] .viz-coverage-track span,
-html[data-motion="reduced"] .case-plan-track span { transition: none; }
+html[data-motion="reduced"] .viz-coverage-track span { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .viz-panel, .viz-skill-detail, .case-modal, .case-modal::backdrop { animation: none; }
-  .viz-coverage-track span, .case-plan-track span { transition: none; }
+  .viz-coverage-track span { transition: none; }
 }
 
 /* ---------- pane overview: compact data-first summary ---------- */
@@ -518,12 +484,6 @@ html[data-motion="reduced"] .ei-source-row { animation: none; }
 .atp-head span { color: var(--brand); font-family: var(--mono); font-size: var(--t-2xs); font-weight: 700; letter-spacing: .1em; }
 .atp-head h3 { margin: 8px 0 6px; font-size: var(--t-xl); }
 .atp-head p { margin: 0; color: var(--muted); font-size: var(--t-sm); line-height: 1.7; }
-.atp-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0; }
-.atp-flow > div { display: grid; gap: 2px; flex: 1; min-width: 130px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
-.atp-flow b { color: var(--brand); font-family: var(--mono); font-size: var(--t-xs); }
-.atp-flow span { font-size: var(--t-sm); font-weight: 650; }
-.atp-flow small { color: var(--faint); font-size: var(--t-2xs); }
-.atp-flow > i { color: var(--brand); font-style: normal; }
 .atp-input { display: grid; gap: 6px; font-size: var(--t-sm); font-weight: 600; }
 .atp-input textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-sm); }
 .atp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -561,9 +521,7 @@ html[data-motion="reduced"] .atp-result { animation: none; }
 /* ---------- data row interactions ---------- */
 .skill-list article,
 .match-table .table-row,
-.match-row,
 .agent-list li,
-.evidence-list li,
 .assessment-results > div,
 .coverage-legend span,
 .viz-skill,
@@ -575,9 +533,7 @@ html[data-motion="reduced"] .atp-result { animation: none; }
 }
 .skill-list article:hover,
 .match-table .table-row:hover,
-.match-row:hover,
 .agent-list li:hover,
-.evidence-list li:hover,
 .assessment-results > div:hover,
 .doc-preview .doc-section:hover {
   transform: translateX(4px);
@@ -596,14 +552,11 @@ html[data-motion="reduced"] .atp-result { animation: none; }
 .report-preview article { transition: background var(--fast) var(--ease), padding-left var(--fast) var(--ease); }
 .report-preview article:hover { background: var(--surface-2); padding-left: 6px; border-radius: var(--r-sm); }
 .skill-list article .level-scale i,
-.pane-metric-bar i,
-.viz-bar-track i { transition: transform var(--fast) var(--ease); }
+.pane-metric-bar i { transition: transform var(--fast) var(--ease); }
 .skill-list article:hover .level-scale i { transform: scaleY(1.35); }
 html[data-motion="reduced"] .skill-list article,
 html[data-motion="reduced"] .match-table .table-row,
-html[data-motion="reduced"] .match-row,
 html[data-motion="reduced"] .agent-list li,
-html[data-motion="reduced"] .evidence-list li,
 html[data-motion="reduced"] .assessment-results > div,
 html[data-motion="reduced"] .doc-preview .doc-section,
 html[data-motion="reduced"] .viz-skill,

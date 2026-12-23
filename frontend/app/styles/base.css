@@ -17,7 +17,7 @@ body {
   margin: 0;
   background-color: var(--bg);
   /* A very light dot grid: reads as paper texture, disappears at a glance. */
-  background-image: radial-gradient(rgba(242, 236, 223, .035) 1px, transparent 1px);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 3.5%, transparent) 1px, transparent 1px);
   background-size: 22px 22px;
   color: var(--ink);
   font-family: var(--sans);
@@ -92,7 +92,7 @@ button {
     box-shadow var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 
-button:hover:not(:disabled):not(.workspace-tab):not(.sidebar-toggle) { background: var(--brand-hover); border-color: var(--brand-hover); }
+button:hover:not(:disabled):not(.workspace-tab) { background: var(--brand-hover); border-color: var(--brand-hover); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { cursor: not-allowed; opacity: .45; }
 
@@ -124,6 +124,16 @@ label {
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
+}
+
+/* A label that toggles a checkbox/radio is a single inline row, not a stacked
+   field: the global column label rule above must not mount the control over
+   its text. */
+label:has(> input[type="checkbox"], > input[type="radio"]) {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
 }
 
 input, textarea, select {

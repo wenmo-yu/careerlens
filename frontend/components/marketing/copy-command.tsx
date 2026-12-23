@@ -44,9 +44,9 @@ export function CopyCommand({
           <span className="size-2.5 rounded-full bg-[#febc2e]" />
           <span className="size-2.5 rounded-full bg-[#28c840]" />
         </div>
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{meta}</span>
+        <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">{meta}</span>
         <div className="flex items-center gap-2">
-          {trailing && <span className="font-mono text-[10px] tracking-[0.1em] text-faint">{trailing}</span>}
+          {trailing && <span className="font-mono text-xs tracking-[0.1em] text-faint">{trailing}</span>}
           <Button
             type="button"
             variant="ghost"

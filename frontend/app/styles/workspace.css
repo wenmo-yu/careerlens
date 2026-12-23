@@ -31,7 +31,6 @@
 }
 
 .agent-workbench summary { cursor: pointer; font-weight: 600; }
-.agent-demouser { margin-bottom: 12px; }
 .agent-form { margin-top: 8px; }
 .agent-conversation > .agent-form {
   position: sticky;
@@ -121,34 +120,6 @@
   -webkit-text-stroke: 0;
   font-style: normal;
 }
-.eyebrow {
-  margin: 0;
-  color: var(--faint);
-  font-size: var(--t-2xs);
-  font-weight: 650;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-.hero-copy {
-  max-width: 660px;
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: var(--t-base);
-  line-height: 1.75;
-}
-.hero-metric {
-  display: grid;
-  gap: 2px;
-  min-width: 210px;
-  padding: 14px 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
-}
-.hero-metric span, .hero-metric p { margin: 0; color: var(--faint); font-size: var(--t-2xs); letter-spacing: .04em; }
-.hero-metric strong { margin: 4px 0 2px; color: var(--brand); font-size: var(--t-xl); letter-spacing: -.02em; }
-
 /* ---------- section heading ---------- */
 .section-heading {
   display: flex;
@@ -171,13 +142,13 @@
   font-weight: 700;
   letter-spacing: .03em;
 }
-.section-heading h2 {
+.section-heading :is(h1, h2) {
   margin: 0;
   font-size: clamp(19px, 2vw, 24px);
   letter-spacing: 0;
 }
 .section-heading > p { max-width: 380px; margin: 0; color: var(--muted); font-size: var(--t-sm); line-height: 1.7; }
-.section-heading.light h2 { color: var(--ink); }
+.section-heading.light :is(h1, h2) { color: var(--ink); }
 .section-heading.light > p { color: var(--muted); }
 
 /* ---------- generic panels ---------- */
@@ -675,16 +646,6 @@
 .privacy-grid input { font-size: var(--t-sm); }
 .privacy-grid button { margin-top: auto; font-size: var(--t-sm); }
 .erasure-divider { height: 1px; margin: 4px 0; background: var(--line); }
-.token-output {
-  max-height: 90px;
-  overflow: auto;
-  padding: 10px;
-  border-radius: var(--r-sm);
-  background: var(--ink);
-  color: var(--warn);
-  font-size: var(--t-2xs);
-  word-break: break-all;
-}
 .audit-card > div { max-height: 150px; overflow: auto; margin-top: 4px; }
 .audit-card > div p {
   display: flex;
@@ -1106,11 +1067,6 @@
 
 /* ---------- responsive ---------- */
 /* flow strip wrapper (page level, between tool header and sections) */
-.workspace-steps-wrap {
-  max-width: var(--shell);
-  margin: 0 auto;
-  padding: 20px 24px 0;
-}
 /* ---------- refinements after visual review ---------- */
 .conversation > .empty {
   min-height: 150px;
@@ -1305,30 +1261,10 @@
 /* ---------- task tree + narrow window ---------- */
 /* Child tasks read as a tree without a canvas: an indent plus a rule is enough
    to show parentage, and it survives a 760px window. */
-.skill-list article.task-child {
-  margin-left: 18px;
-  border-left: 2px solid var(--line);
-  grid-template-columns: 1fr;
-}
-.skill-list article.task-child strong { font-weight: 600; }
 /* Live event payloads are raw JSON and can be long; wrap instead of forcing the
    panel wider than the viewport. */
 .skill-list article small {
   overflow-wrap: anywhere;
-}
-/* Task actions and notification centre: buttons sit inside a list row, so they
-   must not stretch to the row width or inherit the 3-column grid. */
-.task-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 2px;
-}
-.task-actions button {
-  flex: 0 0 auto;
-  min-width: 0;
-  padding: 6px 12px;
-  font-size: var(--t-2xs);
 }
 .skill-list article.is-active {
   background: var(--surface-2);
@@ -1383,9 +1319,6 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
 /* 成长与投递：目标 + 求职记录（用户手工维护，不生成能力事实） */
 .career-tracking { display: grid; gap: 28px; margin-top: 22px; }
 .tracking-section .section-heading { margin-bottom: 14px; }
-.tracking-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; align-items: end; }
-.tracking-form label { display: grid; gap: 4px; color: var(--muted); font-size: var(--t-2xs); }
-.tracking-form input, .tracking-form select { width: 100%; }
 .tracking-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
 .tracking-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
 .tracking-list li > div:first-child { display: grid; gap: 3px; }
@@ -1408,25 +1341,14 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
    ============================================================ */
 .product-shell .workspace-page {
   background:
-    radial-gradient(ellipse 900px 420px at 12% -8%, rgba(255, 106, 61, .07), transparent 70%),
-    radial-gradient(rgba(242, 236, 223, .025) 1px, transparent 1px),
+    radial-gradient(ellipse 900px 420px at 12% -8%, color-mix(in srgb, var(--brand) 7%, transparent), transparent 70%),
+    radial-gradient(color-mix(in srgb, var(--ink) 2.5%, transparent) 1px, transparent 1px),
     var(--bg);
   background-size: auto, 22px 22px, auto;
 }
 .product-shell .workspace-page .hero {
   padding-top: 42px;
   padding-bottom: 12px;
-}
-.product-shell .workspace-page .eyebrow {
-  color: var(--brand);
-  font-weight: 700;
-  letter-spacing: .16em;
-}
-.product-shell .workspace-page .hero h1 { font-family: var(--serif); }
-.product-shell .hero-metric {
-  border-radius: var(--r-xl);
-  background: linear-gradient(155deg, var(--surface-2), var(--surface));
-  box-shadow: inset 0 1px 0 rgba(242, 236, 223, .06), var(--shadow-sm);
 }
 .product-shell .section-heading span {
   border: 1px solid var(--brand-line);
@@ -1437,11 +1359,11 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
   font-size: 10px;
   letter-spacing: .08em;
 }
-.product-shell .section-heading h2 { font-family: var(--serif); font-weight: 700; }
+.product-shell .section-heading :is(h1, h2) { font-family: var(--serif); font-weight: 700; }
 .product-shell :is(.input-panel, .match-table, .path-card, .pane-overview, .report-shell,
   .workspace-source-panel, .schedule-preview, .growth-plan, .quality-main, .telemetry-card) {
   border-radius: var(--r-xl);
-  box-shadow: inset 0 1px 0 rgba(242, 236, 223, .05), var(--shadow-xs);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent), var(--shadow-xs);
 }
 .product-shell .dashboard-card,
 .product-shell .practice-card,
@@ -1449,7 +1371,7 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
 .product-shell .tracking-list li,
 .product-shell .skill-list article {
   border-radius: var(--r-lg);
-  box-shadow: inset 0 1px 0 rgba(242, 236, 223, .04);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
   transition: border-color var(--fast) var(--ease), background var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 .product-shell .dashboard-card:hover,
@@ -1462,7 +1384,7 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
 .product-shell .dashboard-card small { color: var(--brand); font-family: var(--mono); font-size: 10px; letter-spacing: .1em; }
 .product-shell .dashboard-next {
   background:
-    radial-gradient(circle at 100% 0%, rgba(255, 106, 61, .16), transparent 55%),
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 55%),
     linear-gradient(160deg, var(--surface-2), var(--surface));
   border-color: var(--brand-line);
 }
@@ -1471,9 +1393,9 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
   overflow: hidden;
   border-radius: var(--r-xl);
   background:
-    radial-gradient(circle at 100% 0%, rgba(255, 106, 61, .22), transparent 58%),
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--brand) 22%, transparent), transparent 58%),
     linear-gradient(165deg, var(--surface-2), var(--surface));
-  box-shadow: inset 0 1px 0 rgba(255, 106, 61, .24), var(--shadow-sm);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--brand) 24%, transparent), var(--shadow-sm);
 }
 .product-shell .score-card::before {
   content: "";
@@ -1504,7 +1426,7 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
 }
 .product-shell .report-preview {
   background:
-    radial-gradient(rgba(242, 236, 223, .03) 1px, transparent 1px),
+    radial-gradient(color-mix(in srgb, var(--ink) 3%, transparent) 1px, transparent 1px),
     var(--surface);
   background-size: 18px 18px;
   padding: 16px 26px 26px;
@@ -1554,7 +1476,7 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
 }
 .product-shell .pane-metric {
   border-radius: var(--r-lg);
-  box-shadow: inset 0 1px 0 rgba(242, 236, 223, .04);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
 }
 .product-shell .public-demo-notice {
   border-color: var(--brand-line);
@@ -1607,7 +1529,7 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
   border: 1px solid var(--line);
   border-radius: var(--r-xl);
   background: linear-gradient(165deg, var(--surface-2), var(--surface));
-  box-shadow: inset 0 1px 0 rgba(242, 236, 223, .05), var(--shadow-xs);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent), var(--shadow-xs);
 }
 .product-shell .agent-rail,
 .product-shell .agent-inspector { padding: 16px 18px; gap: 12px; align-content: start; }
@@ -1735,7 +1657,7 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
   border-radius: 16px;
   border-bottom-left-radius: 5px;
   background: var(--surface-2);
-  box-shadow: inset 0 1px 0 rgba(242, 236, 223, .04);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
 }
 .product-shell .agent-message > strong {
   font-family: var(--mono);
@@ -1857,7 +1779,7 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
   border: 1px solid var(--line);
   border-radius: var(--r-xl);
   background: linear-gradient(165deg, var(--surface-2), var(--surface));
-  box-shadow: inset 0 1px 0 rgba(242, 236, 223, .05), var(--shadow-xs);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent), var(--shadow-xs);
 }
 .product-shell .settings-page .input-panel > p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.75; }
 .product-shell .settings-page .panel-title {
@@ -1880,7 +1802,7 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
 .product-shell .settings-notice-panel {
   border-color: var(--brand-line);
   background:
-    radial-gradient(circle at 100% 0%, rgba(255, 106, 61, .16), transparent 56%),
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 56%),
     linear-gradient(165deg, var(--surface-2), var(--surface));
 }
 .product-shell .settings-links { gap: 8px; margin-top: 4px; }

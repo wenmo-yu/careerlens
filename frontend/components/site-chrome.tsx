@@ -6,7 +6,7 @@ export function SiteFooter() {
     <footer className="mx-auto mt-10 flex w-[min(100%,var(--shell))] flex-wrap items-center justify-between gap-4 border-t border-line px-8 py-6 text-[12px] text-faint">
       <div className="flex items-center gap-2.5">
         <span
-          className="grid size-6 place-items-center rounded-md border border-brand-line bg-brand-soft font-mono text-[11px] font-bold text-brand"
+          className="grid size-6 place-items-center rounded-md border border-brand-line bg-brand-soft font-mono text-xs font-bold text-brand"
           aria-hidden="true"
         >
           C
@@ -27,7 +27,7 @@ export function SiteFooter() {
           GitHub ↗
         </a>
       </nav>
-      <span className="font-mono text-[10px] tracking-[0.08em]">
+      <span className="font-mono text-xs tracking-[0.08em]">
         © 2026 CareerLens · 开源项目 · 示例内容均为虚构
       </span>
     </footer>

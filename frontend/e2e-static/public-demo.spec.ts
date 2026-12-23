@@ -3,6 +3,10 @@ import { readFile } from "node:fs/promises";
 
 const BASE = process.env.STATIC_DEMO_BASE ?? "/careerlens/demo-case";
 
+function htmlTitle(html: string) {
+  return /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "";
+}
+
 function watchCase(page: Page) {
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(error.message));
@@ -261,4 +265,39 @@ test("static export serves the root and domain directory indexes", async ({ requ
     expect(result.ok()).toBeTruthy();
     expect(await result.text()).toContain("CareerLens");
   }
+});
+
+test("exported pages carry unique titles and the rail offsets only the product content", async ({ page, request }) => {
+  const pages: [string, string][] = [
+    ["/", "CareerLens · 从证据到职业决策"],
+    ["/workspace/", "职业工作台 · CareerLens"],
+    ["/workspace/profile/", "经历与画像 · CareerLens"],
+    ["/workspace/jobs/", "岗位匹配 · CareerLens"],
+    ["/agent/", "职业 Agent · CareerLens"],
+    ["/demo/guide/", "案例闯关 · CareerLens"],
+  ];
+  for (const [path, title] of pages) {
+    const result = await request.get(BASE + path);
+    expect(result.ok()).toBeTruthy();
+    expect(htmlTitle(await result.text())).toBe(title);
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${BASE}/workspace`);
+  await expect(page.locator(".product-content")).toBeVisible();
+  const metrics = await page.evaluate(() => {
+    const content = document.querySelector(".product-content")!.getBoundingClientRect();
+    const sidebar = document.querySelector(".site-sidebar")!.getBoundingClientRect();
+    return {
+      bodyPaddingLeft: getComputedStyle(document.body).paddingLeft,
+      contentLeft: content.left,
+      sidebarRight: sidebar.right,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    };
+  });
+  expect(metrics.bodyPaddingLeft).toBe("0px");
+  expect(metrics.contentLeft).toBeCloseTo(metrics.sidebarRight, 0);
+  expect(metrics.contentLeft).toBeCloseTo(264, 0);
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
 });

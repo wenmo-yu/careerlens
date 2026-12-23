@@ -12,7 +12,7 @@ export function CareerCopilot({ userId, demoMode, state }: { userId: string; dem
   const { busy, skills, chat, chatInput, setChatInput, handleChat, askCaseQuestion, knowledgeMode, setKnowledgeMode, wikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, loadWikiSources, handleWikiCompile, openWiki } = state;
   return (
       <section className="workspace copilot" id="copilot">
-        <div className="section-heading"><div><h2>职业助手</h2></div><p>围绕目标岗位或自己的经历提问。打开引用可以核对回答的依据。</p></div>
+        <div className="section-heading"><div><h1>职业助手</h1></div><p>围绕目标岗位或自己的经历提问。打开引用可以核对回答的依据。</p></div>
         {demoMode ? <details className="wiki-controls"><summary>已编译的 Wiki 示例</summary>
           <p>打开林澈已有的检索证据专题，核对其中的引用。</p>
           <button type="button" className="secondary" disabled={busy !== null} onClick={() => openWiki("topic-rag-evidence")}>打开示例专题</button>

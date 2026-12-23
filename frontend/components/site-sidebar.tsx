@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Kbd } from "@/components/ui/kbd";
+import { useCommandShortcut } from "@/lib/hooks/use-command-shortcut";
 import { useMotionReduced } from "@/lib/hooks/use-reduced-motion";
 import { cn } from "@/lib/ui/cn";
 import { openCommandPalette } from "@/lib/ui/shell-events";
@@ -108,6 +109,7 @@ export function SiteSidebar() {
   const user = useLocalWorkspaceUser();
   const demo = useDemoMode();
   const collapsed = useNavigationCollapsed();
+  const shortcut = useCommandShortcut();
 
   useEffect(() => {
     document.documentElement.dataset.nav = collapsed ? "collapsed" : "expanded";
@@ -137,7 +139,7 @@ export function SiteSidebar() {
           <strong className="font-sans text-[16px] font-semibold tracking-[-.02em] text-ink">CareerLens</strong>
         </a>
         <button id="nav-collapse" type="button" className={cn(
-          "inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border border-line",
+          "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line p-0",
           "bg-surface-2 text-muted transition-colors hover:border-brand-line hover:bg-brand-soft hover:text-brand-hover",
         )} onClick={() => setNavigationCollapsed(true)}
           aria-label="收起导航" title="收起导航">
@@ -178,12 +180,12 @@ export function SiteSidebar() {
             "hover:border-brand-line hover:text-ink",
           )} aria-label="打开命令面板">
           <span className="inline-flex items-center gap-2"><Keyboard className="size-4 text-faint" aria-hidden="true" />快速跳转</span>
-          <Kbd>⌘K</Kbd>
+          <Kbd>{shortcut}</Kbd>
         </button>
         <div className="sidebar-identity rounded-xl border border-line bg-surface-2/60 p-2.5">
           <span className="sidebar-avatar rounded-lg border border-brand-line bg-tag-bg font-mono text-[13px] font-bold text-tag-ink" aria-hidden="true">{demo ? "案" : "我"}</span>
           <span className="sidebar-identity-copy">
-            <small className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+            <small className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.08em] text-muted">
               <span className={cn("size-1.5 rounded-full", demo ? "bg-warn" : "bg-success")} aria-hidden="true" />
               {demo ? "虚构练习空间" : "职业工作区"}
             </small>

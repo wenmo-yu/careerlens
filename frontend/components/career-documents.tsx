@@ -148,7 +148,7 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
 
   return <>
     <section className="workspace" id="dossier">
-      <div className="section-heading"><div><h2>个人档案</h2></div><p>填写或从资料准备草稿，确认后可用于画像和简历。</p></div>
+      <div className="section-heading"><div><h1>个人档案</h1></div><p>填写或从资料准备草稿，确认后可用于画像和简历。</p></div>
       {message && <p role="status">{message}</p>}
       {dossier && <form className="panel input-panel" onSubmit={(event) => {
         event.preventDefault();

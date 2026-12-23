@@ -27,7 +27,7 @@ const itemClass = [
   "outline-none transition-colors data-[selected=true]:bg-brand-soft data-[selected=true]:text-brand-hover",
 ].join(" ");
 
-const groupClass = "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.14em] [&_[cmdk-group-heading]]:text-faint";
+const groupClass = "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.14em] [&_[cmdk-group-heading]]:text-faint";
 
 /** Workspace ⌘K palette: keyboard-first navigation and quick actions. */
 export function CommandPalette() {
@@ -85,7 +85,7 @@ export function CommandPalette() {
                 >
                   <ArrowRight className="size-4 shrink-0 text-brand" aria-hidden="true" />
                   <span className="font-medium">{entry.label}</span>
-                  <span className="ml-auto font-mono text-[10px] uppercase tracking-[0.1em] text-faint">{area.label}</span>
+                  <span className="ml-auto font-mono text-xs uppercase tracking-[0.1em] text-faint">{area.label}</span>
                 </Command.Item>
               )))}
             </Command.Group>
@@ -164,7 +164,7 @@ export function CommandPalette() {
               </Command.Item>
             </Command.Group>
           </Command.List>
-          <div className="flex items-center justify-between border-t border-line px-4 py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-faint">
+          <div className="flex items-center justify-between border-t border-line px-4 py-2 font-mono text-xs uppercase tracking-[0.1em] text-faint">
             <span>CareerLens Command</span>
             <span>↑↓ 选择 · Enter 执行 · Esc 关闭</span>
           </div>
