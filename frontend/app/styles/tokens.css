@@ -40,6 +40,17 @@
   --tag-bg: #efe6d3;
   --tag-ink: #1a1611;
 
+  /* chart series — distinct on warm black, never neon */
+  --series-1: #ff6a3d;
+  --series-2: #c9f27a;
+  --series-3: #8fb0ff;
+  --series-4: #f0b25c;
+  --series-5: #d994c8;
+  --series-6: #7fd4c1;
+  --series-7: #b7a6f2;
+  --series-8: #e8c07a;
+  --series-9: #9aa3b2;
+
   /* secondary: data / confirmed evidence (kept for legacy naming) */
   --pine: #c9f27a;
   --pine-soft: rgba(201, 242, 122, 0.12);

@@ -73,7 +73,7 @@ export function MarketingFooter() {
             </li>
             <li>
               <a href={siteHref("/workspace")} className="text-ink-2 transition-colors hover:text-brand">
-                进入工作台
+                打开工作台
               </a>
             </li>
           </ul>

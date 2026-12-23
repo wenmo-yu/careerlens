@@ -26,12 +26,13 @@ import {
   getWorkspaceSession, listAssessmentResults, registerOwner, runBenchmarkRegression, setAccessToken,
   workspaceRequestSignal,
   type AssessmentResult, type EvaluationRun, type LearningPlanStep, type ObservabilitySummary,
-  type JobSelfAssessment, type SavedJob, type WorkspaceSession,
+  type JobSelfAssessment, type Match, type SavedJob, type WorkspaceSession,
 } from "@/lib/api";
 import { useWorkspace } from "@/lib/use-workspace";
 import { DEMO_INTRO_KEY, enterDemoCase, useDemoMode, useLocalWorkspaceUser } from "@/lib/local-workspace";
 import { caseStorageWarning, publicDemoForced } from "@/lib/demo-case";
 import { CareerCopilot } from "@/components/career-copilot";
+import { EmptyState, StatusPill, type StatusTone } from "@/components/product/status";
 
 const AgentWorkspace = dynamic(() => import("@/components/agent-workspace"));
 const DesktopSettings = dynamic(() => import("@/components/desktop-settings"));
@@ -392,7 +393,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
             <div className="table-row head"><span>岗位要求</span><span>状态</span><span>证据</span></div>
             {currentAnalysis.matches.map((match, index) => <div className="table-row" key={match.id ?? index}>
               <span>{match.name}<small>{match.priority === "preferred" ? "加分项" : "必需"}{match.alternative_group && " · 同组任选其一"}</small></span>
-              <span className={`pill ${match.status}`}>{matchStatus(match)}</span>
+              <StatusPill tone={matchTone(match)} label={matchStatus(match)} />
               <div>{match.evidence_ids.map((id, index) => <EvidenceReference key={id}
                 id={id} label={`证据 ${index + 1}`} />)}
                 {match.conflicting_evidence_ids?.map((id) => <EvidenceReference key={id}
@@ -853,8 +854,16 @@ function OperationsOnly() {
 }
 
 function Empty({ text, action }: { text: string; action?: ReactNode }) {
-  return <div className="empty"><span>＋</span><p>{text}</p>{action}</div>;
+  return <EmptyState className="empty" title={text} action={action} />;
 }
+
+const matchTone = (match: Match): StatusTone => {
+  const label = matchStatus(match);
+  if (label === "确认缺口") return "gap";
+  if (label === "有证据支持") return "confirmed";
+  if (label === "部分支持") return "unverified";
+  return "unknown";
+};
 
 /** Skill level as five discrete marks: a 1/5 and a 5/5 must never look alike. */
 function LevelScale({ level }: { level: number }) {
