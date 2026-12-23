@@ -4,7 +4,8 @@
    Legacy hand-written CSS stays in the `legacy` cascade layer
    during migration: Tailwind utilities (later layer) win over
    legacy rules, while legacy rules still override preflight.
-   Legacy files are removed as each surface is migrated.
+   Migrated surfaces no longer load their legacy sheets; shared
+   primitives stay in the layered legacy files below.
    ============================================================ */
 @layer theme, base, components, legacy, utilities;
 @import "tailwindcss";
@@ -14,7 +15,6 @@
 @import "./styles/landing.css" layer(legacy);
 @import "./styles/workspace.css" layer(legacy);
 @import "./styles/experience.css" layer(legacy);
-@import "./styles/experiments.css" layer(legacy);
 
 @theme inline {
   /* surfaces */

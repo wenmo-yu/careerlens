@@ -17,7 +17,7 @@ body {
   margin: 0;
   background-color: var(--bg);
   /* A very light dot grid: reads as paper texture, disappears at a glance. */
-  background-image: radial-gradient(rgba(90, 74, 44, .05) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(242, 236, 223, .035) 1px, transparent 1px);
   background-size: 22px 22px;
   color: var(--ink);
   font-family: var(--sans);
@@ -112,7 +112,7 @@ button.danger {
   background: var(--danger);
   border-color: var(--danger);
 }
-button.danger:hover:not(:disabled) { background: #7d211a; border-color: #7d211a; }
+button.danger:hover:not(:disabled) { background: var(--danger); border-color: var(--danger); color: var(--on-brand); }
 
 /* ---------- forms ---------- */
 label {
@@ -194,9 +194,9 @@ input[type="checkbox"], input[type="radio"] {
   letter-spacing: .01em;
   text-transform: none;
 }
-.pill.strong, .pill.passed { background: var(--success-soft); border-color: #b6cfc7; color: var(--success); }
-.pill.partial { background: var(--warn-soft); border-color: #e4cf9d; color: var(--warn); }
-.pill.gap, .pill.failed { background: var(--danger-soft); border-color: #e0b6ae; color: var(--danger); }
+.pill.strong, .pill.passed { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+.pill.partial { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.pill.gap, .pill.failed { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
 .pill.t { background: var(--brand-soft); border-color: var(--brand-line); color: var(--brand-hover); }
 
 .bar {

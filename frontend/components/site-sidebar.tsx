@@ -110,11 +110,6 @@ export function SiteSidebar() {
   const collapsed = useNavigationCollapsed();
 
   useEffect(() => {
-    document.documentElement.dataset.motion = window.localStorage.getItem("careerlens-motion") === "reduced"
-      ? "reduced" : "normal";
-  }, []);
-
-  useEffect(() => {
     document.documentElement.dataset.nav = collapsed ? "collapsed" : "expanded";
   }, [collapsed]);
 

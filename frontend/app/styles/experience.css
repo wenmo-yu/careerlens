@@ -1,56 +1,5 @@
-/* Marketing and the work area share navigation semantics, with separate reading densities. */
-body { padding-left: 0; }
-.marketing-shell { min-height: 100dvh; }
-.marketing-header {
-  max-width: 1280px; margin: 0 auto; padding: 14px clamp(18px, 4vw, 52px);
-  display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 10px 25px;
-  border-bottom: 1px solid var(--line);
-}
-.marketing-brand, .marketing-header nav { display: flex; align-items: center; gap: 12px; }
-.marketing-shell .site-footer-bottom { color: #5d625d; }
-.marketing-brand strong { font-size: 18px; }
-.marketing-header nav { flex-wrap: wrap; gap: 4px 22px; font-weight: 650; color: var(--ink-2); }
-.marketing-header nav a { padding: 8px 0; }
-.product-hero, .product-paths, .learn-page {
-  width: min(100%, 1280px); padding-inline: clamp(18px, 4vw, 52px); margin-inline: auto;
-}
-.product-hero {
-  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(310px, .9fr); align-items: center;
-  gap: clamp(26px, 5vw, 80px); padding-block: clamp(38px, 7vw, 108px);
-}
-.product-hero h1, .learn-page h1 { font-size: clamp(36px, 5.2vw, 76px); line-height: 1.12; letter-spacing: -.035em; }
-.product-hero-copy > p:not(.landing-label), .learn-page > p:not(.landing-label) {
-  margin-top: 18px; max-width: 46rem; font-size: clamp(16px, 1.6vw, 21px); color: var(--ink-2);
-}
-.product-hero-copy .landing-boundary { font-size: 14px !important; color: var(--muted); }
-.landing-label { color: var(--brand-hover); font-weight: 700; margin-bottom: 12px; }
-.product-hero .landing-actions, .learn-page .landing-actions { margin-block: 25px 14px; }
-.product-hero .landing-actions { justify-content: start; }
-.product-hero .landing-actions a, .learn-page .landing-actions a { min-height: 44px; }
-.product-hero-example {
-  min-width: 0; color: #1b2b3c; background: #fbfcff;
-  border: 1px solid #ccd7e0; box-shadow: 0 18px 44px #2e415518;
-  border-radius: 16px; padding: clamp(18px, 2.7vw, 32px);
-}
-.product-hero-example h2 { color: #182d45; font-size: 22px; margin-block: 7px 12px; font-family: var(--sans); }
-.hero-example-top { display: flex; justify-content: space-between; color: #4d6076; font-size: 14px; }
-.hero-example-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; color: #405572; }
-.hero-example-score strong { font: 650 46px/1.1 var(--mono); color: #204b83; }
-.product-hero-example ul { margin: 16px 0; padding: 0; list-style: none; }
-.product-hero-example li { display: flex; justify-content: space-between; gap: 9px; padding-block: 9px; border-top: 1px solid #dce5ed; }
-.product-hero-example :is(a, summary), .product-paths a, .learning-entry-grid a, .learn-page > p a { color: #204d82; font-weight: 700; }
-.product-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-bottom: 65px; }
-.product-paths article, .learning-entry-grid article {
-  min-width: 0; padding: 23px; border: 1px solid var(--line); background: var(--surface); border-radius: 13px;
-}
-.product-paths h2, .learning-entry-grid h2 { margin: 0 0 8px; font-size: 23px; }
-.learn-page { padding-block: 52px 65px; }
-.learn-page h1 { max-width: 950px; font-size: clamp(35px, 5vw, 58px); }
-.learning-entry-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-block: 26px; }
-.learning-entry-grid a { display: block; padding-block: 4px; }
-.guide-checklist { padding-left: 26px; max-width: 700px; }
-.guide-checklist li { padding: 11px 8px; border-bottom: 1px solid var(--line); }
-.guide-checklist p { color: var(--muted); }
+/* Shared work-area primitives. Marketing accents live in landing.css; the
+   product shell inherits the single Warm Obsidian token source (:root). */
 
 /* Product shell shares the single Warm Obsidian token source (:root).
    The legacy light-blue scope was removed in the P2 shell migration. */
@@ -58,7 +7,7 @@ body { padding-left: 0; }
   --rail: 264px; --shell: 1280px;
   min-height: 100dvh; color: var(--ink); background: var(--bg);
 }
-.product-shell :focus-visible, .marketing-shell :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.product-shell :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .product-content { min-width: 0; margin-inline-start: var(--rail); }
 html[data-nav="collapsed"] .product-content { margin-inline-start: 0; }
 .product-shell .site-sidebar { padding: 18px 14px 16px; }

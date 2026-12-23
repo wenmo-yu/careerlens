@@ -46,9 +46,10 @@ export function BlurText({ text, className, delay = 0, stagger = 0.035, as = "sp
           className="inline-block"
           initial={reduced ? false : { opacity: 0, y: 12, filter: "blur(8px)" }}
           whileInView={reduced ? undefined : { opacity: 1, y: 0, filter: "blur(0px)" }}
+          animate={reduced ? { opacity: 1, y: 0, filter: "blur(0px)" } : undefined}
           viewport={{ once: true, margin: "-60px" }}
           transition={{
-            duration: DURATION.reveal,
+            duration: reduced ? 0 : DURATION.reveal,
             ease: EASE_SIGNAL,
             delay: reduced ? 0 : delay + index * stagger,
           }}
