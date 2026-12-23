@@ -30,6 +30,11 @@ import { caseMatches, caseScore, demoStory } from "@/lib/demo-story";
 import { siteHref } from "@/lib/workspace-routes";
 import { cn } from "@/lib/ui/cn";
 
+export const metadata = {
+  title: "CareerLens · 从证据到职业决策",
+  description: "从个人证据到职业画像、岗位匹配、职业报告与可追问的决策工作台。",
+};
+
 const COURSE_BASE = "https://wenmo-yu.github.io/careerlens/#/tutorials/";
 
 const heroSkills = caseMatches.filter((item) =>
@@ -116,7 +121,7 @@ export default function Home() {
         <PageBackdrop />
         <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] items-center gap-14 px-6 pb-24 pt-20">
           <div>
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-brand backdrop-blur">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-brand backdrop-blur">
               <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
               职业成长工作台 · 开源项目
             </div>
@@ -166,7 +171,7 @@ export default function Home() {
             <SoftGlow className="-inset-6 size-auto" />
             <SpotlightCard className="relative z-10 p-7">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
                   案例预览
                 </span>
                 <div className="flex items-center gap-2">
@@ -213,13 +218,13 @@ export default function Home() {
             </SpotlightCard>
 
             <div className="pointer-events-none absolute -top-5 left-6 z-20 hidden rounded-[8px] border border-line-strong bg-surface-2/95 px-3 py-1.5 shadow-lg backdrop-blur xl:block">
-              <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              <span className="block font-mono text-xs uppercase tracking-[0.12em] text-muted">
                 Evidence trace
               </span>
               <span className="mt-0.5 block text-xs font-medium text-ink">原文可回查</span>
             </div>
             <div className="pointer-events-none absolute -bottom-5 -right-3 z-20 hidden rounded-[8px] border border-line-strong bg-surface-2/95 px-3 py-2 shadow-lg backdrop-blur xl:block">
-              <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              <span className="block font-mono text-xs uppercase tracking-[0.12em] text-muted">
                 4 states
               </span>
               <span className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-ink">
@@ -252,7 +257,7 @@ export default function Home() {
       <section className="mx-auto w-full max-w-[1200px] px-6 py-24">
         <Reveal className="mb-10 flex items-end justify-between gap-8">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               WORKFLOW / 01
             </span>
             <h2 className="m-0 mt-3 max-w-[640px] font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.18] tracking-[-0.02em] text-ink">
@@ -268,7 +273,7 @@ export default function Home() {
             <StaggerItem key={step.index}>
               <div className="group h-full rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)] transition-[border-color,transform] duration-200 ease-[var(--ease)] hover:-translate-y-0.5 hover:border-brand-line">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] tracking-[0.14em] text-brand">{step.index}</span>
+                  <span className="font-mono text-xs tracking-[0.14em] text-brand">{step.index}</span>
                   <step.icon className="size-4 text-muted transition-colors group-hover:text-brand" aria-hidden="true" />
                 </div>
                 <h3 className="m-0 mt-8 font-sans text-[17px] font-semibold text-ink">{step.title}</h3>
@@ -284,7 +289,7 @@ export default function Home() {
         <div className="mx-auto w-full max-w-[1200px] px-6">
           <Reveal className="mb-10 flex items-end justify-between gap-8">
             <div>
-              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+              <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
                 WHY IT HOLDS / 02
               </span>
               <h2 className="m-0 mt-3 max-w-[640px] font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.18] tracking-[-0.02em] text-ink">
@@ -298,7 +303,7 @@ export default function Home() {
 
           <BentoGrid>
             <BentoCard className="col-span-7 p-7">
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              <span className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
                 TRACEABLE EVIDENCE
               </span>
               <h3 className="m-0 mt-3 font-sans text-[22px] font-semibold tracking-[-0.01em] text-ink">
@@ -310,7 +315,7 @@ export default function Home() {
               <figure className="m-0 mt-6 rounded-[14px] border border-line bg-bg/70 p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="paper">EV-014</Badge>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  <span className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
                     示例引文 · 待核对
                   </span>
                   <Quote className="ml-auto size-3.5 text-faint" aria-hidden="true" />
@@ -322,7 +327,7 @@ export default function Home() {
             </BentoCard>
 
             <BentoCard className="col-span-5 p-7">
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+              <span className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
                 FOUR-STATE EVIDENCE
               </span>
               <h3 className="m-0 mt-3 font-sans text-[22px] font-semibold tracking-[-0.01em] text-ink">
@@ -422,7 +427,7 @@ export default function Home() {
       <section className="mx-auto w-full max-w-[1200px] px-6 pb-24">
         <Reveal className="mb-10 flex items-end justify-between gap-8">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               LEARN / 03
             </span>
             <h2 className="m-0 mt-3 max-w-[640px] font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.18] tracking-[-0.02em] text-ink">
@@ -492,7 +497,7 @@ export default function Home() {
         <Reveal className="relative overflow-hidden rounded-[28px] border border-line bg-surface px-10 py-16 text-center">
           <PageBackdrop className="opacity-90" />
           <div className="relative">
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               READY WHEN YOU ARE
             </span>
             <h2 className="m-0 mx-auto mt-4 max-w-[640px] font-sans text-[clamp(30px,3.4vw,46px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">

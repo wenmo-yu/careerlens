@@ -44,7 +44,7 @@ function ExperimentCard({
     <SpotlightCard className="flex h-full flex-col p-6 [&>div:last-child]:flex [&>div:last-child]:flex-1 [&>div:last-child]:flex-col">
       <div className="mb-3 flex items-center gap-2.5">
         <Badge tone="paper">{step}</Badge>
-        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+        <span className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
           EXPERIMENT
         </span>
       </div>
@@ -253,7 +253,7 @@ function DeveloperView() {
         <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-line bg-surface-2/60 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+              <tr className="border-b border-line bg-surface-2/60 font-mono text-xs uppercase tracking-[0.12em] text-muted">
                 <th className="px-3 py-2.5 font-medium">你看到的功能</th>
                 <th className="px-3 py-2.5 font-medium">课程</th>
                 <th className="px-3 py-2.5 font-medium">源码</th>
@@ -338,10 +338,10 @@ function AgentReplay() {
             key={event.seq}
             className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-bg/60 px-3.5 py-2.5 text-xs"
           >
-            <span className="font-mono text-[11px] text-brand">#{event.seq}</span>
-            <code className="font-mono text-[11px] text-ink">{event.type}</code>
+            <span className="font-mono text-xs text-brand">#{event.seq}</span>
+            <code className="font-mono text-xs text-ink">{event.type}</code>
             <span className="text-ink-2">{event.detail}</span>
-            <span className="ml-auto font-mono text-[10px] text-faint">gen={event.generation}</span>
+            <span className="ml-auto font-mono text-xs text-faint">gen={event.generation}</span>
           </li>
         ))}
       </ol>

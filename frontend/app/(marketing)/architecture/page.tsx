@@ -85,7 +85,7 @@ export default function ArchitecturePage() {
         <PageBackdrop />
         <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] items-center gap-14 px-6 pb-20 pt-20">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               SYSTEM DESIGN / BUILT TO BE INSPECTED
             </span>
             <h1 className="m-0 mt-5 font-sans text-[clamp(42px,4.8vw,70px)] font-semibold leading-[1.1] tracking-[-0.02em] text-ink">
@@ -128,7 +128,7 @@ export default function ArchitecturePage() {
                   <br />
                   <span className="text-brand">Inference.</span>
                 </p>
-                <p className="m-0 mt-8 border-t border-line pt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                <p className="m-0 mt-8 border-t border-line pt-4 font-mono text-xs uppercase tracking-[0.14em] text-muted">
                   个人数据 → 证据 → 决策
                 </p>
               </div>
@@ -141,7 +141,7 @@ export default function ArchitecturePage() {
       <section className="mx-auto w-full max-w-[1200px] px-6 py-14">
         <Reveal className="mb-8 flex items-end justify-between gap-8">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               THE STACK / 01
             </span>
             <h2 className="m-0 mt-3 font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
@@ -164,7 +164,7 @@ export default function ArchitecturePage() {
         <div className="mx-auto w-full max-w-[1200px] px-6">
           <Reveal className="mb-8 flex items-end justify-between gap-8">
             <div>
-              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+              <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
                 EVIDENCE LIFECYCLE / 02
               </span>
               <h2 className="m-0 mt-3 font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
@@ -185,7 +185,7 @@ export default function ArchitecturePage() {
                   <FileText className="size-[18px]" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                  <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
                     USER-AUTHORIZED INPUT
                   </span>
                   <strong className="mt-1 block font-sans text-[18px] font-semibold text-ink">
@@ -199,14 +199,14 @@ export default function ArchitecturePage() {
 
               <div className="flex items-center justify-center gap-2 text-faint" aria-hidden="true">
                 <ArrowDown className="size-4" />
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em]">两条处理路径</span>
+                <span className="font-mono text-xs uppercase tracking-[0.14em]">两条处理路径</span>
                 <ArrowDown className="size-4" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <article className="rounded-[16px] border border-line bg-surface-2 p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">
+                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-brand">
                       PATH A / DECISION
                     </span>
                     <Workflow className="size-4 text-faint" aria-hidden="true" />
@@ -217,13 +217,13 @@ export default function ArchitecturePage() {
                   <p className="m-0 mt-2 text-sm leading-relaxed text-ink-2">
                     画像条目携带 Evidence ID。岗位服务提取要求后与画像逐项对照，输出匹配与缺口。
                   </p>
-                  <b className="mt-4 block font-mono text-[11px] font-medium tracking-[0.06em] text-brand">
+                  <b className="mt-4 block font-mono text-xs font-medium tracking-[0.06em] text-brand">
                     规则对照 · 非逐项向量检索
                   </b>
                 </article>
                 <article className="rounded-[16px] border border-line bg-surface-2 p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">
+                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-brand">
                       PATH B / COPILOT
                     </span>
                     <MessageSquare className="size-4 text-faint" aria-hidden="true" />
@@ -234,7 +234,7 @@ export default function ArchitecturePage() {
                   <p className="m-0 mt-2 text-sm leading-relaxed text-ink-2">
                     对话按用户范围检索原始 Evidence，再约束回答只能引用检索结果中的 ID。
                   </p>
-                  <b className="mt-4 block font-mono text-[11px] font-medium tracking-[0.06em] text-brand">
+                  <b className="mt-4 block font-mono text-xs font-medium tracking-[0.06em] text-brand">
                     Dense + Sparse · RRF · Rerank
                   </b>
                 </article>
@@ -249,7 +249,7 @@ export default function ArchitecturePage() {
                   <Badge tone="paper">OUT</Badge>
                 </span>
                 <div className="min-w-0">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">
+                  <span className="font-mono text-xs uppercase tracking-[0.14em] text-brand">
                     TRACEABLE OUTPUT
                   </span>
                   <strong className="mt-1 block font-sans text-[18px] font-semibold text-ink">
@@ -266,7 +266,7 @@ export default function ArchitecturePage() {
       <section className="mx-auto w-full max-w-[1200px] px-6 py-14">
         <Reveal className="mb-8 flex items-end justify-between gap-8">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               CAREER COPILOT / 03
             </span>
             <h2 className="m-0 mt-3 font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
@@ -290,8 +290,8 @@ export default function ArchitecturePage() {
               )}
               <div className="rounded-[18px] border border-line bg-surface p-6 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)]">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-mono text-[11px] tracking-[0.14em] text-brand">{node.index}</span>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                  <span className="font-mono text-xs tracking-[0.14em] text-brand">{node.index}</span>
+                  <span className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
                     {node.tag}
                   </span>
                 </div>
@@ -311,7 +311,7 @@ export default function ArchitecturePage() {
         <div className="mx-auto w-full max-w-[1200px] px-6">
           <Reveal className="mb-8 flex items-end justify-between gap-8">
             <div>
-              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+              <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
                 TRUST BOUNDARIES / 04
               </span>
               <h2 className="m-0 mt-3 font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
@@ -330,7 +330,7 @@ export default function ArchitecturePage() {
               <StaggerItem key={item.tag}>
                 <div className="rounded-[18px] border border-line bg-surface p-6 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)]">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-brand">
+                    <span className="font-mono text-xs uppercase tracking-[0.14em] text-brand">
                       {item.tag}
                     </span>
                     <item.icon className="size-4 text-faint" aria-hidden="true" />
@@ -351,7 +351,7 @@ export default function ArchitecturePage() {
           <PaperGrain />
           <div className="relative flex items-center justify-between gap-8">
             <div>
-              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+              <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
                 FROM ARCHITECTURE TO ACTION
               </span>
               <h2 className="m-0 mt-3 font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">

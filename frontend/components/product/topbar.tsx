@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import { ChevronRight, Search } from "lucide-react";
 import { Kbd } from "@/components/ui/kbd";
 import { useNavigationCollapsed, useWorkspaceView } from "@/components/site-sidebar";
+import { useCommandShortcut } from "@/lib/hooks/use-command-shortcut";
 import { openCommandPalette } from "@/lib/ui/shell-events";
 import { workspaceAreas } from "@/lib/workspace-routes";
 
@@ -10,11 +12,24 @@ const paneLabels = Object.fromEntries(
   workspaceAreas.flatMap((area) => area.entries.map((entry) => [entry.id, entry.label])),
 );
 
-/** Sticky product context bar: breadcrumb, evidence boundary, ⌘K trigger. */
+const paneTitles: Record<string, string> = {
+  home: "职业工作台",
+  agent: "职业 Agent",
+  settings: "桌面设置",
+};
+
+/** Sticky product context bar: breadcrumb, evidence boundary, command trigger. */
 export function ProductTopbar() {
   const { pane } = useWorkspaceView();
   const collapsed = useNavigationCollapsed();
+  const shortcut = useCommandShortcut();
   const label = paneLabels[pane] ?? "工作台";
+  const pageTitle = paneTitles[pane] ?? label;
+
+  // Keep the document title in sync with client-side (pushState) pane switches.
+  useEffect(() => {
+    document.title = `${pageTitle} · CareerLens`;
+  }, [pageTitle]);
 
   return (
     <header className={[
@@ -27,7 +42,7 @@ export function ProductTopbar() {
         <span className="truncate font-semibold text-ink">{label}</span>
       </div>
 
-      <div className="hidden items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[11px] text-ink-2 lg:inline-flex">
+      <div className="hidden items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink-2 lg:inline-flex">
         <span className="size-1.5 rounded-full bg-lime" aria-hidden="true" />
         <span>本机数据 · 示例内容均为虚构</span>
       </div>
@@ -40,7 +55,7 @@ export function ProductTopbar() {
         ].join(" ")}>
         <Search className="size-4 text-faint" aria-hidden="true" />
         <span>搜索或跳转</span>
-        <Kbd>⌘K</Kbd>
+        <Kbd>{shortcut}</Kbd>
       </button>
     </header>
   );

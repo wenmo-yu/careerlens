@@ -83,7 +83,7 @@ export default function LearnPage() {
       <section className="relative overflow-hidden">
         <PageBackdrop />
         <div className="relative mx-auto w-full max-w-[1200px] px-6 pb-16 pt-20">
-          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-brand backdrop-blur">
+          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-brand backdrop-blur">
             <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
             AI AGENT 工程实战
           </div>
@@ -113,7 +113,7 @@ export default function LearnPage() {
       <section className="mx-auto w-full max-w-[1200px] px-6 py-14">
         <Reveal className="mb-7 flex items-end justify-between gap-8">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               ROUTES / 01
             </span>
             <h2 className="m-0 mt-3 font-sans text-[clamp(26px,2.8vw,36px)] font-semibold leading-tight tracking-[-0.02em] text-ink">
@@ -159,7 +159,7 @@ export default function LearnPage() {
       <section className="relative border-y border-line bg-bg-subtle/50 py-14">
         <div className="mx-auto w-full max-w-[1200px] px-6">
           <Reveal className="mb-7">
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               BY ROLE / 02
             </span>
             <h2 className="m-0 mt-3 font-sans text-[clamp(26px,2.8vw,36px)] font-semibold leading-tight tracking-[-0.02em] text-ink">
@@ -178,7 +178,7 @@ export default function LearnPage() {
                     <h3 className="m-0 font-sans text-[19px] font-semibold tracking-[-0.01em] text-ink">
                       {direction.title}
                     </h3>
-                    <p className="m-0 mt-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
+                    <p className="m-0 mt-1.5 font-mono text-xs uppercase tracking-[0.08em] text-muted">
                       {direction.topics}
                     </p>
                     <a

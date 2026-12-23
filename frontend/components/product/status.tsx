@@ -48,7 +48,7 @@ export function StatusPill({ tone, label, className }: {
   const { className: palette, Icon, label: fallback } = toneStyles[tone];
   return (
     <span className={cn(
-      "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none",
+      "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-none",
       palette, className,
     )}>
       <Icon className="size-3.5" aria-hidden="true" />
@@ -75,7 +75,7 @@ export function ScoreRing({ value, size = 96, label }: {
       </svg>
       <div className="absolute inset-0 grid place-content-center text-center">
         <span className="font-mono text-[22px] font-semibold leading-none text-ink">{clamped}%</span>
-        {label && <span className="mt-1 text-[10px] text-muted">{label}</span>}
+        {label && <span className="mt-1 text-xs text-muted">{label}</span>}
       </div>
     </div>
   );
@@ -92,7 +92,7 @@ export function EvidenceCard({ id, quote, source, tone = "confirmed", meta, clas
       className,
     )}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="rounded-md bg-tag-bg px-2 py-0.5 font-mono text-[11px] font-bold tracking-[0.04em] text-tag-ink">
+        <span className="rounded-md bg-tag-bg px-2 py-0.5 font-mono text-xs font-bold tracking-[0.04em] text-tag-ink">
           {id}
         </span>
         <StatusPill tone={tone} />

@@ -24,7 +24,7 @@ export default function DemoPage() {
         <PageBackdrop />
         <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] items-center gap-14 px-6 pb-20 pt-20">
           <div>
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-brand backdrop-blur">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-brand backdrop-blur">
               <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
               免安装 · 虚构资料
             </div>
@@ -76,7 +76,7 @@ export default function DemoPage() {
             <SoftGlow className="-inset-6 size-auto" />
             <SpotlightCard className="relative z-10 p-7">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
                   目标岗位
                 </span>
                 <Badge tone="paper">CASE 01</Badge>
@@ -128,7 +128,7 @@ export default function DemoPage() {
       <section aria-label="案例练习内容" className="mx-auto w-full max-w-[1200px] px-6 pb-8 pt-6">
         <div className="mb-6 flex items-end justify-between gap-8">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               INSIDE THE CASE
             </span>
             <h2 className="m-0 mt-3 font-sans text-[clamp(24px,2.6vw,34px)] font-semibold leading-tight tracking-[-0.02em] text-ink">

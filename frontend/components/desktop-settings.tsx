@@ -263,7 +263,7 @@ function LocalModel() {
 export default function SettingsPage() {
   const caseActive = useDemoMode();
   if (caseActive) return <main className="site-page workspace-page">
-    <section className="workspace"><h2>案例中的设置</h2>
+    <section className="workspace"><h1>案例中的设置</h1>
       <p>连接服务器、配置模型及自启在自己的工作区中操作。</p>
       <a href={siteHref("/start")}>查看本地启动说明</a></section>
   </main>;
@@ -311,7 +311,7 @@ function SettingsContent() {
       <WorkspaceTabs pane="settings" canOperate={false} caseMode={false} />
       <section className="workspace settings-page" aria-label="设置">
         <div className="section-heading light">
-          <div><h2>设置</h2></div>
+          <div><h1>设置</h1></div>
           <p>{inDesktop ? "本机客户端设置" : "浏览器模式 · 外观与运行状态"}</p>
         </div>
         <SettingsTabs active={settingsTab} onSelect={setSettingsTab} />

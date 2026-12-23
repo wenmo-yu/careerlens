@@ -77,7 +77,7 @@ export default function StartPage() {
         <PageBackdrop />
         <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] items-center gap-14 px-6 pb-20 pt-16">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               GET STARTED / LOCAL FIRST
             </span>
             <h1 className="m-0 mt-5 font-sans text-[clamp(44px,5vw,72px)] font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
@@ -110,7 +110,7 @@ export default function StartPage() {
             <SoftGlow className="-inset-6 size-auto" />
             <SpotlightCard className="relative z-10 p-7">
               <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
                   LOCAL STACK
                 </span>
                 <Badge tone="paper">05 SERVICES</Badge>
@@ -144,7 +144,7 @@ export default function StartPage() {
       <section id="run" className="mx-auto w-full max-w-[1200px] scroll-mt-24 px-6 py-14">
         <Reveal className="mb-8 flex items-end justify-between gap-8">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               STEP 01 / BOOT
             </span>
             <h2 className="m-0 mt-3 font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
@@ -173,7 +173,7 @@ export default function StartPage() {
       <section className="mx-auto w-full max-w-[1200px] px-6 py-14">
         <Reveal className="mb-8 flex items-end justify-between gap-8">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               STEP 02 / EXPLORE
             </span>
             <h2 className="m-0 mt-3 font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
@@ -196,7 +196,7 @@ export default function StartPage() {
               className="group block rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)] transition-[border-color,transform] duration-200 ease-[var(--ease)] hover:-translate-y-0.5 hover:border-brand-line"
             >
               <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
                   {endpoint.detail}
                 </span>
                 <ArrowUpRight
@@ -215,7 +215,7 @@ export default function StartPage() {
         <div className="mx-auto w-full max-w-[1200px] px-6">
           <Reveal className="mb-8 flex items-end justify-between gap-8">
             <div>
-              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+              <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
                 STEP 03 / WORKFLOW
               </span>
               <h2 className="m-0 mt-3 font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
@@ -255,7 +255,7 @@ export default function StartPage() {
       <section className="mx-auto w-full max-w-[1200px] px-6 py-14">
         <Reveal className="mb-8 flex items-end justify-between gap-8">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+            <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               CONFIGURATION / OPTIONAL
             </span>
             <h2 className="m-0 mt-3 font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">
@@ -272,7 +272,7 @@ export default function StartPage() {
           {modes.map((mode) => (
             <SpotlightCard key={mode.title} className="flex h-full flex-col p-6">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
                   {mode.index}
                 </span>
                 <mode.icon className="size-4 text-brand" aria-hidden="true" />
@@ -305,7 +305,7 @@ export default function StartPage() {
           <PaperGrain />
           <div className="relative flex items-center justify-between gap-8">
             <div>
-              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-brand">
+              <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
                 READY WHEN YOU ARE
               </span>
               <h2 className="m-0 mt-3 font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.15] tracking-[-0.02em] text-ink">

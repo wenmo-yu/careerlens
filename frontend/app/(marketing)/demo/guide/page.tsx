@@ -30,7 +30,7 @@ export default function DemoGuide() {
     <main className="relative overflow-hidden">
       <PageBackdrop className="bottom-auto h-[460px]" />
       <div className="relative mx-auto w-full max-w-[1040px] px-6 pb-8 pt-16">
-        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-brand backdrop-blur">
+        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-brand backdrop-blur">
           <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
           林澈 · 案例引导
         </div>

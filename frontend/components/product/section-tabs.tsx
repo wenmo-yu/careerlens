@@ -60,7 +60,7 @@ export function SectionTabs({ idPrefix, label, tabs, active, onSelect, note, cla
         })}
       </div>
       {note && (
-        <span className="workspace-tabs-note font-mono text-[10px] uppercase tracking-[0.12em] text-faint">
+        <span className="workspace-tabs-note font-mono text-xs uppercase tracking-[0.12em] text-faint">
           {note}
         </span>
       )}

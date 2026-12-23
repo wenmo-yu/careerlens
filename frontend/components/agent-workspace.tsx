@@ -164,7 +164,7 @@ export default function AgentPage() {
     <WorkspaceTabs pane="agent" canOperate={false} caseMode={caseActive} />
     <section className="workspace agent-workspace" aria-label="Agent 工作台">
       <div className="section-heading light">
-        <div><h2>职业 Agent</h2></div>
+        <div><h1>职业 Agent</h1></div>
       </div>
       {error && <p role="alert">{error} <a href={siteHref("/workspace")}>打开工作台</a></p>}
       {!userId && !error && !demo && <p role="status">正在确认工作区身份…</p>}

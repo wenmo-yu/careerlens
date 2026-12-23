@@ -33,7 +33,7 @@ export function MarketingFooter() {
         </div>
 
         <div>
-          <p className="m-0 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">产品</p>
+          <p className="m-0 font-mono text-xs uppercase tracking-[0.14em] text-muted">产品</p>
           <ul className="m-0 mt-4 grid list-none gap-2.5 p-0 text-sm">
             {productLinks.map((link) => (
               <li key={link.href}>
@@ -49,7 +49,7 @@ export function MarketingFooter() {
         </div>
 
         <div>
-          <p className="m-0 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">开源</p>
+          <p className="m-0 font-mono text-xs uppercase tracking-[0.14em] text-muted">开源</p>
           <ul className="m-0 mt-4 grid list-none gap-2.5 p-0 text-sm">
             <li>
               <a

@@ -17,7 +17,7 @@ export default function DemoExperimentsPage() {
       <div className="relative overflow-hidden">
         <PageBackdrop className="bottom-auto h-[440px]" />
         <section className="relative mx-auto w-full max-w-[1200px] px-6 pb-6 pt-16">
-          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-brand backdrop-blur">
+          <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-brand backdrop-blur">
             <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
             林澈 · 互动实验
           </div>

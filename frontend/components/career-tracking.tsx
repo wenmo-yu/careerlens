@@ -318,7 +318,7 @@ export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice, 
   }
 
   return <section className="tracking-section" aria-labelledby="applications-title">
-    <div className="tracking-heading"><div><h2 id="applications-title">投递跟进</h2>
+    <div className="tracking-heading"><div><h1 id="applications-title">投递跟进</h1>
       <p>保存自己准备投递或已投递的岗位。跟进日期和投递阶段可以独立编辑。</p></div>
       {!edit && <button type="button" disabled={locked} onClick={() => { setError(""); setEdit("new"); }}>新建投递记录</button>}
     </div>

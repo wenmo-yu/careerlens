@@ -67,7 +67,7 @@ export function ArchitectureLayers() {
             >
               <span
                 className={cn(
-                  "mt-0.5 font-mono text-[11px] tracking-[0.14em]",
+                  "mt-0.5 font-mono text-xs tracking-[0.14em]",
                   selected ? "text-brand" : "text-muted",
                 )}
               >
@@ -76,7 +76,7 @@ export function ArchitectureLayers() {
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline justify-between gap-2">
                   <strong className="font-sans text-[17px] font-semibold text-ink">{layer.title}</strong>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+                  <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">
                     {layer.label}
                   </span>
                 </span>
@@ -99,7 +99,7 @@ export function ArchitectureLayers() {
         aria-label={`${current.title}职责`}
       >
         <div className="flex items-center justify-between gap-3">
-          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          <span className="font-mono text-xs uppercase tracking-[0.16em] text-muted">
             LAYER FOCUS
           </span>
           <Badge tone="paper">{current.index} / 04</Badge>
