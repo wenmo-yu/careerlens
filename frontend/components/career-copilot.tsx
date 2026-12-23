@@ -1,6 +1,7 @@
 "use client";
 
 import type { KnowledgeMode } from "@/lib/api";
+import { EmptyState } from "@/components/product/status";
 import { caseQuestions } from "@/lib/demo-story";
 import type { useWorkspace } from "@/lib/use-workspace";
 
@@ -77,11 +78,10 @@ export function CareerCopilot({ userId, demoMode, state }: { userId: string; dem
                   </details>)}
               </div>}
             </> : !demoMode && (
-              <div className="empty"><p>可以先问一条与你的经历或目标岗位相关的问题。</p>
-                <button type="button" className="empty-action" onClick={() => setChatInput("为什么认为我适合 Agent 开发？")}>
+              <EmptyState className="empty" title="可以先问一条与你的经历或目标岗位相关的问题。"
+                action={<button type="button" className="empty-action" onClick={() => setChatInput("为什么认为我适合 Agent 开发？")}>
                   用这个问题开始 ↑
-                </button>
-              </div>
+                </button>} />
             )}
             {demoMode ? <div className="case-guide-actions" aria-label="案例预设问题">
               <p>选择一个预设问题。案例会展示对应的固定回答与引用。</p>

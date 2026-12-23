@@ -6,6 +6,7 @@ import {
   type ProfileOverview,
 } from "@/lib/profile-views";
 import type { Profile } from "@/lib/api";
+import { StatusPill, type StatusTone } from "@/components/product/status";
 
 function Empty({ text }: { text: string }) {
   return <p className="insight-empty">{text}</p>;
@@ -28,6 +29,12 @@ const STATUS_LABEL: Record<string, string> = {
   supported: "证据支持",
   weak: "自报",
   pending: "待补证据",
+};
+const STATUS_TONE: Record<string, StatusTone> = {
+  confirmed: "confirmed",
+  supported: "confirmed",
+  weak: "unknown",
+  pending: "unverified",
 };
 
 /** Category distribution drawn as a real radial chart, with a table fallback. */
@@ -118,7 +125,7 @@ export function SkillMatrix({ profile }: { profile: Profile | null }) {
       <div className="matrix-grid" tabIndex={0} role="region" aria-label="技能矩阵明细">
         {rows.map((row) => (
           <article key={row.name}>
-            <div><strong>{row.name}</strong><span className={`pill ${row.status}`}>{STATUS_LABEL[row.status] ?? row.status}</span></div>
+            <div><strong>{row.name}</strong><StatusPill tone={STATUS_TONE[row.status] ?? "unknown"} label={STATUS_LABEL[row.status] ?? row.status} /></div>
             <span className="level-scale" role="img" aria-label={`等级 ${row.level} / 5`}>
               {[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= row.level ? "on" : ""} />)}
             </span>

@@ -3,8 +3,12 @@
 import { useEffect, useState } from "react";
 import { getSourceRegistry, importGitHubRepos, importPublicLinks, previewGitHubRepos,
   type GitHubPreview, type SourceSpec } from "@/lib/api";
+import { StatusPill, type StatusTone } from "@/components/product/status";
 
 type LinkDraft = { url: string; title: string; note: string; confirmed: boolean };
+
+const sourceTone = (level: SourceSpec["auth_level"]): StatusTone =>
+  level === "A" || level === "B" ? "confirmed" : level === "T" ? "unverified" : "unknown";
 
 export function ImportHub({ userId, onNotice, onImported }: {
   userId: string;
@@ -91,7 +95,7 @@ export function ImportHub({ userId, onNotice, onImported }: {
           <article key={source.key} className={source.available ? "" : "unavailable"}>
             <div>
               <strong>{source.label}</strong>
-              <span className={`pill ${source.auth_level.toLowerCase()}`}>{source.auth_label}</span>
+              <StatusPill tone={sourceTone(source.auth_level)} label={source.auth_label} />
             </div>
             <small>{source.formats.length ? source.formats.join(" / ") : "—"}</small>
             <p>{source.note}</p>
