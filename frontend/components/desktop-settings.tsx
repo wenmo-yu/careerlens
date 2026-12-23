@@ -3,6 +3,7 @@
 import { siteHref } from "@/lib/workspace-routes";
 
 import { SiteFooter } from "@/components/site-chrome";
+import { SectionTabs } from "@/components/product/section-tabs";
 import { setNavigationCollapsed, useNavigationCollapsed, WorkspaceTabs } from "@/components/site-sidebar";
 import {
   connectDesktopServer,
@@ -31,16 +32,8 @@ function SettingsTabs({ active, onSelect }: { active: string; onSelect: (id: str
     { id: "runtime", label: "运行状态" },
   ];
   return (
-    <nav className="workspace-tabs settings-tabs" aria-label="设置分区">
-      <div className="workspace-tabs-track">
-        {tabs.map((tab) => <button key={tab.id} type="button"
-          className={`workspace-tab${active === tab.id ? " is-active" : ""}`}
-          onClick={() => onSelect(tab.id)} aria-current={active === tab.id ? "page" : undefined}>
-          {tab.label}
-        </button>)}
-      </div>
-      <span className="workspace-tabs-note">设置只影响当前浏览器或本机客户端</span>
-    </nav>
+    <SectionTabs idPrefix="settings" className="settings-tabs" label="设置分区" tabs={tabs}
+      active={active} onSelect={onSelect} note="设置只影响当前浏览器或本机客户端" />
   );
 }
 

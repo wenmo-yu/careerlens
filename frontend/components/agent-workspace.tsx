@@ -4,6 +4,7 @@ import { siteHref } from "@/lib/workspace-routes";
 import { WorkspaceTabs } from "@/components/site-sidebar";
 
 import { AgentMessageBody } from "@/components/agent-message-body";
+import { SectionTabs } from "@/components/product/section-tabs";
 import { SiteFooter } from "@/components/site-chrome";
 import {
   ApiError,
@@ -872,15 +873,7 @@ function AgentTabs({ active, sessions, unread, tasks, files, onSelect }: {
     { id: "files", label: "文件与证据", count: files },
   ];
   return (
-    <nav className="workspace-tabs agent-tabs" aria-label="Agent 分区">
-      <div className="workspace-tabs-track">
-        {tabs.map((tab) => <button key={tab.id} type="button"
-          className={`workspace-tab${active === tab.id ? " is-active" : ""}`}
-          onClick={() => onSelect(tab.id)} aria-current={active === tab.id ? "page" : undefined}>
-          {tab.label}{tab.count > 0 && <span className="tab-count">{tab.count}</span>}
-        </button>)}
-      </div>
-      <span className="workspace-tabs-note">当前会话与任务由本机工作区保存</span>
-    </nav>
+    <SectionTabs idPrefix="agent" className="agent-tabs" label="Agent 分区" tabs={tabs}
+      active={active} onSelect={onSelect} note="当前会话与任务由本机工作区保存" />
   );
 }
