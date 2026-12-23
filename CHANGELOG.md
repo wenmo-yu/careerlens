@@ -4,7 +4,7 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
-- 暂无。
+- 无障碍语义修正：四关互动实验卡片标题由 h3 调整为 h2；学习中心右侧提示区的 `aside` 改为普通容器；工作台画像/岗位/成长/Agent 分区补齐中间标题层级，任务概览与质量评测概览标题改为 h2，后台任务与质量评测页保留单一 h1；`path-card`、`telemetry-card` 与 Agent 会话/任务侧栏由 `aside` 改为 `section`。axe-core 扫描全部 16 条公开路由 0 违规；静态 E2E 14/14、完整 E2E 18 passed / 1 skipped。
 
 ## 0.6.0 - 2026-12-23
 

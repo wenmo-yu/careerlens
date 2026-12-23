@@ -166,6 +166,7 @@ export default function AgentPage() {
       <div className="section-heading light">
         <div><h1>职业 Agent</h1></div>
       </div>
+      <h2 className="sr-only">Agent 会话、通知与任务</h2>
       {error && <p role="alert">{error} <a href={siteHref("/workspace")}>打开工作台</a></p>}
       {!userId && !error && !demo && <p role="status">正在确认工作区身份…</p>}
       {userId && <Workbench key={revision + ":" + userId} userId={userId} />}
@@ -615,7 +616,7 @@ function Workbench({ userId }: { userId: string }) {
     />}
     <div className="agent-workbench" data-tab={agentTab}>
       <div className="agent-pane" data-pane="chat" hidden={agentTab !== "chat"}>
-        <aside className="input-panel agent-rail" aria-label="会话列表">
+        <section className="input-panel agent-rail" aria-label="会话列表">
           <h3>会话</h3>
           <div className="agent-shortcuts">
             <a href={siteHref("/workspace#profile")}>导入资料与查看画像</a>
@@ -633,7 +634,7 @@ function Workbench({ userId }: { userId: string }) {
                 disabled={busy} onClick={() => select(session.id)}>{session.title || "未命名会话"}</button>
             </li>)}
           </ul>
-        </aside>
+        </section>
         <section className="input-panel agent-conversation" aria-label="对话">
           <div className="panel-title">
             <h3>{selectedSession?.title || "对话"}</h3>
@@ -705,7 +706,7 @@ function Workbench({ userId }: { userId: string }) {
       </div>
 
       <div className="agent-pane" data-pane="inbox" hidden={agentTab !== "inbox"}>
-        <aside className="input-panel agent-rail" aria-label="搜索与通知">
+        <section className="input-panel agent-rail" aria-label="搜索与通知">
           <h3>搜索工作区</h3>
           <form className="agent-form" onSubmit={search}>
             <label>关键词<input name="query" required /></label><button type="submit">搜索</button>
@@ -744,7 +745,7 @@ function Workbench({ userId }: { userId: string }) {
               <small>{item.state === "active" ? "已启用" : item.state} · {new Date(item.next_due * 1000).toLocaleString()}</small>
             </li>)}</ul>
           </>}
-        </aside>
+        </section>
         <section className="input-panel agent-placeholder">
           <span className="site-kicker">INBOX / SEARCH</span>
           <h3>所有异步消息集中在这里</h3>
@@ -754,15 +755,15 @@ function Workbench({ userId }: { userId: string }) {
       </div>
 
       <div className="agent-pane" data-pane="tasks" hidden={agentTab !== "tasks"}>
-        <aside className="input-panel agent-rail" aria-label="任务记录">
+        <section className="input-panel agent-rail" aria-label="任务记录">
           <div className="panel-title"><h3>历史任务</h3><span>{runs.length}</span></div>
           {runs.length ? <ul className="agent-list">{runs.map((run) => <li key={run.id}>
             <button type="button" className="secondary" aria-pressed={runId === run.id} onClick={() => {
               setManualRun(run.id); setTeamOverride("");
             }}>{statusLabel[run.status]} · {new Date(run.created_at).toLocaleTimeString()}</button>
           </li>)}</ul> : <p>还没有运行记录。提交一轮对话后会出现在这里。</p>}
-        </aside>
-        <aside className="agent-inspector" aria-label="任务进度、审批和专家任务">
+        </section>
+        <section className="agent-inspector" aria-label="任务进度、审批和专家任务">
           <section className="input-panel">
             <div className="panel-title"><h3>任务进度</h3>{status && <span>{waitingForExperts ? "等待专家" : statusLabel[status]}</span>}</div>
             {runId && status && !terminalRun(status) && <button type="button" className="secondary" onClick={() => {
@@ -817,7 +818,7 @@ function Workbench({ userId }: { userId: string }) {
                 <button type="button" className="secondary" onClick={() => void actOnTask(task, true)}>重跑任务</button>}
             </li>)}</ul>
           </section>}
-        </aside>
+        </section>
       </div>
 
       <div className="agent-pane" data-pane="files" hidden={agentTab !== "files"}>

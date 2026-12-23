@@ -216,7 +216,7 @@ export default function LearnPage() {
                 查看改造任务与对应课程 <span aria-hidden="true">→</span>
               </a>
             </div>
-            <aside className="rounded-[18px] border border-line bg-bg/60 p-5">
+            <div className="rounded-[18px] border border-line bg-bg/60 p-5">
               <Compass className="size-5 text-brand" aria-hidden="true" />
               <h3 className="m-0 mt-4 font-sans text-[16px] font-semibold text-ink">时间有限？</h3>
               <p className="m-0 mt-2 text-sm leading-relaxed text-muted">
@@ -229,7 +229,7 @@ export default function LearnPage() {
                 </a>
                 ：3–4 周、约 40–70 小时的初始建议，尚未经学习者实测。
               </p>
-            </aside>
+            </div>
           </div>
         </Reveal>
       </section>

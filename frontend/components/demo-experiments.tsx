@@ -48,9 +48,9 @@ function ExperimentCard({
           EXPERIMENT
         </span>
       </div>
-      <h3 className="m-0 font-sans text-[19px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+      <h2 className="m-0 font-sans text-[19px] font-semibold leading-snug tracking-[-0.01em] text-ink">
         {title}
-      </h3>
+      </h2>
       <div className="mt-4 flex flex-1 flex-col gap-4">{children}</div>
       <div className="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-muted">{footer}</div>
     </SpotlightCard>
