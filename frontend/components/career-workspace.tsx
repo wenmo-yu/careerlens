@@ -247,6 +247,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
           <div><h1>构建职业画像</h1></div>
           <p>先从简历、自述或导出内容建立 Evidence。</p>
         </div>
+        <h2 className="sr-only">画像导入与核对</h2>
         {importResult && <ImportResultCard result={importResult} onDismiss={() => setImportResult(null)} onDeleteEvidence={(id) => setDeleteEvidenceId(id)} />}
 
         <div className="two-column">
@@ -346,6 +347,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
           <div><h1>岗位逐项匹配</h1></div>
           <p>逐项识别岗位要求，与带证据引用的职业画像对照。</p>
         </div>
+        <h2 className="sr-only">岗位匹配结果与下一步</h2>
         {demoMode && <p className="workspace-case-note">林澈案例 · 可切换两份岗位样例。要调整每周时间，请到「学习与成长」重排。</p>}
         <form className="jd-form" onSubmit={handleJob}>
           <div className="jd-fields">
@@ -410,14 +412,14 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
               </div>
             </div>)}
           </div>
-          <aside className="path-card">
+          <section className="path-card" aria-label="下一步">
             <h3>下一步</h3>
             <p className="path-disclaimer">{currentAnalysis.learning_path.length
               ? `当前排期约 ${planWeeks} 周 · 每周 ${learningPlan?.effective_schedule?.weekly_hours ?? currentAnalysis.report.weekly_hours ?? weeklyHours} 小时`
               : "先核对待确认的要求，再决定是否补证或学习。"}</p>
             <button type="button" className="secondary" onClick={() => goPane("growth", { analysis: currentAnalysis.id })}>查看学习与成长</button>
             <button type="button" className="secondary" onClick={() => goPane("applications", { analysis: currentAnalysis.id })}>准备投递</button>
-          </aside>
+          </section>
         </div>}
         {!!currentAnalysis?.report.unplanned_gaps?.length && <p className="insight-note">
           本轮尚未排入学习计划的技能 · {currentAnalysis.report.unplanned_gaps.join("、")}
@@ -625,6 +627,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       </Pane>
 
       <Pane id="runs" active={activePane === "runs"}>
+      <h1 className="sr-only">后台任务与运行记录</h1>
       <PaneOverview kicker="RUN OVERVIEW / 任务概览" title="后台任务做到哪一步"
         summary="前台关闭后任务仍会运行；点“打开结果”会跳到对应分区查看。"
         metrics={([
@@ -651,6 +654,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       </Pane>
 
       {canOperate && !demoMode && <Pane id="quality" active={activePane === "quality"}>
+        <h1 className="sr-only">质量评测与观测</h1>
         <PaneOverview kicker="QUALITY OVERVIEW / 质量概览" title="用基准衡量，不用模型自评"
           summary="四项目标指标与最近请求观测放在一起；门禁结果不改变你的画像。"
           metrics={([
@@ -696,6 +700,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
         <section className="workspace growth-page" id="growth">
           <div className="section-heading"><div><h1>学习与成长</h1></div>
             <p>把目标关联到收藏岗位，再从岗位要求安排练习和验收成果。</p></div>
+          <h2 className="sr-only">目标、排期与学习计划</h2>
           <GoalPanel userId={userId} busy={busy !== null} savedJobs={savedJobs} analysis={currentAnalysis}
             onPreviewBudget={(hours) => {
               if (currentAnalysis) setBudgetSuggestion({ planId: currentAnalysis.id, hours });
@@ -796,7 +801,7 @@ function QualityPanel({ evaluation, telemetry, busy, running, onEvaluate }: {
   return (
 <section className="workspace quality-section" id="quality">
         <div className="section-heading">
-          <div><h1>质量评测与观测</h1></div>
+          <div><h2>质量评测与观测</h2></div>
           <p>使用人工标注基准衡量抽取、检索和匹配，不让模型自己给自己打分。</p>
         </div>
         <div className="quality-grid">
@@ -811,11 +816,11 @@ function QualityPanel({ evaluation, telemetry, busy, running, onEvaluate }: {
             {evaluation?.details.regression && <div className={`gate-strip ${evaluation.details.regression.status}`}><strong>{evaluation.details.regression.status === "passed" ? "PASS" : "FAIL"}</strong><span>{evaluation.details.regression.status === "passed" ? "全部核心指标达到冻结基线" : `${evaluation.details.regression.failures.length} 项指标未达到最低阈值`}</span></div>}
             <p className="sample-note">{evaluation ? `${evaluation.metrics.case_count} 个场景 · ${evaluation.metrics.query_count} 个检索问题 · ${evaluation.metrics.claim_count} 个画像结论` : "开发基准用于持续回归；真实业务指标需另行扩充脱敏人工标注集后再引用。"} {evaluation?.dataset_name.includes("dev-benchmark") && "当前为合成开发基准，不代表真实用户准确率。"}</p>
           </div>
-          <aside className="telemetry-card">
+          <section className="telemetry-card" aria-label="模型请求观测">
             <span>MODEL OBSERVABILITY</span><h3>当前进程 · 最近请求</h3>
             <dl><div><dt>请求数</dt><dd>{telemetry?.request_count ?? 0}</dd></div><div><dt>成功率</dt><dd>{Math.round((telemetry?.success_rate ?? 0) * 100)}%</dd></div><div><dt>平均延迟</dt><dd>{telemetry?.average_latency_ms ?? 0}<small> ms</small></dd></div><div><dt>P95 延迟</dt><dd>{telemetry?.p95_latency_ms ?? 0}<small> ms</small></dd></div><div><dt>Token</dt><dd>{(telemetry?.prompt_tokens ?? 0) + (telemetry?.completion_tokens ?? 0)}</dd></div><div><dt>估算成本</dt><dd>{telemetry?.pricing_status === "configured" ? `$${telemetry.estimated_cost_usd.toFixed(4)}` : "缺少完整价格"}</dd></div></dl>
             <p>成本由环境变量中的每百万 Token 单价估算；OTLP Span 只记录模型、耗时、Token 和状态，不记录 Prompt、API Key 或 Evidence 原文。</p>
-          </aside>
+          </section>
         </div>
       </section>
   );

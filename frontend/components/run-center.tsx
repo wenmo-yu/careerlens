@@ -183,7 +183,7 @@ export function RunCenter({ userId, latest, refresh, onOpen, onRefreshed }: {
   }
 
   return <section className="workspace run-center" id="runs">
-    <div className="section-heading"><div><span>运行记录</span><h1>后台任务</h1></div>
+    <div className="section-heading"><div><span>运行记录</span><h2>后台任务</h2></div>
       <p>前台关闭后仍会运行，回来查看进度与结果。</p></div>
     <button type="button" className="secondary" onClick={() => {
       setError(""); setNotice(""); setReload(reload + 1);

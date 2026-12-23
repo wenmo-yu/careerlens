@@ -17,7 +17,7 @@ export function PaneOverview({ kicker, title, summary, metrics }: {
     <section className="pane-overview" aria-label={`${title}概览`}>
       <div className="pane-overview-head">
         <span>{kicker}</span>
-        <div><h3>{title}</h3><p>{summary}</p></div>
+        <div><h2>{title}</h2><p>{summary}</p></div>
       </div>
       <div className="pane-overview-grid">
         {metrics.map((metric) => (
