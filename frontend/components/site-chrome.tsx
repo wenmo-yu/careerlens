@@ -1,48 +1,35 @@
 import { siteHref } from "@/lib/workspace-routes";
-type Page = "home" | "demo" | "architecture" | "start" | "workspace" | "agent" | "settings";
 
-const crumbs: Record<Page, string> = {
-  home: "首页",
-  demo: "虚构案例",
-  architecture: "系统设计",
-  start: "快速开始",
-  workspace: "工作台",
-  agent: "职业 Agent",
-  settings: "设置",
-};
-
-/**
- * Slim contextual bar. Navigation lives in the collapsible left rail, so the
- * header must never repeat the brand or a second set of links.
- */
-export function SiteHeader({ active }: { active: Page }) {
-  const inProduct = active === "workspace" || active === "agent" || active === "settings";
-  return (
-    <header className="site-header">
-      <span className="site-crumb">CareerLens <b>/ {crumbs[active]}</b></span>
-      <span className="site-header-hint">
-        {inProduct ? "本机数据 · 示例内容均为虚构" : "证据驱动的职业判断工作台"}
-      </span>
-      {!inProduct && (
-        <a className="site-nav-action" href={siteHref("/workspace")}>
-          进入工作台 <span>↗</span>
-        </a>
-      )}
-    </header>
-  );
-}
-
+/** Compact Warm Obsidian footer for the product shell (Agent / Settings). */
 export function SiteFooter() {
   return (
-    <footer className="site-footer">
-      <div><strong>CareerLens<span>·</span></strong><p>把经历转为证据，把证据转为更清晰的职业判断。</p></div>
-      <div className="site-footer-links">
-        <a href={siteHref("/demo")}>案例体验</a>
-        <a href={siteHref("/architecture")}>系统设计</a>
-        <a href={siteHref("/start")}>快速开始</a>
-        <a href="https://github.com/wenmo-yu/careerlens" target="_blank" rel="noreferrer">GitHub ↗</a>
+    <footer className="mx-auto mt-10 flex w-[min(100%,var(--shell))] flex-wrap items-center justify-between gap-4 border-t border-line px-8 py-6 text-[12px] text-faint">
+      <div className="flex items-center gap-2.5">
+        <span
+          className="grid size-6 place-items-center rounded-md border border-brand-line bg-brand-soft font-mono text-[11px] font-bold text-brand"
+          aria-hidden="true"
+        >
+          C
+        </span>
+        <strong className="font-sans text-[13px] font-semibold text-ink-2">CareerLens</strong>
+        <span className="hidden lg:inline">证据驱动的职业判断工作台</span>
       </div>
-      <span className="site-footer-bottom">© 2026 CareerLens · 开源项目 · 示例内容均为虚构</span>
+      <nav className="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="页脚导航">
+        <a href={siteHref("/demo")} className="transition-colors hover:text-brand">案例体验</a>
+        <a href={siteHref("/architecture")} className="transition-colors hover:text-brand">系统设计</a>
+        <a href={siteHref("/start")} className="transition-colors hover:text-brand">快速开始</a>
+        <a
+          href="https://github.com/wenmo-yu/careerlens"
+          target="_blank"
+          rel="noreferrer"
+          className="transition-colors hover:text-brand"
+        >
+          GitHub ↗
+        </a>
+      </nav>
+      <span className="font-mono text-[10px] tracking-[0.08em]">
+        © 2026 CareerLens · 开源项目 · 示例内容均为虚构
+      </span>
     </footer>
   );
 }
