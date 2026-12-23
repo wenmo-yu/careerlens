@@ -1,16 +1,157 @@
 /* ============================================================
    CareerLens global stylesheet
-   One design system, layered by responsibility:
-     tokens   – colours, type scale, spacing, elevation
-     base     – reset, typography, controls, primitives
-     shell    – header, navigation, footer, workspace toolbar
-     landing  – marketing + detail pages
-     workspace– the interactive workbench
+   Tailwind CSS v4 foundation + Warm Obsidian tokens.
+   Legacy hand-written CSS stays in the `legacy` cascade layer
+   during migration: Tailwind utilities (later layer) win over
+   legacy rules, while legacy rules still override preflight.
+   Legacy files are removed as each surface is migrated.
    ============================================================ */
+@layer theme, base, components, legacy, utilities;
+@import "tailwindcss";
 @import "./styles/tokens.css";
-@import "./styles/base.css";
-@import "./styles/shell.css";
-@import "./styles/landing.css";
-@import "./styles/workspace.css";
-@import "./styles/experience.css";
-@import "./styles/experiments.css";
+@import "./styles/base.css" layer(legacy);
+@import "./styles/shell.css" layer(legacy);
+@import "./styles/landing.css" layer(legacy);
+@import "./styles/workspace.css" layer(legacy);
+@import "./styles/experience.css" layer(legacy);
+@import "./styles/experiments.css" layer(legacy);
+
+@theme inline {
+  /* surfaces */
+  --color-bg: var(--bg);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+
+  /* ink */
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-on-brand: var(--on-brand);
+
+  /* lines */
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  /* brand + accents */
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-line: var(--brand-line);
+  --color-lime: var(--lime);
+  --color-lime-soft: var(--lime-soft);
+  --color-paper: var(--tag-bg);
+  --color-paper-ink: var(--tag-ink);
+
+  /* semantic */
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-unknown: var(--unknown);
+  --color-unknown-soft: var(--unknown-soft);
+
+  /* type */
+  --font-sans: var(--sans);
+  --font-serif: var(--serif);
+  --font-mono: var(--mono);
+
+  /* radius */
+  --radius-xs: var(--r-xs);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+
+  /* motion */
+  --ease-signal: var(--ease);
+  --animate-marquee: marquee 36s linear infinite;
+  --animate-fade-in: fade-in 0.2s var(--ease) both;
+  --animate-dialog-in: dialog-in 0.22s var(--ease) both;
+  --animate-rise-in: rise-in 0.55s var(--ease) both;
+
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+  }
+
+  ::selection {
+    background: rgba(255, 106, 61, 0.28);
+    color: var(--ink);
+  }
+}
+
+/* Reduced motion: honour the OS preference and the in-app toggle
+   (`html[data-motion="reduced"]`, stored in localStorage). Motion
+   components also check this through `useMotionReduced()`. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
