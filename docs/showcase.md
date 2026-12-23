@@ -4,6 +4,29 @@
 
 ![林澈案例的职业工作台，显示下一项学习任务、当前目标、投递跟进和已整理的材料](assets/workbench-overview-ui.jpg)
 
+以下截图均由 `frontend/scripts/capture-docs.mjs` 从公开静态案例（同一份林澈虚构资料，不连接后端）重拍，展示当前 Web 与 Windows 桌面共用的界面。
+
+## 界面与前端技术栈
+
+| 层面 | 当前实现与特点 |
+| --- | --- |
+| 设计语言 | **Warm Obsidian（暖墨黑辑）** 全深色体系：暖墨黑画布 `#0B0A08`、卡片 `#161310`、暖纸白文字 `#F2ECDF`、Ember 橙主行动色 `#FF6A3D`、青柠证据色 `#C9F27A`、奶油纸标签 `#EFE6D3`。正文与辅助文字在各表面保持 ≥4.6:1 对比度；暖纸编辑感只用于纸标签、衬线标题与少量纸点纹理。 |
+| 组件与交互 | Tailwind CSS v4（`@theme inline` + `theme/base/components/legacy/utilities` 级联层）、Radix UI 无障碍原语（Dialog / Tabs 等）、Motion（Reveal / Stagger / BlurText / CountUp / SpotlightCard / Marquee / BentoGrid）、Lucide 图标、Sonner 通知、cmdk 命令面板。 |
+| 字体与资源 | 本地打包 Geist Sans / Geist Mono（`next/font/local`），中文回退系统字体；无远程字体、无 CDN，离线与 Tauri CSP 下可用。 |
+| 布局与响应 | 桌面优先：固定图标侧栏 + 吸顶上下文栏 + 工作区分区 Tab；设计基准 1440，1024–1280 可用，桌面窗口最小 1024×640；不维护移动端断点或汉堡菜单。 |
+| 无障碍与动效 | 每个 pane 唯一 `<h1>` 并同步 `document.title`、skip-link、键盘焦点环、平台化快捷键提示（macOS `⌘K` / Windows·Linux `Ctrl K`）、表单可见标签或 `aria-label`、系统与手动“减少动效”降级（`html[data-motion="reduced"]`）。 |
+| 交付与验证 | 同一份 Next.js 源码输出 Web standalone/Docker 与 Tauri WebView2 静态导出；Playwright 除完整业务路径外，还断言 1024/1280/1440 无横向溢出、顶栏不重叠、侧栏收起与 reduced-motion 内容可见。 |
+
+## 首页与公开案例
+
+![CareerLens 首页：词级标题揭示、证据卡实算 78.8% 与技术栈跑马灯](assets/overview.jpg)
+
+![林澈案例首页：虚构岗位分析、78.8% 证据支持度与待核实要求](assets/demo.jpg)
+
+![案例六步引导页：核对证据、判断岗位、安排学习、下载报告等步骤清单](assets/demo-guide.jpg)
+
+![四关互动实验：证据判断、公式实算计分、开发者视角与 Agent 执行回放](assets/experiments.jpg)
+
 ## 工作台分区
 
 | 分区 | 可以做什么 |
@@ -19,11 +42,41 @@
 
 历史入口 `/workspace#matching`、`/workspace#report`、`/agent` 和 `/settings` 仍可使用，后台任务结果也可以直接打开。
 
+![个人档案页：导入面板与结构化画像，右侧可核对技能与证据来源](assets/workspace.jpg)
+
+![画像洞察：类别雷达图、技能矩阵（等级 × 可信度 × 证据）与证据时间线](assets/profile.jpg)
+
+![岗位匹配页：评分卡、要求分组状态条与岗位描述输入](assets/job-match.jpg)
+
+![我的产出与简历：已保存版本、可编辑草稿与下载入口](assets/materials.jpg)
+
+![完整职业报告：八章摘要卡、版本与证据引用](assets/report.jpg)
+
+![学习与成长：目标、每周可投入时间与版本化排期](assets/growth.jpg)
+
+![职业助手：围绕目标岗位提问并展开引用原文](assets/copilot.jpg)
+
+![职业 Agent：会话、任务步骤与审批发送记录](assets/agent-workbench.jpg)
+
 ## 体验模式
 
 公开案例使用虚构资料。练习只保存在当前窗口。引导小结分别显示已体验、已跳过、未体验。可以核对案例原文、添加虚构成果、选择预设问题、调整排期和下载文件。用侧栏的「重置案例」清理进度。自己的资料在本地或自建工作区中维护。 [三种体验方式](version-and-access.md)
 
 网页和 Windows 源码版共用工作区。Windows 宿主用 Tauri 与 WebView2 渲染界面，由本机 daemon 管理 API、Worker 和 Agent scheduler。 [桌面与持久 Agent](desktop-and-agent.md)
+
+## 学习中心与共享界面
+
+![开发学习中心：课程统计、学习路线与课程目录](assets/learn.jpg)
+
+![系统设计页：证据优先、四层结构与三条执行路径](assets/architecture.jpg)
+
+下面三张为 1440×1000 桌面视口下的共享界面；Windows 客户端与网页端使用同一套页面代码，客户端额外提供 Tauri 窗口、托盘、本机 daemon 与开机自启。
+
+![桌面视口首页](assets/desktop-home.jpg)
+
+![桌面视口工作台](assets/desktop-workspace.jpg)
+
+![桌面视口职业 Agent](assets/desktop-agent.jpg)
 
 ## 把操作拆成课程与作品
 
