@@ -1,17 +1,12 @@
-import { siteHref } from "@/lib/workspace-routes";
+import { MarketingFooter } from "@/components/marketing/site-footer";
+import { MarketingHeader } from "@/components/marketing/site-header";
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
-  return <div className="marketing-shell">
-    <header className="marketing-header">
-      <a href={siteHref("/")} className="marketing-brand" title="CareerLens 首页">
-        <span className="site-brand-mark" aria-hidden="true">C</span><strong>CareerLens</strong>
-      </a>
-      <nav aria-label="网站导航">
-        <a href={siteHref("/demo")}>案例体验</a>
-        <a href={siteHref("/learn")}>开发学习</a>
-        <a href={siteHref("/start")}>本地使用</a>
-      </nav>
-    </header>
-    {children}
-  </div>;
+  return (
+    <div className="relative min-h-dvh overflow-x-clip bg-bg text-ink antialiased">
+      <MarketingHeader />
+      {children}
+      <MarketingFooter />
+    </div>
+  );
 }

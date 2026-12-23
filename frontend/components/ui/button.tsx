@@ -1,18 +1,22 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { twMerge } from "tailwind-merge";
 import { cn } from "@/lib/ui/cn";
 
 /**
  * Ember-led action system. One primary action per view area.
  * Use `buttonVariants()` when styling a link (`<a className={buttonVariants(...)}>`).
+ * The cva output is merged through tailwind-merge here so callers that pass the
+ * result straight to `className` (without `cn`) still get variant classes to
+ * replace the base resets (e.g. `bg-brand` beats `bg-transparent`).
  */
-export const buttonVariants = cva(
+const buttonVariantStyles = cva(
   [
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold leading-none",
+    "inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-transparent bg-transparent px-0 py-0 font-semibold leading-none",
     "transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-[var(--ease)]",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
     "disabled:pointer-events-none disabled:opacity-45",
-    "active:scale-[.98] motion-reduce:transition-none motion-reduce:active:scale-100",
+    "active:[transform:scale(0.98)] motion-reduce:transition-none motion-reduce:active:[transform:none]",
     "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   ].join(" "),
   {
@@ -43,7 +47,11 @@ export const buttonVariants = cva(
   },
 );
 
-export type ButtonProps = React.ComponentProps<"button"> & VariantProps<typeof buttonVariants>;
+export function buttonVariants(options?: VariantProps<typeof buttonVariantStyles>) {
+  return twMerge(buttonVariantStyles(options));
+}
+
+export type ButtonProps = React.ComponentProps<"button"> & VariantProps<typeof buttonVariantStyles>;
 
 export function Button({ className, variant, size, type = "button", ...props }: ButtonProps) {
   return (
