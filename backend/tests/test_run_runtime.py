@@ -18,6 +18,7 @@ from app.models.job_analysis import JobAnalysis
 from app.models.run import AgentRun, EvidenceIndexWork, RunEvent, RunScope, RunStep
 from app.models.wiki import WikiPage
 from app.runtime import index_outbox, store, worker
+from app.runtime.agent import store_claim
 from app.runtime.operations import parse_in_process
 from app.security.auth import DELETED_ACCOUNT
 
@@ -168,6 +169,7 @@ async def test_expired_lease_restarts_with_new_fence(runtime, monkeypatch):
     run_id = (await submit(http)).json()["id"]
     clock = [100]
     monkeypatch.setattr(store, "now_seconds", lambda: clock[0])
+    monkeypatch.setattr(store_claim, "now_seconds", lambda: clock[0])
     old = await worker.tick(factory, "old")
     clock[0] += 120
     new = await worker.tick(factory, "new")

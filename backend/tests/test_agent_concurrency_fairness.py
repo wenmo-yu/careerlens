@@ -7,7 +7,7 @@ import pytest
 from app.core.config import get_settings
 from app.models.multi import AgentTask
 from app.models.run import AgentRun
-from app.runtime.agent import multi, store
+from app.runtime.agent import multi, store, store_claim
 from app.runtime.agent.scheduler import SchedulerConfig
 
 
@@ -65,6 +65,7 @@ async def test_claim_fair_across_users_and_respects_per_user_cap(session_factory
 async def test_parked_coordinator_releases_pending_seat(session_factory, monkeypatch):
     settings = get_settings().model_copy(update={"agent_pending_per_user": 4})
     monkeypatch.setattr(store, "get_settings", lambda: settings)
+    monkeypatch.setattr(store_claim, "get_settings", lambda: settings)
 
     async with session_factory.begin() as session:
         identity = await store.create_session(
@@ -159,7 +160,7 @@ def test_scheduler_config_reads_per_user_cap(monkeypatch):
         update={"agent_max_running": 4, "agent_max_running_per_user": 1}
     )
     monkeypatch.setattr(
-        "app.runtime.agent.scheduler.get_settings", lambda: settings,
+        "app.runtime.agent.scheduler_support.get_settings", lambda: settings,
     )
     config = SchedulerConfig.from_settings()
     assert config.max_running == 4

@@ -11,23 +11,44 @@ The rules this module enforces:
 * session history is append-only and ordered by ``message_seq``.
 """
 
-from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import aliased, undefer
+from sqlalchemy.orm import undefer
 
 from app.core.config import get_settings
 from app.models.agent import AgentApproval, AgentMessage, AgentSession
 from app.models.evidence import Evidence
-from app.models.multi import AgentTask
-from app.models.run import TERMINAL, AgentRun, RunEvent
+from app.models.run import AgentRun
 from app.runtime.agent import context, continuation, execution
 from app.runtime.agent.capability import Capability
+from app.runtime.agent.store_claim import (
+    _append,
+    _record_retry,
+    available_agent_slots,
+)
+from app.runtime.agent.store_claim import (
+    claim_agent_run as claim_agent_run,
+)
+from app.runtime.agent.store_types import (
+    AWAITING_EXPERTS as AWAITING_EXPERTS,
+)
+from app.runtime.agent.store_types import (
+    RUN_EVENT_KINDS as RUN_EVENT_KINDS,
+)
+from app.runtime.agent.store_types import (
+    AgentClaim,
+    AgentConflict,
+    AgentQueueFull,
+    AgentRuntimeUnavailable,
+    StaleClaim,
+)
+from app.runtime.agent.store_types import (
+    AgentEvent as AgentEvent,
+)
 from app.runtime.store import (
-    ACTIVE_QUEUE,
     DELETION,
     RunAccessRevoked,
     StaleInput,
@@ -42,66 +63,6 @@ from app.runtime.store import (
 )
 from app.security.auth import account_was_deleted
 from app.services.citations import supported_references
-
-# A coordinator parks in this state while its experts run; it holds no compute.
-AWAITING_EXPERTS = "awaiting_experts"
-
-# Must stay in sync with contracts/agent-runtime-v1.json (asserted in tests).
-RUN_EVENT_KINDS = (
-    "run.queued",
-    "run.started",
-    "run.acknowledged",
-    "team.waiting",
-    "message.delta",
-    "message.completed",
-    "tool.requested",
-    "tool.completed",
-    "approval.requested",
-    "approval.resolved",
-    "run.settled",
-    "run.committed",
-    "run.interrupted",
-    "run.failed",
-    "run.cancelled",
-    "privacy.redacted",
-)
-
-
-class AgentConflict(ValueError):
-    """The request contradicts durable state (wrong session, duplicate, closed)."""
-
-
-class AgentRuntimeUnavailable(RuntimeError):
-    """The API cannot accept a new turn while the scheduler is unavailable."""
-
-
-class AgentQueueFull(AgentConflict):
-    """The user's outstanding Agent runs have reached the admission limit."""
-
-
-class StaleClaim(Exception):
-    """The claim's fencing token or runtime generation is no longer current."""
-
-
-@dataclass(frozen=True)
-class AgentClaim:
-    run_id: str
-    user_id: str
-    session_id: str
-    owner: str
-    attempt: int
-    fencing_token: int
-    text: str
-    # Durable recovery state (pending approval/tool) survives CLI and daemon
-    # restarts; a claim without one simply carries an empty dict.
-    payload: dict = field(default_factory=dict)
-
-
-@dataclass(frozen=True)
-class AgentEvent:
-    seq: int
-    kind: str
-    data: dict
 
 
 async def create_session(
@@ -285,242 +246,6 @@ async def submit_turn(
     await session.flush()
     await _append(session, run, None, "run.queued", {"session_id": session_id, "attempt": 0})
     return run, True
-
-
-async def available_agent_slots(session: AsyncSession, user_id: str) -> int:
-    """Caller holds the user admission lock when reserving a batch.
-
-    A parked coordinator owns no compute while its parent task is still
-    ``waiting`` for experts, so it releases its pending seat; its queued
-    children still consume seats individually. Once the team finishes, the
-    parent task leaves ``waiting`` and the coordinator counts again while it
-    waits to resume.
-    """
-    waiting_coordinator = select(AgentTask.id).where(
-        AgentTask.run_id == AgentRun.id,
-        AgentTask.parent_id.is_(None),
-        AgentTask.status == "waiting",
-    ).exists()
-    pending = await session.scalar(
-        select(func.count())
-        .select_from(AgentRun)
-        .where(
-            AgentRun.user_id == user_id,
-            AgentRun.executor_kind == "agent",
-            AgentRun.status.not_in(TERMINAL),
-            ~waiting_coordinator,
-        )
-    )
-    return max(0, get_settings().agent_pending_per_user - (pending or 0))
-
-
-async def _append(
-    session: AsyncSession,
-    run: AgentRun,
-    claim: AgentClaim | None,
-    kind: str,
-    data: dict[str, Any],
-    *,
-    generation: int | None = None,
-) -> int:
-    """Allocate seq and write the event; rejects stale claims atomically."""
-
-    conditions = [AgentRun.id == run.id, AgentRun.status.not_in(TERMINAL)]
-    if claim is not None:
-        conditions.append(AgentRun.fencing_token == claim.fencing_token)
-    result = await session.execute(
-        update(AgentRun).where(*conditions).values(event_seq=AgentRun.event_seq + 1)
-    )
-    if result.rowcount != 1:
-        raise StaleClaim("Run moved to another attempt or reached a terminal state")
-    await session.refresh(run, ["event_seq", "status", "fencing_token"])
-    body = dict(data)
-    body.setdefault("attempt", claim.attempt if claim else 0)
-    if generation is not None:
-        body["runtime_generation"] = generation
-    event = RunEvent(
-        run_id=run.id,
-        seq=run.event_seq,
-        user_id=run.user_id,
-        generation=generation or (claim.attempt if claim else 0),
-        event_type=kind,
-        data=body,
-    )
-    session.add(event)
-    await session.flush()
-    return run.event_seq
-
-
-async def claim_agent_run(
-    session: AsyncSession, *, owner: str, max_running: int,
-    max_running_per_user: int | None = None,
-) -> AgentClaim | None:
-    """CAS-claim one queued agent run, respecting admission and session exclusivity.
-
-    Users with fewer running runs are served first, then FIFO. Within one user
-    at most ``max_running_per_user`` runs execute at once, so a multi-expert
-    team cannot monopolize every global slot while another account waits.
-    """
-
-    # Reserve the instance admission row before counting runs. An empty user
-    # id is reserved for this internal lock and cannot be issued an API token.
-    await lock_user_scope(session, "", "agent_admission")
-    now = now_seconds()
-    abandoned = list(await session.scalars(
-        select(AgentRun).where(
-            AgentRun.executor_kind == "agent",
-            AgentRun.status.in_((*ACTIVE_QUEUE, "waiting_confirmation")),
-            AgentRun.created_at <= datetime.now(UTC) - timedelta(
-                hours=get_settings().run_pending_hours,
-            ),
-        ).order_by(AgentRun.created_at).limit(16).with_for_update(skip_locked=True)
-    ))
-    for run in abandoned:
-        await end(session, run, "failed", reason="run_expired")
-    expired = list(
-        await session.scalars(
-            select(AgentRun)
-            .options(undefer(AgentRun.payload))
-            .where(
-                AgentRun.executor_kind == "agent",
-                AgentRun.status == "running",
-                (AgentRun.lease_until.is_(None)) | (AgentRun.lease_until <= now),
-            )
-            .order_by(AgentRun.lease_until)
-            .limit(max_running)
-            .with_for_update(skip_locked=True)
-        )
-    )
-    for run in expired:
-        run.fencing_token += 1
-        uncertain = (run.payload or {}).get("model_inflight")
-        if uncertain or not _record_retry(run):
-            reason = "model_interrupted" if uncertain else "lease_expired"
-            await end(session, run, "failed", reason=reason)
-            continue
-        run.status = "interrupted"
-        run.lease_owner = None
-        run.lease_until = None
-        run.error_code = "lease_expired"
-        await _append(session, run, None, "run.interrupted", {"reason": "lease_expired"})
-    if expired:
-        await session.flush()
-
-    owning_states = ("running", "waiting_confirmation")
-    active = (await session.execute(
-        select(AgentRun.session_id, AgentRun.status).where(
-            AgentRun.executor_kind == "agent", AgentRun.status.in_(owning_states)
-        )
-    )).all()
-    if sum(status == "running" for _, status in active) >= max_running:
-        return None
-    busy_sessions = {session_id for session_id, _ in active if session_id}
-    if max_running_per_user is None:
-        max_running_per_user = get_settings().agent_max_running_per_user
-    max_running_per_user = max(1, max_running_per_user)
-
-    older = aliased(AgentRun)
-    has_predecessor = select(older.id).where(
-        older.session_id == AgentRun.session_id,
-        older.executor_kind == "agent",
-        older.status.in_(ACTIVE_QUEUE),
-        or_(
-            older.created_at < AgentRun.created_at,
-            and_(older.created_at == AgentRun.created_at, older.id < AgentRun.id),
-        ),
-    ).exists()
-    waiting_for_dependency = select(AgentTask.id).where(
-        AgentTask.run_id == AgentRun.id,
-        AgentTask.status == "waiting",
-    ).exists()
-    running_run = aliased(AgentRun)
-    user_running = (
-        select(func.count())
-        .select_from(running_run)
-        .where(
-            running_run.executor_kind == "agent",
-            running_run.status == "running",
-            running_run.user_id == AgentRun.user_id,
-        )
-        .correlate(AgentRun)
-        .scalar_subquery()
-    )
-    query = (
-        select(AgentRun)
-        .options(undefer(AgentRun.payload))
-        .where(
-            AgentRun.executor_kind == "agent",
-            AgentRun.status.in_(ACTIVE_QUEUE),
-            ~has_predecessor,
-            ~waiting_for_dependency,
-            user_running < max_running_per_user,
-        )
-    )
-    if busy_sessions:
-        query = query.where(AgentRun.session_id.not_in(busy_sessions))
-    run = await session.scalar(
-        query.order_by(user_running, AgentRun.created_at, AgentRun.id)
-        .limit(1)
-        .with_for_update(skip_locked=True)
-    )
-    if run is None:
-        return None
-    if not run.session_id:
-        raise AgentConflict("Agent run has no session")
-    # Updating the session serializes claims from separate schedulers on both
-    # PostgreSQL and SQLite; recheck ownership after obtaining the write lock.
-    locked = await session.execute(
-        update(AgentSession)
-        .where(AgentSession.id == run.session_id, AgentSession.status == "active")
-        .values(updated_at=AgentSession.updated_at)
-    )
-    if locked.rowcount != 1:
-        raise AgentConflict("Session is not active")
-    owner_exists = await session.scalar(
-        select(AgentRun.id).where(
-            AgentRun.session_id == run.session_id,
-            AgentRun.executor_kind == "agent",
-            AgentRun.status.in_(owning_states),
-        ).limit(1)
-    )
-    if owner_exists:
-        return None
-    # Another SQLite scheduler may have changed the selected row while this
-    # transaction was acquiring the session write lock.
-    await session.refresh(run, ["status", "attempts", "payload", "fencing_token"])
-    if run.status not in ACTIVE_QUEUE:
-        return None
-    payload = dict(run.payload or {})
-    if payload.pop("user_input_pending", False):
-        record = await get_session(session, run.user_id, run.session_id)
-        message = await append_message(
-            session, record=record, role="user", content=str(payload.get("text", "")),
-            run_id=run.id,
-        )
-        payload["input_message_seq"] = message.message_seq
-    run.status = "running"
-    run.fencing_token += 1
-    run.attempts += 1
-    run.lease_owner = owner
-    run.lease_until = now + get_settings().agent_lease_seconds
-    run.payload = payload
-    await _append(
-        session,
-        run,
-        None,
-        "run.started",
-        {"attempt": run.attempts, "session_id": run.session_id},
-    )
-    return AgentClaim(
-        run_id=run.id,
-        user_id=run.user_id,
-        session_id=run.session_id,
-        owner=owner,
-        attempt=run.attempts,
-        fencing_token=run.fencing_token,
-        text=str(payload.get("text", "")),
-        payload=dict(payload),
-    )
 
 
 async def bind_generation(
@@ -880,15 +605,6 @@ async def fail_claim(
         await _append(session, run, None, "run.interrupted", {"reason": reason})
     else:
         await end(session, run, "failed", reason=reason)
-
-
-def _record_retry(run: AgentRun) -> bool:
-    payload = dict(run.payload or {})
-    failures = int(payload.get("retry_failures", max(0, run.attempts - 1))) + 1
-    if failures >= run.max_attempts:
-        return False
-    run.payload = {**payload, "retry_failures": failures}
-    return True
 
 
 async def heartbeat(session: AsyncSession, *, claim: AgentClaim) -> bool:

@@ -23,6 +23,7 @@ from app.runtime.agent import (
     roles,
     schedule,
     store,
+    store_claim,
     tools,
 )
 from app.security.auth import create_access_token
@@ -70,6 +71,7 @@ async def _approve(factory, run_id, approval_id):
 async def test_due_quota_and_revocation_do_not_block_normal_claims(session_factory, monkeypatch):
     settings = get_settings().model_copy(update={"agent_pending_per_user": 1})
     monkeypatch.setattr(store, "get_settings", lambda: settings)
+    monkeypatch.setattr(store_claim, "get_settings", lambda: settings)
     normal = await _queue(session_factory)
     async with session_factory() as db:
         revoked, _ = await create_access_token(db, user_id="revoked", name="r", scopes=["write"])
