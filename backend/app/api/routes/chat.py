@@ -133,7 +133,10 @@ async def chat(
         if isinstance(ref, str)
     }
     unknown_lineage = False
-    if result.get("intent") != "memory_update" and not result.get("clarification"):
+    if (
+        result.get("intent") not in {"memory_update", "off_topic"}
+        and not result.get("clarification")
+    ):
         evidence_ids.update(
             ref for item in result.get("profile", []) for ref in item["evidence_ids"]
         )

@@ -200,6 +200,10 @@ async def test_structured_router_accepts_read_only_intents_and_rejects_write(mon
     model.intent = "memory_update"
     rejected = await understand_intent(context)
     assert rejected["intent"] == "profile_question" and rejected["intent_method"] == "rule_fallback"
+    model.intent = "off_topic"
+    scoped = await understand_intent(context)
+    assert scoped["intent"] == "off_topic"
+    assert scoped["intent_method"] == "structured_model"
 
 
 async def test_chat_history_is_isolated_between_threads_and_users(client):
@@ -217,3 +221,48 @@ async def test_chat_history_is_isolated_between_threads_and_users(client):
     assert len(b["messages"]) == 2
     assert a["messages"][0]["content"] == "第一个会话的问题"
     assert b["messages"][0]["content"] == "另一个会话的问题"
+
+
+async def test_chat_scope_guard_handles_off_topic_without_retrieval(client):
+    await _seed_profile(client)
+    for message in ("今天天气怎么样？", "为什么今天天气这么热？"):
+        response = await client.post(
+            "/api/v1/chat",
+            json={"user_id": "career-user", "message": message},
+        )
+        assert response.status_code == 200
+        result = response.json()
+        assert result["intent"] == "off_topic"
+        assert result["evidence"] == []
+        assert result["retrieval"] == {}
+        assert result["model"] == {"provider": "workflow", "model": "scope_guard"}
+        assert "不在 CareerLens 的处理范围内" in result["answer"]
+        assert result["messages"][-1]["intent"] == "off_topic"
+
+
+async def test_chat_scope_guard_greets_and_keeps_career_questions_working(client):
+    await _seed_profile(client)
+    greeting = await client.post(
+        "/api/v1/chat",
+        json={"user_id": "career-user", "message": "你好"},
+    )
+    assert greeting.status_code == 200
+    assert greeting.json()["intent"] == "off_topic"
+    assert greeting.json()["answer"].startswith("你好")
+    assert greeting.json()["evidence"] == []
+
+    coding = await client.post(
+        "/api/v1/chat",
+        json={"user_id": "career-user", "message": "帮我写一段代码实现快排"},
+    )
+    assert coding.status_code == 200
+    assert coding.json()["intent"] == "off_topic"
+    assert coding.json()["evidence"] == []
+
+    career = await client.post(
+        "/api/v1/chat",
+        json={"user_id": "career-user", "message": "为什么认为我会 LangGraph？"},
+    )
+    assert career.status_code == 200
+    assert career.json()["intent"] == "evidence_explanation"
+    assert career.json()["evidence"]
