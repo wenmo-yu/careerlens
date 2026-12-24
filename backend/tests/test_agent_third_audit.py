@@ -15,7 +15,7 @@ from app.core.database import Base
 from app.models.run import AgentRun
 from app.runtime import heartbeat
 from app.runtime import store as workflow
-from app.runtime.agent import cli, context, multi, pipe_gateway, store
+from app.runtime.agent import cli, context, multi, pipe_gateway, store, store_claim
 from app.runtime.agent.scheduler import AgentScheduler, SchedulerConfig
 
 
@@ -189,6 +189,7 @@ async def test_expert_batch_reports_available_children_without_partial_creation(
 ):
     settings = get_settings().model_copy(update={"agent_pending_per_user": 2})
     monkeypatch.setattr(store, "get_settings", lambda: settings)
+    monkeypatch.setattr(store_claim, "get_settings", lambda: settings)
     await _queue(session_factory)
     inputs = [{"role": "researcher", "input": "Read"}, {"role": "reviewer", "input": "Check"}]
     async with session_factory.begin() as db:
