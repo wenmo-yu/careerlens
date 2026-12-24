@@ -1,0 +1,19 @@
+{
+  "id": "direction_review",
+  "name": "职业方向评估",
+  "description": "结合画像与已保存岗位分析给出有证据支持的方向建议与验证动作。",
+  "version": 1,
+  "intents": [
+    "career_direction"
+  ],
+  "roles": [],
+  "tools": [
+    "search_evidence",
+    "get_profile",
+    "list_job_analyses",
+    "get_job_analysis",
+    "compare_jobs"
+  ],
+  "instructions": "1. 先确认是否有已保存的岗位分析；没有就先建议用户提交目标 JD 做逐项匹配，不要只凭岗位名称下结论。\n2. 最多给出 2-3 个有证据支撑的方向，每个方向写明：匹配依据、1 个已确认优势、1 个待补缺口、下一步验证动作。\n3. 不承诺录用概率，不用性格标签替代证据；用户自报内容标注为自报。",
+  "output_contract": "每个方向按「依据 → 缺口 → 下一步」组织；引用 evidence_id；标注为建议而非保证。"
+}

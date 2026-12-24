@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import skills
 from app.core.config import get_settings
 from app.core.database import get_session
 from app.models.agent import AgentApproval, AgentArtifact, AgentRuntimeSlot, AgentToolLedger
@@ -462,6 +463,7 @@ async def runtime_capabilities(
         "read_only_tools": tools.read_tools(),
         "write_tools": tools.write_tools(),
         "tool_ledger": True,
+        "skills": skills.catalog(),
         "roles": {
             "enabled": True,
             "templates": sorted(role_service.ROLE_TEMPLATES),

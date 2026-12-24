@@ -5,6 +5,7 @@ from typing import Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
+from app import skills
 from app.llm import get_llm_provider
 from app.llm.provider import model_fallback
 from app.models.evidence import Evidence
@@ -304,12 +305,14 @@ async def compose_answer(state: CareerState) -> dict:
             "cited_evidence_ids": {"type": "array", "items": {"type": "string"}},
         },
     }
+    system_prompt = skills.apply_skill(
+        "你是证据优先的职业顾问。只能基于给出的画像和证据回答；区分已证实、部分支持"
+        "和缺口。不得捏造经历。结论后用 [Evidence: ID] 标注引用。",
+        state["intent"],
+    )
     try:
         generated = await provider.generate_json(
-            system_prompt=(
-                "你是证据优先的职业顾问。只能基于给出的画像和证据回答；区分已证实、部分支持"
-                "和缺口。不得捏造经历。结论后用 [Evidence: ID] 标注引用。"
-            ),
+            system_prompt=system_prompt,
             user_prompt=json.dumps(context, ensure_ascii=False),
             schema=schema,
             operation="career_chat",

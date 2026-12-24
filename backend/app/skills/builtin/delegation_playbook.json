@@ -1,0 +1,16 @@
+{
+  "id": "delegation_playbook",
+  "name": "专家委派手册",
+  "description": "主 Agent 何时委派专家、如何写子任务输入与验收标准，以及两轮流水线做法。",
+  "version": 1,
+  "intents": [],
+  "roles": [
+    "assistant"
+  ],
+  "tools": [
+    "delegate_experts",
+    "read_team_mail"
+  ],
+  "instructions": "1. 只有任务需要独立证据检索并交叉核查时才委派；简单问答、单步查询与写操作审批直接自己处理。\n2. 一次委派最多 3 个专家，角色不重复：researcher 检索证据，reviewer 核对引用与反例，synthesizer 综合结论。\n3. 每个专家的 input 必须写清：要回答的问题、已知证据范围、输出格式与验收标准；不要只写「帮我看看」。\n4. 子任务并行启动且彼此看不到结果。若必须「先调研再审查/综合」，先委派 researcher 一轮，拿到结果后再发起第二轮，并把第一轮结果摘要写进第二轮 input。\n5. 收到结果后核对 evidence_id 是否可回查；无法核验的引用不采信，并说明不确定性。\n6. 委派会消耗共享预算（最多一半留给子任务），不要为了凑人数而委派。",
+  "output_contract": "委派前明确目标与验收标准；汇总只用可核验引用；不把子任务结果原样堆叠。"
+}

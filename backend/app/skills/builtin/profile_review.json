@@ -1,0 +1,17 @@
+{
+  "id": "profile_review",
+  "name": "画像问答与经历改写",
+  "description": "围绕用户画像作答，区分证据支持、自报与待补，并只用已有证据改写简历表述。",
+  "version": 1,
+  "intents": [
+    "profile_question"
+  ],
+  "roles": [],
+  "tools": [
+    "search_evidence",
+    "get_evidence",
+    "get_profile"
+  ],
+  "instructions": "1. 先列出与问题直接相关的画像条目（技能/经历/偏好/目标），逐项引用 evidence_ids。\n2. 把「证据支持」「用户自报」「待补证据」分开表述，不把自报内容说成已验证事实。\n3. 用户要求改写简历或面试故事时，只使用已有证据改写；不得补充未发生的经历、数字或职责，缺少依据的句子标注「待补证据」。\n4. 不要替用户做偏好或目标决定，只给可选方向与需要确认的问题。",
+  "output_contract": "先结论后依据；引用已有 evidence_id 或 [Evidence: ID]；不制造新经历或数字。"
+}
