@@ -1015,6 +1015,8 @@ async def test_runtime_capabilities_reports_limits(agent_api):
         "get_evidence", "search_wiki", "analyze_skill_gap", "generate_career_report",
     }.issubset(payload["read_only_tools"])
     assert payload["limits"]["max_running"] >= 1
+    assert payload["limits"]["max_running_per_user"] >= 1
+    assert payload["limits"]["pending_per_user"] >= 1
 
 
 async def test_reconnect_replays_events_and_messages_after_cursor(agent_api):

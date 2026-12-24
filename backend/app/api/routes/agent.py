@@ -454,6 +454,8 @@ async def runtime_capabilities(
         "session_runtime_reuse": settings.agent_reuse_session_runtime,
         "limits": {
             "max_running": settings.agent_max_running,
+            "max_running_per_user": settings.agent_max_running_per_user,
+            "pending_per_user": settings.agent_pending_per_user,
             "warm_target": settings.agent_warm_target,
             "warm_max": settings.agent_warm_max,
             "total_process_cap": settings.agent_total_cap,

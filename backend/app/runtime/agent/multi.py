@@ -412,7 +412,7 @@ async def delegate(
         "kind": "waiting_experts",
         "invocation_id": invocation_id, "args_digest": args_digest, "turn": continuation,
     })
-    run.status, run.error_code = "interrupted", "awaiting_experts"
+    run.status, run.error_code = "interrupted", store.AWAITING_EXPERTS
     run.lease_owner = run.lease_until = None
     await store._append(session, run, None, "team.waiting", {
         "team_id": parent.team_id, "depth": depth + 1, "owner_task_id": owner_task_id,

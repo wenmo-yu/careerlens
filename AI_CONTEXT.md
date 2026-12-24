@@ -244,7 +244,7 @@ Web 与 Desktop 共用业务 API。同步 Copilot 使用 LangGraph，Worker 跑�
 | `backend/app/runtime/agent/privacy.py` | Agent 账户记录清理、旧证据代际脱敏与历史游标保留 |
 | `backend/app/runtime/agent/pipe_gateway.py` | 安装版 AppContainer 的管道网关，仅转发模型、工具和检查点 |
 | `backend/app/runtime/agent/cli.py` | 生产 Python Agent Core、JSONL v1、实时模型流、顺序工具调用和整轮审批续跑 |
-| `backend/app/runtime/agent/scheduler.py` | 调度器：预热/准入/租约/代际、审批恢复、schedule tick 触发、启动时唤醒对账、心跳；W10 将两条 CLI 启动路径的共享环境抽成纯函数 `_agent_env`，保留 facade（ADR 0038） |
+| `backend/app/runtime/agent/scheduler.py` | 调度器：预热/准入/租约/代际、审批恢复、schedule tick 触发、启动时唤醒对账、心跳；领取受全局/每用户并发上限约束并按用户负载公平排序；等待专家的协调者不占 pending 名额；W10 将两条 CLI 启动路径的共享环境抽成纯函数 `_agent_env`，保留 facade（ADR 0038） |
 | `backend/app/runtime/agent/multi.py` | M6 任务树、邮箱去重、预算累计、结果投影与父取消级联 |
 | `backend/app/runtime/agent/schedule.py` | M8 计划创建、occurrence 幂等、错过策略、超额重试和授权失效暂停 |
 | `backend/app/runtime/agent/roles.py` | M8 持久角色配置、版本快照、工具 allowlist 收窄与触发；权限取交集、不提权 |
@@ -257,6 +257,7 @@ Web 与 Desktop 共用业务 API。同步 Copilot 使用 LangGraph，Worker 跑�
 | `backend/tools/sandbox_probe.py` | T14/T16 攻击矩阵（系统 shell 子进程，无需解释器授权） | 需管理员做 loopback 豁免 |
 | `backend/tests/test_agent_audit_regressions.py` | 第二轮审计回归，覆盖调度隔离、组合恢复、终态权限、职业工具与网关转发 |
 | `backend/tests/test_agent_third_audit.py` | 第三轮回归，覆盖并发管道、多层专家、52 轮历史约束、配额与调度健康 |
+| `backend/tests/test_agent_concurrency_fairness.py` | 并发与公平回归：每用户执行上限、跨用户最少运行优先、等待专家协调者释放 pending 名额 |
 | `backend/migrations/versions/a4b5c6d7e8f9_agent_memory_results.py` | 会话记忆、可分页工具结果和子团队所属专家 |
 | `backend/migrations/versions/b6c7d8e9f0a1_prune_deleted_agent_data.py` | 补清升级前已注销账号的 Agent 记录及旧证据代际正文 |
 | `backend/tools/sandbox_stage.py` | 暂存解释器本体 + site-packages + app 到 %LOCALAPPDATA% 并授权（非 venv） | 需提权做 loopback 豁免 |

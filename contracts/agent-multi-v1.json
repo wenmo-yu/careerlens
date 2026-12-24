@@ -35,7 +35,8 @@
     "Budget is cumulative across attempts; a restart or provider usage gap never resets it.",
     "A repeated sync of the same run/attempt is deduplicated by (last_run_id,last_attempt), so scheduler retry cannot double-count tokens.",
     "Role tool scopes are enforced by the gateway, not by model-supplied arguments.",
-    "Optional depends_on orders experts within one batch: dependents wait for prerequisite success, receive bounded prerequisite projections, and fail with dependency_failed if a prerequisite fails."
+    "Optional depends_on orders experts within one batch: dependents wait for prerequisite success, receive bounded prerequisite projections, and fail with dependency_failed if a prerequisite fails.",
+    "A parked coordinator run waiting for experts does not consume a per-user pending seat; each queued child does. Independent experts of one team run in parallel up to AGENT_MAX_RUNNING_PER_USER, and fairness ordering across users selects the least-loaded user first."
   ],
   "mailbox": {
     "idempotency_key": ["team_id", "message_key"],

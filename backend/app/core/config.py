@@ -104,6 +104,9 @@ class Settings(BaseSettings):
     # budget preview is always available; storage requires explicit approval.
     goal_plan_storage_enabled: bool = False
     agent_max_running: int = Field(default=2, ge=1, le=8)
+    # Per-user running cap keeps one account from occupying every global slot;
+    # independent experts of a team still run up to this cap in parallel.
+    agent_max_running_per_user: int = Field(default=2, ge=1, le=8)
     agent_warm_target: int = Field(default=1, ge=0, le=4)
     agent_warm_max: int = Field(default=2, ge=0, le=6)
     agent_total_cap: int = Field(default=6, ge=1, le=16)
