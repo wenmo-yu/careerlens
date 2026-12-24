@@ -1,6 +1,6 @@
 # ADR 0023：M8 角色与计划联动
 
-- 状态：Accepted（联动实现；系统唤醒仍属验收缺口）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关契约：[`agent-schedule-v1.json`](../../contracts/agent-schedule-v1.json)、[`agent-role-v1.json`](../../contracts/agent-role-v1.json)
 - 相关代码：`backend/app/runtime/agent/schedule.py`、`backend/app/models/schedule.py`
@@ -27,7 +27,7 @@
 - 未绑定角色的计划仍用原 prompt 与新建会话，`role_version` 为空。
 - 迁移 `b0c1d2e3f4a5` 加列，head 一致。
 
-## 未做与边界
+## 范围说明
 
 - 系统唤醒与开机自启、睡眠错过的真机语义仍未做（见 ADR 0016）。
 - 角色更新后已产生的触发快照不回溯修改。

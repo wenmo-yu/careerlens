@@ -1,6 +1,6 @@
 # 0043. 分析可用性由服务端统一投影，不靠表单比较猜测
 
-- 状态：Accepted（A2 已实现）
+- 状态：Accepted
 - 日期：2026-12-16
 - 关联：用户体验与全链路一致性整改规范 A2（F03）、[ADR 0042](0042-saved-job-link-authority.md)
 
@@ -21,6 +21,6 @@
 - 新增 `tests/test_analysis_availability.py`：详情/列表在同一投影下从 current 变为 historical，能力位随之变化；收藏 JD 编辑后 `source_status=linked_edited` 且历史仍可查看。
 - 既有岗位比较测试改为检查 `availability` 投影，排期版本测试对比时剥离新增的可选字段。相关 23 项通过；前端 TypeScript / ESLint / 31 单测通过。
 
-## 边界
+## 范围说明
 
 网络校验失败时前端不能把旧数据伪装成 current；本轮只统一服务端投影与当前显示状态，未重写 409 的草稿恢复流程（C1/D1 后续处理）。真实模型、真人试学仍为外部阻塞。

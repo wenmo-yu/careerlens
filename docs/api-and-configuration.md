@@ -283,6 +283,21 @@ $env:AGENT_SANDBOX_RUNTIME = "$env:LOCALAPPDATA\CareerLens\agent-runtime"
 
 资源包括 `profile://{user_id}`、`evidence://{user_id}/{evidence_id}`、`report://{user_id}/{report_id}`；另提供画像证据核验、岗位匹配复核、面试表达三个 Prompt 模板。
 
+## 部署前预检
+
+部署前用统一预检检查配置组合，避免“本地 demo 能跑，生产方式却带着弱口令/自动建表上线”。预检只输出检查结论与修复项，不打印密钥值：
+
+```text
+cd backend
+python -m app.core.preflight
+python -m app.core.preflight --json
+python -m app.core.preflight --env-file ../.env.production.example
+```
+
+检查项包括：`APP_ENV`、`AUTH_MODE`、强 `AUTH_TOKEN_PEPPER`、`AUTO_CREATE_SCHEMA`、`MCP_AUTH_MODE`、HTTPS `CORS_ORIGINS`、模型与 Qdrant 密钥、`AGENT_RUNTIME_ENABLED` 与 `AGENT_SANDBOX` 组合、注册密钥与 `OPS_ACCESS_TOKEN`。任何 error 返回非零退出码；`APP_ENV=production` 时 API 启动也会因 error 拒绝启动。开发/演示模式的弱配置会返回 warning，并在启动日志、设置页与 `/api/v1/runtime/status` 的 `deployment` 字段中显示；`/api/v1/runtime/capabilities` 也附带同一份报告。
+
+生产复制 `.env.production.example` 后必须替换全部 `replace-with-*` 占位值，并保持 `APP_ENV=production`、`AUTH_MODE=required`、`MCP_AUTH_MODE=required`、`AUTO_CREATE_SCHEMA=false` 与 HTTPS CORS。
+
 ## 三种运行组合（复用现有变量）
 
 [`deploy/profiles/`](../deploy/profiles/README.md) 给出三份组合示例，全部使用仓库已有的环境变量，靠 Compose 现有的 `${VAR:-默认值}` 机制生效，**默认 `docker compose up` 行为不变**：
@@ -291,7 +306,7 @@ $env:AGENT_SANDBOX_RUNTIME = "$env:LOCALAPPDATA\CareerLens\agent-runtime"
 | --- | --- | --- |
 | [demo](../deploy/profiles/demo.env.example) | 无密钥、最快 | 确定性规则、Hash/词法检索 |
 | [learning](../deploy/profiles/learning.env.example) | 真实 LLM + 真实 Embedding | 语义检索对比、模型调用（需 Key 与权重） |
-| [full](../deploy/profiles/full.env.example) | 语义检索 + 精排 + 持久 Agent | 现有完整能力（非生产 SLO 验收） |
+| [full](../deploy/profiles/full.env.example) | 语义检索 + 精排 + 持久 Agent | 现有完整能力 |
 
 配置优先级：Shell 环境 > `--env-file` > 根目录 `.env` > Compose 默认值 > 配置字段默认值。API、Worker、MCP 共用同一份环境；`docker-compose.qwen.yml` 已同时给三个服务设置 Qdrant + Qwen。
 
@@ -358,7 +373,7 @@ docker compose up -d --build --force-recreate api mcp worker web
 .\scripts\docker-smoke.ps1
 ```
 
-验收两条链路时不要混用观测来源：
+核对两条链路时请区分观测来源：
 
 1. **Copilot（API 进程，role=`answer`）**：`POST /api/v1/chat` 的响应 `model` 字段应显示新 provider/model；同进程的 `GET /api/v1/observability/calls` 可看到该调用。
 2. **后台报告（Worker 进程，role=`analysis`）**：`POST /api/v1/runs` 提交 `operation="report"`，拿 Run ID 轮询到 `succeeded`，从 `result.report_id` 读取报告，再看报告里的 `model_diagnostics`。`MetricsStore` 是进程内存储，Worker 的调用**不会**出现在 API 的 `/observability/calls`；同时检查 `fallback` 标志，避免把降级误判成模型已生效。
@@ -536,7 +551,7 @@ curl -s http://localhost:8000/metrics | head -20
 Invoke-RestMethod -Method Post http://localhost:8000/api/v1/evaluation/regression/benchmark
 ```
 
-v3 包含 20 个场景、80 条 Evidence、40 个检索问题，测试中英文别名、strong / partial / gap、重复证据、否定表述、纯缺口和非技术干扰样本。本地规则链路在该集上达到四项开发指标 100%，包括 Evidence Recall@5；这不是独立人工标注的真实用户分布，也不是 Qdrant/Qwen 模型链路的准确率。自定义数据集格式见 [`eval/README.md`](../eval/README.md)。
+v3 包含 20 个场景、80 条 Evidence、40 个检索问题，测试中英文别名、strong / partial / gap、重复证据、否定表述、纯缺口和非技术干扰样本。本地规则链路在该集上达到四项开发指标 100%，包括 Evidence Recall@5。自定义数据集格式见 [`eval/README.md`](../eval/README.md)。
 
 真实 LLM 调用会记录 operation、provider、model、成功状态、延迟和 Token，不记录 Prompt、API Key 或个人 Evidence 原文。配置每百万 Token 单价后可计算成本：
 

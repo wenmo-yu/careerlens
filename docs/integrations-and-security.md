@@ -13,7 +13,7 @@ CareerLens 只应处理用户主动提交或明确授权导出的个人内容。
 | 浏览器当前页采集 | Bilibili、微博、抖音、掘金、CSDN、知乎、小红书、GitHub 的可见发布与互动 | 单次读取最多 100 条、分组最多 200 条，后端单文件最多 200 条且 2 MB；不保证完整历史，互动仅作兴趣线索 |
 | 公开链接证据卡 | 用户手填 URL、标题和说明 | 后端不访问链接、不证明账号归属；带 query token 的链接会被清理 |
 | GitHub 仓库 | 用户自备的 fine-grained 只读令牌 | 只读仓库元数据与 README（最多 10 个仓库、单个 6000 字符）；令牌只在单次请求内存中使用，不写数据库/日志/证据；不读 issues、PR、提交。步骤见 [GitHub 仓库导入](github-token-import.md) |
-| 多模态 | 图片 OCR、音视频 ASR | PaddleOCR / Faster-Whisper 为可选依赖；模型下载、格式兼容与效果需独立验收 |
+| 多模态 | 图片 OCR、音视频 ASR | PaddleOCR / Faster-Whisper 为可选依赖；按部署环境配置模型下载与格式 |
 
 示例格式、上传路由和可选依赖安装见 [API 与配置](api-and-configuration.md)。原始平台内容可能涉及他人隐私。公开作品演示请使用虚构或已脱敏内容，不要把 `.env`、数据库、真实简历或未经授权的导出文件提交到 GitHub。
 

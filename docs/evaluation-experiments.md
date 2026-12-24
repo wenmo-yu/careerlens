@@ -1,6 +1,6 @@
 # 改造评测实验：用数据证明你的改造有效
 
-这份文档面向"做完一项改造，想把它写进简历并接受追问"的学习者。它**复用项目已有的评测工具**，不另建一套平行框架。核心纪律：指标由你运行自己的实现得到，不要提前填漂亮数据。 [评评测与运维](evaluation-and-operations.md) · [评测工具说明](../eval/README.md) · [改造任务库](../tutorials/个人作品/改造任务库.md)
+这份文档面向"做完一项改造，想把它写进简历并接受追问"的学习者。它**复用项目已有的评测工具**，不另建一套平行框架。指标由你自己的实现运行得到。 [评评测与运维](evaluation-and-operations.md) · [评测工具说明](../eval/README.md) · [改造任务库](../tutorials/个人作品/改造任务库.md)
 
 ## 先理解已有的评测工具
 
@@ -11,7 +11,7 @@
 - `eval/baselines/`：冻结阈值（如 `careerlens-dev-benchmark-v3.json`）；
 - API：`POST /api/v1/evaluation/sample`、`/run`、`/regression/benchmark`。
 
-仓库自带的是**合成开发样本**，不是真实用户数据。v3 冻结集用于防回归，达到阈值只能说"在该冻结合成集上通过"——不要说成真实岗位准确率。详细口径见[评测工具说明](../eval/README.md)。
+仓库自带的是**合成开发样本**。v3 冻结集用于防回归。详细口径见[评测工具说明](../eval/README.md)。
 
 ## 实验的通用结构
 
@@ -37,7 +37,7 @@
 | 持久运行时 | Worker 异常退出、重复提交、任务恢复 | 幂等命中、恢复耗时 | `worker.py` 场景测试 |
 | 学习排期 | 不同预算与工时策略下的计划一致性 | 总周期、起始周、兼容性 | [排期示范](../tutorials/个人作品/示范-个性化学习排期.md) |
 
-**不要提前填数据**：上表只给"跑什么、比什么"。真实指标必须由你的实现产生。
+上表给出每类改造可以观察的指标；数值由你自己的实现运行产生。
 
 ## 本地检索信号消融（可直接运行）
 
@@ -48,13 +48,13 @@ cd backend
 DATABASE_URL="sqlite+aiosqlite:///:memory:" python -m app.evaluation.retrieval_ablation --dataset app/evaluation/dev_benchmark_v3.json --k 5
 ```
 
-输出每种信号的 `recall_at_k`、`mrr`、查询数与 `retrieval_fingerprint`，并固定写明：
+输出每种信号的 `recall_at_k`、`mrr`、查询数与 `retrieval_fingerprint`，并记录：
 
-- 这是 **Hash/词法** 的消融，不是 Qwen 语义向量，也不是 CrossEncoder 精排；
-- 数据集是仓库自带的**合成开发集**，分数接近上限不代表真实检索质量；
-- `exact` 只统计整句字面命中，召回天然低，用来观察融合带来的增益。
+- 这是 **Hash/词法** 信号的消融；
+- 数据集是仓库自带的**合成开发集**；
+- `exact` 只统计整句字面命中，用来观察融合带来的增益。
 
-记录进改造仓库时，必须同时带上 `dataset_sha256`、`k`、`fingerprint`，否则两次结果不可比。如果使用真实 Qwen / Qdrant 对照，在记录中写明模型、权重、容器与硬件；环境不具备时如实写明实验范围。
+记录进改造仓库时，同时带上 `dataset_sha256`、`k`、`fingerprint`，保证两次结果可比。如果使用真实 Qwen / Qdrant 对照，在记录中写明模型、权重、容器与硬件。
 
 ## 运行示例（RAG 对照）
 
@@ -77,7 +77,7 @@ Invoke-RestMethod -Method Post http://localhost:8000/api/v1/evaluation/run `
   -ContentType application/json -InFile .\eval\datasets\my-experiment.json
 ```
 
-**自动生成对照表**：把两次 CLI 输出分别存为 `baseline.json` 和 `improved.json`，用仓库自带脚本生成对照 Markdown（它会核对数据集 SHA256 与受控参数，判定「有效对照 / 未验证对照」，但不会替你填数据）：
+**自动生成对照表**：把两次 CLI 输出分别存为 `baseline.json` 和 `improved.json`，用仓库自带脚本生成对照 Markdown（核对数据集 SHA256 与受控参数）：
 
 ```powershell
 python eval/compare_runs.py `
@@ -86,7 +86,7 @@ python eval/compare_runs.py `
   --output eval/results/comparison.md
 ```
 
-输入 JSON 的 `environment` 字段请自己补齐 `git_sha`、`dataset_version`、`model_config`、`dependency_versions` 等；脚本只做对照，不运行评测、不编造指标。报告顶部会显式标注对照状态：只有数据集 SHA256 与受控参数全部齐全且一致，才是「有效对照」，可作为实验结论依据；缺指纹或参数不一致会标为「未验证对照」并返回退出码 `1`，只能当历史数据查看，不能当成有效实验结论。旧版结果若没有 `dataset_sha256`，需用更新后的评测 CLI 重跑。
+输入 JSON 的 `environment` 字段请补齐 `git_sha`、`dataset_version`、`model_config`、`dependency_versions` 等；脚本负责对照与校验。报告顶部会标注对照状态：数据集 SHA256 与受控参数全部齐全且一致时为「有效对照」；缺指纹或参数不一致时标记为「未验证对照」并返回退出码 `1`。旧版结果若没有 `dataset_sha256`，需用更新后的评测 CLI 重跑。
 
 ## 结果模板（写进你的改造仓库）
 
@@ -121,8 +121,8 @@ python eval/compare_runs.py `
 
 配合[面试问答参考](../tutorials/附/面试问答参考.md)的源码依据组织回答。
 
-## 指标边界
+## 指标说明
 
-- 冻结合成集上的通过只代表防回归，不代表真实准确率；
-- 引用 ID 合法不等于语义支持正确，写结论时说明指标衡量什么、不衡量什么；
-- 实验模板中的数值必须由学习者自己运行产生，仓库不提供预设结果。
+- 冻结合成集上的通过表示回归门禁通过；
+- 引用 ID 合法不等于语义支持正确，写结论时说明指标衡量范围；
+- 结果示例中的数值由运行者自行产生。

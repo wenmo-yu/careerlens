@@ -1,6 +1,6 @@
 # 0045. C1–C5 全链路一致性收敛（首页决策、候选核实与诚实边界）
 
-- 状态：Accepted（C1/C2/C3/C5 代码或证据完成；C4 按规范标 V/待实施）
+- 状态：Accepted
 - 日期：2026-12-16
 - 关联：用户体验与全链路一致性整改规范 C1–C5、[ADR 0039](0039-shared-budget-preview-only.md)、[ADR 0043](0043-analysis-availability-projection.md)
 

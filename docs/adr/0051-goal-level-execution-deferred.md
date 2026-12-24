@@ -1,6 +1,6 @@
 # 0051. B3b 目标级执行系统：设计冻结，保持 deferred
 
-- 状态：Accepted（设计决策冻结；B3b 不实现、不纳入产品范围）
+- 状态：Accepted
 - 日期：2026-12-22
 - 关联：[ADR 0048](0048-final-gap-closure.md)、[ADR 0041](0041-goal-plan-storage-off-by-default.md)、[ADR 0035](0035-goal-level-aggregation.md)、[ADR 0044](0044-goal-plan-redaction-on-evidence-delete.md)
 

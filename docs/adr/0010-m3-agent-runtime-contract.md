@@ -1,6 +1,6 @@
 # ADR 0010：M3 持久 Agent 运行契约与自研 Runner 实装
 
-- 状态：Accepted（M3 只读闭环已落地；真实模型与写工具未开放）
+- 状态：Accepted
 - 日期：2026-11-27
 - 相关契约：[`agent-runtime-v1.json`](../../contracts/agent-runtime-v1.json)、[`agent-api-additions-v1.json`](../../contracts/agent-api-additions-v1.json)、[`runtime-jsonl-v1.methods.json`](../../contracts/runtime-jsonl-v1.methods.json)
 - 相关代码：`backend/app/models/agent.py`、`backend/app/runtime/agent/`、`backend/app/api/routes/agent.py`、`backend/app/api/routes/agent_internal.py`
@@ -66,7 +66,7 @@ M3 只注册 `search_evidence` 与 `get_profile`，`side_effect=read`；身份�
 - Worker 隔离：同样的队列里放入 agent Run，`claim_next` 返回 `None`。
 - 旧任务不重复执行：同 Idempotency-Key 返回同一 Run 且不重复写用户消息；运行中的 Run 不会被二次领取。
 
-## 未做与边界
+## 范围说明
 
 - 真实 provider 闭环（DeepSeek 等）尚未接入 agent 网关；当前只有 demo/scripted。
 - 未做 provider token 级流式；demo 的 delta 是网关分片，协议与 UI 投影已按流式处理。

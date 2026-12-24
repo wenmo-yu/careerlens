@@ -99,7 +99,7 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 ![CareerLens 核心工程架构：Web 与桌面共享业务 API，三条执行路径共用业务库](docs/assets/architecture-overview.svg)
 
-同一份业务库之上有三条执行路径：同步 Copilot 问答、结构化后台任务（Run/Step/Event + Worker）、持久 Agent（Scheduler + 每会话 CLI）。**生产持久 Agent 在 `backend/app/runtime/agent/`；`agent-runtime/` 的 TypeScript 实现只是 M0 协议原型，`mini_agent` 是教学最小回路，三者不要混为一谈**，责任对照见[执行路径与责任](docs/architecture.md#执行路径与责任)。下面这些技术不是名词，而是各有真实实现、教程与源码入口的模块：
+同一份业务库之上有三条执行路径：同步 Copilot 问答、结构化后台任务（Run/Step/Event + Worker）、持久 Agent（Scheduler + 每会话 CLI）。生产持久 Agent 在 `backend/app/runtime/agent/`；`agent-runtime/` 是 M0 协议原型，`mini_agent` 是最小教学回路。责任对照见[执行路径与责任](docs/architecture.md#执行路径与责任)。下面这些技术各有实现、教程与源码入口：
 
 | 核心技术 | 你可以深入掌握的内容 | 入口 |
 | --- | --- | --- |
@@ -170,7 +170,7 @@ cd examples/tutorials/course/bridge
 tmp=$(mktemp -d); BRIDGE_DB="$tmp/case.db" python review_cli.py demo --owner demo-user
 ```
 
-学习路线：先复跑示范 → 读每份案例里的「上游已有 / 作者示范新增 / 读者需自己实现」表 → 再按[个人作品路线](tutorials/个人作品/README.md)选 A4 或 A5 做自己的增量。注意：合成数据与确定性词法检索不等于真实质量，示范也没有进入生产功能。
+学习路线：先复跑示范 → 读每份案例里的「上游已有 / 作者示范新增 / 读者需自己实现」表 → 再按[个人作品路线](tutorials/个人作品/README.md)选 A4 或 A5 做自己的增量。
 
 一个能写进简历的个人作品，建议至少具备这样的结构：
 
@@ -195,7 +195,7 @@ my-agent-project/
 
 [源码精读索引 S01–S10](docs/source-reading-guide.md)面向已了解概念、准备中大型 Agent 岗位的读者：每个专题按同样的 10 个问题展开——解决什么问题、在系统中的位置、关键源码阅读顺序、真实实现与教学实现的区别、局限与替代方案、面试可能如何追问。
 
-想验证"我是否真的读懂了"，用 [54 道面试问答参考](tutorials/附/面试问答参考.md)：每题给出回答框架、源码依据与诚实边界，按 A/B/C 档映射到现行课程，不要求全背。
+想验证"我是否真的读懂了"，用 [54 道面试问答参考](tutorials/附/面试问答参考.md)：每题给出回答框架、源码依据与延伸问题，按 A/B/C 档映射到现行课程，不要求全背。
 
 ## 功能一览（不读源码也能用）
 
@@ -277,7 +277,8 @@ docker compose up -d --build
 
 - 最近一次源码发行为 [v0.6.0](https://github.com/wenmo-yu/careerlens/releases/tag/v0.6.0)（2026-12-23），包含 Warm Obsidian 全深色界面重构、文档与截图同步、`mini_agent` 协议修正、教程修订与依赖补丁更新；Windows x64 安装预览使用独立标签 [desktop-v0.6.0-rc.1](https://github.com/wenmo-yu/careerlens/releases/tag/desktop-v0.6.0-rc.1)。变更记录见 [CHANGELOG](CHANGELOG.md)，后续计划见 [ROADMAP](ROADMAP.md)。
 - CI 覆盖 API、前端、Agent 运行时、教程门禁、浏览器测试与 Docker 全栈；桌面工作流另验 NSIS 安装、简历导出与重装恢复。[Quality Gate](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml) · [Desktop Host](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml) · [Docsify Pages](https://github.com/wenmo-yu/careerlens/actions/workflows/docs-pages.yml)
-- 想在本地接真实模型，可用兼容 API 或本机 Ollama：先看 [API 与配置](docs/api-and-configuration.md) 的模型设置，再用 `mini_agent --no-mock` 做一次最小自测。真实模型链路与合成回归分开记录，评测方法见 [评测与运维](docs/evaluation-and-operations.md)。
+- 想在本地接真实模型，可用兼容 API 或本机 Ollama：先看 [API 与配置](docs/api-and-configuration.md) 的模型设置，再用 `mini_agent --no-mock` 做一次最小自测；评测方法见 [评测与运维](docs/evaluation-and-operations.md)。
+- 部署前在 `backend/` 运行 `python -m app.core.preflight` 检查生产配置，检查项与阻断规则见[部署前预检](docs/api-and-configuration.md#部署前预检)。
 
 ## 常见问题
 

@@ -1,6 +1,6 @@
 # ADR 0030：桌面通知投递
 
-- 状态：Accepted（Windows toast 已实现并有单测；未做通知中心聚合）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关代码：`desktop/src-tauri/src/notifications.rs`、`frontend/lib/desktop.ts`、`frontend/app/agent/page.tsx`
 
@@ -17,7 +17,7 @@
 3. 文本限长（标题 120、正文 300）并过滤控制字符；空标题直接拒绝。
 4. 前端只为**新的未读通知**投递一次，`fact_key` 记在 localStorage，最多保留 200 条；投递失败不重试、不改业务状态。
 
-## 边界
+## 范围说明
 
 - toast 失败不影响通知列表：应用内列表仍是唯一事实源。
 - 没有"通知中心"（历史、分组、按类型开关）、没有点击跳转、没有免打扰时段。

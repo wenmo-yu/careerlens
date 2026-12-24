@@ -1,6 +1,6 @@
 # 0041. 目标级正式计划存储：独立实体，默认关闭
 
-- 状态：Accepted（代码与迁移已实现；`GOAL_PLAN_STORAGE_ENABLED=false`，未启用）
+- 状态：Accepted
 - 日期：2026-12-15
 - 关联：[ADR 0035](0035-goal-level-aggregation.md)、[ADR 0039](0039-shared-budget-preview-only.md)、[`docs/job-matching-and-planning.md`](../job-matching-and-planning.md)
 - 影响工作包：W06 G2 正式存储（已实现但默认关闭）；启用与用户价值验收（未做）

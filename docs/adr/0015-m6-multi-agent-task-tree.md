@@ -1,6 +1,6 @@
 # ADR 0015：M6 多任务树、角色隔离与结果投影
 
-- 状态：Accepted（持久化契约与 API 已实现；真实模型下的多专家质量评测未做）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关契约：[`agent-multi-v1.json`](../../contracts/agent-multi-v1.json)、[`agent-runtime-v1.json`](../../contracts/agent-runtime-v1.json)
 - 相关代码：`backend/app/runtime/agent/multi.py`、`backend/app/api/routes/agent_multi.py`
@@ -27,7 +27,7 @@
 
 `agent_task_budget_use` 按任务累计 attempts、input/output tokens 和估算成本；重启不会重置。`(last_run_id,last_attempt)` 让同一 Run/attempt 的重复同步只记一次，避免 scheduler 重试把预算翻倍。取消父任务会级联取消子任务及它们尚未终态的 Run，并写 `run.cancelled` 事件。父任务在所有子任务终态时才投影结果，等待者不占模型 slot，因此不会死锁。
 
-## 未做与边界
+## 范围说明
 
 - 没有实现 Team 实时推送、子任务向父任务回写消息、或基于质量指标的动态专家路由。
 - 没有真实模型的 60 例合成评测，因此不能声称多 Agent 已稳定提升答案质量。

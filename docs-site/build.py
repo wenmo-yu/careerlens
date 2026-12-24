@@ -43,6 +43,9 @@ MARKDOWN_LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)]+)\)")
 # 绝不进站点的东西
 DENY_NAMES = {".env", ".env.example", ".env.production.example"}
 DENY_PARTS = {".git", "node_modules", "__pycache__", ".venv", ".cache"}
+# Archived legacy tutorials stay in the repo for history, but are not built
+# into the default site. Links to them are rewritten to GitHub by rewrite_links.
+SKIP_PREFIXES = ("tutorials/旧版/",)
 
 
 def github_url(rel_path: str, sha: str) -> str:
@@ -78,6 +81,8 @@ def copy_sources(out: Path) -> None:
                 continue
             rel = src.relative_to(ROOT)
             if any(p in DENY_PARTS for p in rel.parts) or src.name in DENY_NAMES:
+                continue
+            if rel.as_posix().startswith(SKIP_PREFIXES):
                 continue
             if src.suffix.lower() in ASSET_SUFFIXES or src.suffix.lower() == ".md":
                 dst = out / rel

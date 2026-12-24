@@ -31,5 +31,5 @@
 
 - 在生产环境先运行 Alembic 迁移，再更新 API 与 Worker；两者必须共享数据库与相同权限模式。Compose 默认启动 Worker；非 Compose 在后端环境运行 `python -m app.runtime.worker`。
 - 默认每用户 1 个执行槽、12 个未完成任务，集群 4 个执行槽、每 Worker 2 个并行；每次尝试 300 秒，租约 30 秒，排队或待确认期限 24 小时。见环境模板中的 `RUN_*` 参数。上传大小还受原 API 单文件上限和反向代理限制。
-- Worker 默认内存上限 2 GiB，无公开端口。启用真实 Qwen/OCR/ASR 时使用对应 Compose overlay，按设备和模型提高 `RUN_WORKER_MEMORY`；扫描 PDF 仍按待 OCR 页处理，真实 OCR/ASR 质量要在目标环境验收。
+- Worker 默认内存上限 2 GiB，无公开端口。启用真实 Qwen/OCR/ASR 时使用对应 Compose overlay，按设备和模型提高 `RUN_WORKER_MEMORY`；扫描 PDF 仍按待 OCR 页处理，真实 OCR/ASR 质量取决于目标环境与模型配置。
 - `pytest tests/test_run_runtime.py` 验证双领取、断线重放、用户隔离、取消竞态、过期代次、提交中断恢复、outbox 和账号删除；`docker-smoke.ps1` 在 Quality Gate 中通过两个 Worker 实例验证真实 PostgreSQL 上的后台报告、Wiki 审批、取消和 SSE。

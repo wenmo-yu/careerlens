@@ -1,6 +1,6 @@
 # ADR 0018：Worker 与 Scheduler 的显式心跳健康语义
 
-- 状态：Accepted（心跳表与 runtime/status 已实现；/health/ready 保持原语义）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关代码：`backend/app/models/heartbeat.py`、`backend/app/runtime/heartbeat.py`、`backend/app/runtime/worker.py`、`backend/app/runtime/agent/scheduler.py`
 - 相关 API：`GET /api/v1/runtime/status`
@@ -29,7 +29,7 @@
 - `runtime/status` 测试断言 `heartbeats.worker/scheduler` 存在且无记录时为 `not_started`。
 - 迁移 `d3e4f5a6b7c8` 纳入完整升级链测试。
 
-## 边界
+## 范围说明
 
 - 心跳不证明 worker 正在成功处理任务，只证明它仍在循环。
 - 时钟回拨会导致 age 负值，代码按 0 处理；多机时钟漂移不在本机 V4 范围内。

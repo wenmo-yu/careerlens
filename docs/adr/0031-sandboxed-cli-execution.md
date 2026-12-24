@@ -1,6 +1,6 @@
 # ADR 0031：把 scheduler 的 CLI 放进 AppContainer（管道 + 运行时暂存）
 
-- 状态：Accepted（管道、暂存运行时与容器内完整 Run 均已实测）
+- 状态：Accepted
 - 日期：2026-11-29
 - 相关：ADR 0029（隔离矩阵）、`backend/app/runtime/sandbox.py`、`backend/tools/sandbox_stage.py`
 
@@ -30,7 +30,7 @@ ADR 0029 证明了容器隔离，但 scheduler 仍用 `asyncio.create_subprocess
 - **完整一轮 Run**（`tools/sandbox_e2e.py`，需提权做 loopback 豁免）：API + scheduler 在宿主，CLI 在容器；Run `succeeded`、落库 2 条消息（user 13 chars / assistant 28 chars）。证据见 `docs/evidence/sandbox-run-e2e.json`。
 - 管道两个真坑：`_pipe` 返回 `(child, parent)`，调用处写反会让 stdout 句柄被清掉，表现为子进程 `0xC0000142`；`STARTF_USESTDHANDLES` 的三个句柄必须都是子端。
 
-## 未验证（必须明说）
+## 适用范围
 
 - 无（暂存与完整 Run 均已验收，见下）。
 

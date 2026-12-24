@@ -1,6 +1,6 @@
 # 0042. 岗位身份由 saved_job_id 决定，不用 JD 文本认领分析
 
-- 状态：Accepted（A1 已实现；本轮规范基线 `859cc2b`）
+- 状态：Accepted
 - 日期：2026-12-16
 - 关联：用户体验与全链路一致性整改规范 A1（F01/F02/F24）、[ADR 0035](0035-goal-level-aggregation.md)
 
@@ -23,6 +23,6 @@
 - 新增 `tests/test_job_links.py::test_identical_jd_only_linked_job_is_current`：A/B 同 JD，仅 A 有链接分析；修复前 B 显示 `current`，修复后 B 为 `missing`。
 - 既有 `test_saved_job_comparison_uses_owned_current_analysis` 改为显式带 `saved_job_id` 分析，反映新契约；`test_goal_overview.py` 10 项候选/归属测试、`test_career_tracking.py` 通过；相关 28 项通过。前端 TypeScript / ESLint / 31 单测通过。
 
-## 边界
+## 范围说明
 
 历史分析仍可查看，报告/投递/学习进度继续引用原 analysis ID；不把候选检索命中当能力事实。同 JD 多岗位、旧无归属多候选、跨用户与 LF/CRLF 由同一解析器处理，后续 A2 的新鲜度投影继续复用这里的用户范围查询结果。

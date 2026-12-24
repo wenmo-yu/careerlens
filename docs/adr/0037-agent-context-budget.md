@@ -1,6 +1,6 @@
 # 0037. Agent 上下文预算与会话级记忆边界（W09）
 
-- 状态：Accepted（W09 局部增强已实现；真实 provider 上下文窗口未验证）
+- 状态：Accepted
 - 日期：2026-12-15
 - 关联：[`docs/desktop-and-agent.md`](../desktop-and-agent.md)、[`docs/source-reading-guide.md`](../source-reading-guide.md) S05/S06、[ADR 0034](0034-requirement-evidence-review.md)
 - 影响工作包：W09（已实现 1–4 项的最小范围）；W09 第 5 项按需历史读取（不新增工具，沿用现有回查）；W10 热点拆分未做
@@ -41,7 +41,7 @@
 - 新增 `backend/tests/test_agent_context_budget.py` 8 项：预算四组件与硬上限、回收保底、默认配置、system 保留与工具对完整、裁剪保留未完成状态、撤回/更正与助手建议、回查提示不伪造、调度器环境传递。
 - 既有 `test_agent_cli.py`、`test_agent_audit_regressions.py`、`test_agent_model_conformance.py`、`test_agent_gateway.py` 通过；后端全量与 Ruff 结果见对应提交的 CI 记录。
 
-## 未验证与边界
+## 范围说明
 
 - 真实模型 provider 的上下文窗口、精确 tokenizer 与超长工具 schema 的压力：本机无密钥、无真实供应商，未验证；预算是可配置的保守估算，不宣称适配某家模型。
 - W09 第 5 项「按需历史读取」没有新增能力：现有会话/事件读取与 `read_tool_result` 已覆盖最小缺口；任何新增工具仍需权限、角色准入和跨会话测试，不在本批次做。

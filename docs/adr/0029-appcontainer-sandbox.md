@@ -1,6 +1,6 @@
 # ADR 0029：Agent CLI 的 AppContainer 执行边界（T14/T16）
 
-- 状态：Accepted（隔离已实测通过；与 scheduler 的管道接线未做）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关证据：[`appcontainer-attack-matrix.json`](../evidence/appcontainer-attack-matrix.json)
 - 相关代码：`backend/app/runtime/sandbox.py`、`backend/tools/sandbox_probe.py`
@@ -48,7 +48,7 @@
 
 AppContainer 管的是资源访问，不是进程数量。V4 的"限制 spawn"由 Job Object 的 `ACTIVE_PROCESS` 承担（M0 已验证）。两者是不同层，不能互相替代。
 
-## 未做与边界
+## 范围说明
 
 - **scheduler 仍用普通子进程 + JSONL 管道**跑 CLI。要把它搬进容器，需要 `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` 精确继承 stdin/stdout 管道句柄；当前 `sandbox.run` 是一次性执行（输出落临时文件），没有长连接管道。这是明确的下一步，不是已完成项。
 - 真实 CLI 需要读解释器与 venv：要么在安装期一次性 `icacls /T` 授权（慢，但只做一次），要么把运行时发布到由 `ALL APPLICATION PACKAGES` 可读的位置。两者都未实现。

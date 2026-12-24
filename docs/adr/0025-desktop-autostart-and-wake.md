@@ -1,6 +1,6 @@
 # ADR 0025：开机自启与唤醒计划任务
 
-- 状态：Accepted（自启代码与设置界面完成，默认关闭；唤醒任务只提供定义，未在本机注册）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关契约：[`daemon-control-v1.json`](../../contracts/daemon-control-v1.json)
 - 相关代码：`desktop/src-tauri/src/autostart.rs`、`frontend/app/settings/page.tsx`、`backend/app/runtime/windows_tasks.py`
@@ -31,7 +31,7 @@
 - 唤醒任务：XML 断言 `WakeToRun`/`LeastPrivilege`/`InteractiveToken`/间隔/动作参数，拒绝无确认注册，非 Windows 拒绝注册（9 项）。
 - 未在本机创建真实计划任务（用户明确要求只写代码）。
 
-## 未做与边界
+## 范围说明
 
 - 真实睡眠/唤醒、断电恢复、DST、注销状态未验证。
 - 没有自动更新后的启动项路径修复（只提示用户重新开关）。

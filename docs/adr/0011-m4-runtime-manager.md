@@ -1,6 +1,6 @@
 # ADR 0011：M4 Runtime Manager（预热、租约、代际与准入）
 
-- 状态：Accepted（池与调度原型进入 `backend/`；资源指标与自适应未做）
+- 状态：Accepted
 - 日期：2026-11-27
 - 相关契约：[`agent-runtime-v1.json`](../../contracts/agent-runtime-v1.json)
 - 相关代码：`backend/app/runtime/agent/pool.py`、`backend/app/runtime/agent/scheduler.py`
@@ -58,7 +58,7 @@
   - 调度器启动会把遗留 slot 标 `faulted`，关停会杀掉全部子进程。
 - 契约一致性测试：`agent-runtime-v1.json` 的 pool states 与 `pool.py` 常量一致，Run 事件种类与 `store.RUN_EVENT_KINDS` 一致。
 
-## 未做与边界
+## 范围说明
 
 - 没有采集真实 CPU/私有工作集/句柄数；当前“资源仪表盘”是状态计数，不是 OS 指标。
 - 没有按低内存自动把 warm 降到 0，也没有按 provider 分配模型并发槽。

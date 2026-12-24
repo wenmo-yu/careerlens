@@ -1,6 +1,6 @@
 # ADR 0020：M8 持久角色生命周期与工具收窄
 
-- 状态：Accepted（持久契约与服务端收窄已实现；真实用户配置与长期运行验收未做）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关契约：[`agent-role-v1.json`](../../contracts/agent-role-v1.json)
 - 相关代码：`backend/app/runtime/agent/roles.py`、`backend/app/api/routes/agent_roles.py`、`backend/app/api/routes/agent_internal.py`
@@ -27,7 +27,7 @@
 - 暂停/归档后触发返回 409；撤销令牌触发返回 403 且角色转 paused。
 - 迁移 `e7f8a9b0c1d2` 建立 `agent_roles`，head 一致。
 
-## 未做与边界
+## 范围说明
 
 - 没有系统级唤醒、频道消息接入、通知与产物中心 UI（M8-04 体验包）。
 - 没有把角色接入持久计划（schedule 仍使用自己的 prompt）；角色与计划的组合留待体验包。
