@@ -52,7 +52,7 @@
     "global_running_cap": "AGENT_MAX_RUNNING (default 2)",
     "per_user_running_cap": "AGENT_MAX_RUNNING_PER_USER (default 2); effective concurrency is also bounded by the global cap",
     "per_user_pending_cap": "AGENT_PENDING_PER_USER (default 6)",
-    "parked_coordinator": "An interrupted run with error_code=awaiting_experts has released compute and does not consume a per-user pending seat; its queued children each consume one.",
+    "parked_coordinator": "An interrupted run with error_code=awaiting_experts whose parent task is still status=waiting has released compute and does not consume a per-user pending seat; its queued children each consume one. Once all children finish and the parent task leaves waiting, the coordinator counts as pending again while waiting to resume.",
     "selection_order": "Eligible runs with fewer currently running runs for their user are claimed first, then FIFO by created_at,id; one running run per session.",
     "rules": [
       "A user with max_running_per_user running runs is skipped until one finishes.",

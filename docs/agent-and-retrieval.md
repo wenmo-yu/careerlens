@@ -55,7 +55,7 @@ flowchart LR
 
 ## Agent 并发与资源公平
 
-准入按用户计算 pending 名额（`AGENT_PENDING_PER_USER`，默认 6）。等待专家完成的协调者 Run 处于 `interrupted / awaiting_experts`，它已释放执行资源，因此不占 pending 名额；其排队子任务各自占一个名额。例如一支 3 专家团队在待专家阶段占 3 个名额，而不是 4 个。协调者在所有专家结束后恢复为可领取状态，并继续受同一上限约束。
+准入按用户计算 pending 名额（`AGENT_PENDING_PER_USER`，默认 6）。协调者 Run 处于 `interrupted / awaiting_experts` 且关联父任务仍为 `waiting` 时，它已释放执行资源，因此不占 pending 名额；其排队子任务各自占一个名额。例如一支 3 专家团队在待专家阶段占 3 个名额，而不是 4 个。所有专家结束后父任务离开 `waiting`，协调者恢复计入 pending 并成为可领取 Run，继续受同一上限约束。
 
 同时执行受全局 `AGENT_MAX_RUNNING`（默认 2）与每用户 `AGENT_MAX_RUNNING_PER_USER`（默认 2）双重限制。调度器在可领取的 Run 中先选当前运行数更少的用户，再按 `created_at, id` 先进先出；某用户达到并发上限后，其他用户的排队任务优先获得槽位。同一会话同一时刻仍只允许一个执行中的 Run，等待依赖或会话占用的 Run 在排序前即被排除。
 

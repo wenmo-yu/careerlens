@@ -290,9 +290,17 @@ async def submit_turn(
 async def available_agent_slots(session: AsyncSession, user_id: str) -> int:
     """Caller holds the user admission lock when reserving a batch.
 
-    A parked coordinator waiting for experts owns no compute and releases its
-    pending seat; its queued children still consume seats individually.
+    A parked coordinator owns no compute while its parent task is still
+    ``waiting`` for experts, so it releases its pending seat; its queued
+    children still consume seats individually. Once the team finishes, the
+    parent task leaves ``waiting`` and the coordinator counts again while it
+    waits to resume.
     """
+    waiting_coordinator = select(AgentTask.id).where(
+        AgentTask.run_id == AgentRun.id,
+        AgentTask.parent_id.is_(None),
+        AgentTask.status == "waiting",
+    ).exists()
     pending = await session.scalar(
         select(func.count())
         .select_from(AgentRun)
@@ -300,11 +308,7 @@ async def available_agent_slots(session: AsyncSession, user_id: str) -> int:
             AgentRun.user_id == user_id,
             AgentRun.executor_kind == "agent",
             AgentRun.status.not_in(TERMINAL),
-            or_(
-                AgentRun.status != "interrupted",
-                AgentRun.error_code.is_(None),
-                AgentRun.error_code != AWAITING_EXPERTS,
-            ),
+            ~waiting_coordinator,
         )
     )
     return max(0, get_settings().agent_pending_per_user - (pending or 0))
