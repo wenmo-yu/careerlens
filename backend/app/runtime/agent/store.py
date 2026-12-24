@@ -404,9 +404,8 @@ async def claim_agent_run(
             and_(older.created_at == AgentRun.created_at, older.id < AgentRun.id),
         ),
     ).exists()
-    waiting_for_team = select(AgentTask.id).where(
+    waiting_for_dependency = select(AgentTask.id).where(
         AgentTask.run_id == AgentRun.id,
-        AgentTask.parent_id.is_(None),
         AgentTask.status == "waiting",
     ).exists()
     query = (
@@ -416,7 +415,7 @@ async def claim_agent_run(
             AgentRun.executor_kind == "agent",
             AgentRun.status.in_(ACTIVE_QUEUE),
             ~has_predecessor,
-            ~waiting_for_team,
+            ~waiting_for_dependency,
         )
     )
     if busy_sessions:

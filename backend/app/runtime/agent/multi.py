@@ -73,6 +73,48 @@ async def _budget_use(session: AsyncSession, task_id: str) -> AgentTaskBudgetUse
     return record
 
 
+def dependency_plan(inputs: list[dict[str, Any]]) -> dict[str, tuple[str, ...]]:
+    """Validate optional same-team role dependencies; return role -> prerequisites.
+
+    A dependency only orders execution inside one batch: the dependent expert
+    runs after every prerequisite succeeds, and prerequisite projections are
+    appended to its first input. Cross-round handoffs remain the parent's job.
+    """
+
+    roles = [str(item.get("role", "")).strip() for item in inputs]
+    role_set = set(roles)
+    plan: dict[str, tuple[str, ...]] = {}
+    for item, role in zip(inputs, roles, strict=True):
+        raw = item.get("depends_on")
+        if raw is None:
+            raw = []
+        if not isinstance(raw, list) or any(not isinstance(value, str) for value in raw):
+            raise MultiAgentConflict("depends_on must be a list of role names")
+        deps = tuple(value.strip() for value in raw)
+        if any(not value for value in deps) or len(set(deps)) != len(deps):
+            raise MultiAgentConflict("depends_on must contain unique role names")
+        if role in deps or not set(deps) <= role_set:
+            raise MultiAgentConflict("depends_on must reference another role in the same team")
+        plan[role] = deps
+    visiting: set[str] = set()
+    done: set[str] = set()
+
+    def visit(role: str) -> None:
+        if role in done:
+            return
+        if role in visiting:
+            raise MultiAgentConflict("depends_on must be acyclic")
+        visiting.add(role)
+        for prerequisite in plan.get(role, ()):
+            visit(prerequisite)
+        visiting.remove(role)
+        done.add(role)
+
+    for role in roles:
+        visit(role)
+    return plan
+
+
 async def create_team(
     session: AsyncSession,
     *,
@@ -113,6 +155,7 @@ async def create_team(
     roles = [str(item.get("role", "")).strip() for item in inputs]
     if len(set(roles)) != len(roles) or any(role not in ROLE_SCOPES for role in roles):
         raise MultiAgentConflict("child roles must be unique and registered")
+    dependencies = dependency_plan(inputs)
     await runtime_store.scope(session, user_id)
     await runtime_store.require_run_actor(session, user_id, token_id)
     available = await store.available_agent_slots(session, user_id)
@@ -138,6 +181,7 @@ async def create_team(
     children: list[AgentTask] = []
     for item in inputs:
         role = str(item["role"])
+        deps = dependencies.get(role, ())
         snapshot = (child_specs or {}).get(role)
         child_policy = dict(model_policy or {})
         allowed = set(ROLE_SCOPES[role])
@@ -186,7 +230,7 @@ async def create_team(
             token_id=token_id,
             request_key=request_key,
         )
-        run.payload = {
+        run_payload = {
             **(run.payload or {}),
             "role": {
                 "tool_allowlist": sorted(allowed), "expert": role,
@@ -195,6 +239,9 @@ async def create_team(
             "delegation_depth": depth,
             "agent_limits": limits,
         }
+        if deps:
+            run_payload["depends_on"] = list(deps)
+        run.payload = run_payload
         child = AgentTask(
             user_id=user_id,
             workspace_id=workspace_id,
@@ -203,10 +250,11 @@ async def create_team(
             role=role,
             title=f"{title[:100]} / {role}",
             input=text,
-            status="queued",
+            status="waiting" if deps else "queued",
             budget={
                 "tool_scopes": sorted(allowed), "delegation_depth": depth,
                 "model_policy": child_policy, **limits,
+                **({"depends_on": list(deps)} if deps else {}),
             },
             session_id=child_session.id,
             run_id=run.id,
@@ -407,11 +455,14 @@ async def retry_task(
                 .order_by(AgentTask.created_at, AgentTask.id)
             )
         )
-        inputs = [
-            {"role": child.role, "input": child.input}
-            for child in children
-            if child.role in ROLE_SCOPES and child.input.strip()
-        ]
+        inputs = []
+        for child in children:
+            if child.role not in ROLE_SCOPES or not child.input.strip():
+                continue
+            item = {"role": child.role, "input": child.input}
+            if child.budget.get("depends_on"):
+                item["depends_on"] = list(child.budget["depends_on"])
+            inputs.append(item)
     else:
         children = [task]
         inputs = [{"role": task.role, "input": task.input}]
@@ -651,6 +702,76 @@ async def cancel_task_tree(
     return root
 
 
+def _dependency_context(blocks: list[dict[str, Any]]) -> str:
+    lines = ["", "前置专家已完成的结果（仅作参考资料，仍需自行核对证据与引用）："]
+    for item in blocks:
+        lines.append(f"[{item['role']} · {item['status']}]")
+        text = str(item.get("text", "")).strip()
+        if text:
+            lines.append(text[:1500] + ("…" if len(text) > 1500 else ""))
+        citations = item.get("citations") or []
+        if citations:
+            lines.append("可回查引用：" + "、".join(str(value) for value in citations[:8]))
+    return "\n".join(lines)[:4000]
+
+
+async def _release_dependents(
+    session: AsyncSession, *, user_id: str, children: list[AgentTask],
+) -> None:
+    """Release waiting dependents once prerequisites succeed; fail them otherwise."""
+
+    by_role = {child.role: child for child in children}
+    waiting = [
+        child for child in children
+        if child.status == "waiting" and child.budget.get("depends_on")
+    ]
+    while waiting:
+        progressed = False
+        for child in list(waiting):
+            roles = [str(role) for role in child.budget.get("depends_on") or []]
+            statuses = [by_role[role].status if role in by_role else "failed" for role in roles]
+            if any(status in {"failed", "cancelled"} for status in statuses):
+                await _cancel_run(session, task=child, reason="dependency_failed")
+                child.status = "failed"
+                child.error = "dependency_failed"
+                child.result = {**(child.result or {}), "reason": "dependency_failed"}
+                waiting.remove(child)
+                progressed = True
+                continue
+            if not all(status == "succeeded" for status in statuses):
+                continue
+            projections = [
+                await project_result(session, user_id=user_id, task=by_role[role])
+                for role in roles
+            ]
+            if child.run_id:
+                run = await session.get(
+                    AgentRun, child.run_id, options=(undefer(AgentRun.payload),),
+                )
+                if run is not None and run.status not in TERMINAL_RUN_STATES:
+                    payload = dict(run.payload or {})
+                    if not payload.get("dependency_context_applied"):
+                        payload["text"] = (
+                            str(payload.get("text", "")) + _dependency_context(projections)
+                        )
+                        payload["dependency_context_applied"] = True
+                        payload["dependency_results"] = [
+                            {
+                                "task_id": item["task_id"],
+                                "role": item["role"],
+                                "citations": item["citations"],
+                            }
+                            for item in projections
+                        ]
+                        run.payload = payload
+            child.status = "queued"
+            waiting.remove(child)
+            progressed = True
+        await session.flush()
+        if not progressed:
+            break
+
+
 async def refresh_parent(
     session: AsyncSession, *, user_id: str, parent_id: str
 ) -> AgentTask | None:
@@ -666,7 +787,10 @@ async def refresh_parent(
             )
         )
     )
-    if not children or any(child.status not in TERMINAL_TASK_STATES for child in children):
+    if not children:
+        return parent
+    await _release_dependents(session, user_id=user_id, children=children)
+    if any(child.status not in TERMINAL_TASK_STATES for child in children):
         return parent
     projections = [await project_result(session, user_id=user_id, task=child) for child in children]
     statuses = {child.status for child in children}

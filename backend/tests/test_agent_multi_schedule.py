@@ -339,3 +339,201 @@ async def test_retry_rejects_foreign_and_empty_tasks(session_factory):
             await multi.retry_task(session, user_id="owner-b", task_id=parent.id, token_id=None)
         with pytest.raises(multi.MultiAgentConflict):
             await multi.retry_task(session, user_id="owner-a", task_id="missing", token_id=None)
+
+
+async def test_team_dependency_plan_orders_and_validates_children(client):
+    created = await client.post(
+        "/api/v1/agent/teams",
+        json={
+            "user_id": "dep-user",
+            "title": "依赖团队",
+            "children": [
+                {"role": "researcher", "input": "查证据"},
+                {"role": "reviewer", "input": "复核", "depends_on": ["researcher"]},
+            ],
+        },
+    )
+    assert created.status_code == 201, created.text
+    tasks = await client.get(
+        f"/api/v1/agent/teams/{created.json()['team_id']}/tasks",
+        params={"user_id": "dep-user"},
+    )
+    by_role = {row["role"]: row for row in tasks.json()}
+    assert by_role["researcher"]["status"] == "queued"
+    assert by_role["reviewer"]["status"] == "waiting"
+    assert by_role["reviewer"]["budget"]["depends_on"] == ["researcher"]
+
+    invalid = [
+        [{"role": "reviewer", "input": "x", "depends_on": ["researcher"]}],
+        [{"role": "researcher", "input": "x", "depends_on": ["researcher"]}],
+        [
+            {"role": "researcher", "input": "a", "depends_on": ["reviewer"]},
+            {"role": "reviewer", "input": "b", "depends_on": ["researcher"]},
+        ],
+    ]
+    for children in invalid:
+        response = await client.post(
+            "/api/v1/agent/teams",
+            json={"user_id": "dep-user", "title": "坏依赖", "children": children},
+        )
+        assert response.status_code == 409
+
+
+async def test_scheduler_claim_waits_for_dependency_and_injects_result(session_factory):
+    async with session_factory.begin() as session:
+        _parent, children = await multi.create_team(
+            session,
+            user_id="dep-run",
+            workspace_id="default",
+            title="依赖执行",
+            inputs=[
+                {"role": "researcher", "input": "查证据"},
+                {"role": "reviewer", "input": "复核证据", "depends_on": ["researcher"]},
+            ],
+            token_id=None,
+        )
+        researcher, reviewer = children
+        session.add(Evidence(
+            id="dep-evidence",
+            user_id="dep-run",
+            source_type="self_statement",
+            source_name="synthetic",
+            content="有效证据",
+        ))
+
+    async with session_factory.begin() as session:
+        claim = await store.claim_agent_run(session, owner="scheduler", max_running=4)
+        assert claim is not None and claim.run_id == researcher.run_id
+        assert "复核证据" not in claim.text
+        blocked = await store.claim_agent_run(session, owner="scheduler", max_running=4)
+        assert blocked is None
+
+    async with session_factory.begin() as session:
+        run = await session.get(AgentRun, researcher.run_id)
+        run.status = "succeeded"
+        run.attempts = 1
+        run.result = {
+            "message": "找到一条证据",
+            "citations": [{"evidence_id": "dep-evidence"}],
+            "usage": {"output_tokens": 2},
+        }
+
+    scheduler = AgentScheduler(session_factory, config=SchedulerConfig())
+    await scheduler._sync_task(claim)
+    await scheduler._sync_task(claim)
+
+    async with session_factory.begin() as session:
+        second = await store.claim_agent_run(session, owner="scheduler", max_running=4)
+        assert second is not None and second.run_id == reviewer.run_id
+        assert "前置专家已完成的结果" in second.text
+        assert "找到一条证据" in second.text
+        assert "dep-evidence" in second.text
+        assert second.text.count("前置专家已完成的结果") == 1
+
+
+async def test_failed_prerequisite_blocks_dependent_and_fails_parent(session_factory):
+    async with session_factory.begin() as session:
+        parent, children = await multi.create_team(
+            session,
+            user_id="dep-fail",
+            workspace_id="default",
+            title="失败阻塞",
+            inputs=[
+                {"role": "researcher", "input": "查证据"},
+                {"role": "reviewer", "input": "复核证据", "depends_on": ["researcher"]},
+            ],
+            token_id=None,
+        )
+        researcher, reviewer = children
+
+    async with session_factory.begin() as session:
+        claim = await store.claim_agent_run(session, owner="scheduler", max_running=4)
+        assert claim is not None and claim.run_id == researcher.run_id
+
+    async with session_factory.begin() as session:
+        run = await session.get(AgentRun, researcher.run_id)
+        run.status = "failed"
+        run.error_code = "boom"
+        run.attempts = 1
+
+    scheduler = AgentScheduler(session_factory, config=SchedulerConfig())
+    await scheduler._sync_task(claim)
+
+    async with session_factory() as session:
+        reviewer_task = await session.get(AgentTask, reviewer.id)
+        parent_task = await session.get(AgentTask, parent.id)
+        reviewer_run = await session.get(AgentRun, reviewer.run_id)
+        assert reviewer_task.status == "failed"
+        assert reviewer_task.error == "dependency_failed"
+        assert reviewer_run.status == "cancelled"
+        assert parent_task.status == "failed"
+
+
+async def test_parent_delegation_can_start_a_second_batch_after_first_succeeds(session_factory):
+    async with session_factory.begin() as session:
+        identity = await store.create_session(
+            session, user_id="round-user", title="rounds", workspace_id="default",
+        )
+        run, _ = await store.submit_turn(
+            session,
+            user_id="round-user",
+            session_id=identity.id,
+            text="start",
+            token_id=None,
+            request_key="round:1",
+        )
+        run_id = run.id
+
+    async with session_factory.begin() as session:
+        claim = await store.claim_agent_run(session, owner="scheduler", max_running=4)
+        assert claim is not None and claim.run_id == run_id
+        generation = await store.bind_generation(session, claim=claim)
+        await store.acknowledge(session, claim=claim, generation=generation, slot_id="s1")
+
+    async with session_factory.begin() as session:
+        row, _ = await store.require_active_execution(
+            session, claim, generation=generation, lock=True,
+        )
+        first = await multi.delegate(
+            session,
+            run=row,
+            args={"title": "first batch", "experts": [{"role": "researcher", "input": "查证据"}]},
+            invocation_id="first",
+            args_digest="a" * 64,
+            continuation={"turn": 0},
+        )
+        assert first["waiting"] is True
+        tasks = await multi.list_team_tasks(
+            session, user_id="round-user", team_id=first["team_id"],
+        )
+        parent_task = next(item for item in tasks if item.parent_id is None)
+        child = next(item for item in tasks if item.parent_id is not None)
+        child_run = await session.get(AgentRun, child.run_id)
+        child_run.status = "succeeded"
+        child_run.attempts = 1
+        child_run.result = {"message": "第一轮完成", "citations": [], "usage": {}}
+        child.status = "succeeded"
+        await session.flush()
+        await multi.refresh_parent(session, user_id="round-user", parent_id=parent_task.id)
+        resumed = await session.get(AgentTask, parent_task.id)
+        assert resumed.status == "succeeded"
+
+        parent_run = await session.get(AgentRun, run_id)
+        await session.refresh(parent_run, ["status", "payload"])
+        parent_run.status = "running"
+        parent_run.lease_owner = "scheduler"
+        parent_run.lease_until = store.now_seconds() + 60
+        second = await multi.delegate(
+            session,
+            run=parent_run,
+            args={
+                "title": "second batch",
+                "experts": [{"role": "reviewer", "input": "复核第一轮结论"}],
+            },
+            invocation_id="second",
+            args_digest="b" * 64,
+            continuation={"turn": 1},
+        )
+        assert second["waiting"] is True
+        assert second["team_id"] != first["team_id"]
+        assert len(await multi.linked_teams(session, run_id)) == 2

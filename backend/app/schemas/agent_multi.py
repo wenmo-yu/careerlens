@@ -9,6 +9,9 @@ class ChildTaskInput(BaseModel):
 
     role: Literal["researcher", "reviewer", "synthesizer"]
     input: str = Field(min_length=1, max_length=20_000)
+    depends_on: list[Literal["researcher", "reviewer", "synthesizer"]] = Field(
+        default_factory=list, max_length=3
+    )
 
 
 class TeamCreate(BaseModel):

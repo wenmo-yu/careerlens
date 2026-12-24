@@ -367,7 +367,10 @@ TOOLS: dict[str, ToolSpec] = {
         ),
         ToolSpec(
             name="delegate_experts",
-            description="Ask 1–3 career experts for evidence review or synthesis.",
+            description=(
+                "Ask 1–3 career experts for evidence review or synthesis; optional "
+                "depends_on orders experts within the same batch."
+            ),
             schema={
                 "type": "object",
                 "properties": {
@@ -379,6 +382,12 @@ TOOLS: dict[str, ToolSpec] = {
                             "properties": {
                                 "role": {"enum": list(multi.ROLE_SCOPES)},
                                 "input": {"type": "string", "maxLength": 20000},
+                                "depends_on": {
+                                    "type": "array",
+                                    "items": {"enum": list(multi.ROLE_SCOPES)},
+                                    "uniqueItems": True,
+                                    "maxItems": 3,
+                                },
                             },
                             "required": ["role", "input"],
                             "additionalProperties": False,
