@@ -283,6 +283,21 @@ $env:AGENT_SANDBOX_RUNTIME = "$env:LOCALAPPDATA\CareerLens\agent-runtime"
 
 资源包括 `profile://{user_id}`、`evidence://{user_id}/{evidence_id}`、`report://{user_id}/{report_id}`；另提供画像证据核验、岗位匹配复核、面试表达三个 Prompt 模板。
 
+## 部署前预检
+
+部署前用统一预检检查配置组合，避免“本地 demo 能跑，生产方式却带着弱口令/自动建表上线”。预检只输出检查结论与修复项，不打印密钥值：
+
+```text
+cd backend
+python -m app.core.preflight
+python -m app.core.preflight --json
+python -m app.core.preflight --env-file ../.env.production.example
+```
+
+检查项包括：`APP_ENV`、`AUTH_MODE`、强 `AUTH_TOKEN_PEPPER`、`AUTO_CREATE_SCHEMA`、`MCP_AUTH_MODE`、HTTPS `CORS_ORIGINS`、模型与 Qdrant 密钥、`AGENT_RUNTIME_ENABLED` 与 `AGENT_SANDBOX` 组合、注册密钥与 `OPS_ACCESS_TOKEN`。任何 error 返回非零退出码；`APP_ENV=production` 时 API 启动也会因 error 拒绝启动。开发/演示模式的弱配置会返回 warning，并在启动日志、设置页与 `/api/v1/runtime/status` 的 `deployment` 字段中显示；`/api/v1/runtime/capabilities` 也附带同一份报告。
+
+生产复制 `.env.production.example` 后必须替换全部 `replace-with-*` 占位值，并保持 `APP_ENV=production`、`AUTH_MODE=required`、`MCP_AUTH_MODE=required`、`AUTO_CREATE_SCHEMA=false` 与 HTTPS CORS。
+
 ## 三种运行组合（复用现有变量）
 
 [`deploy/profiles/`](../deploy/profiles/README.md) 给出三份组合示例，全部使用仓库已有的环境变量，靠 Compose 现有的 `${VAR:-默认值}` 机制生效，**默认 `docker compose up` 行为不变**：

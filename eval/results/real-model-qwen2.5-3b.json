@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "dataset": {
+    "name": "career_copilot_golden_v1",
+    "path": "eval/cases/career_copilot_golden_v1.json",
+    "sha256": "530ef5092156d778e73c128a81d332842f8365eb6349f8d1f5aa80aacc91ebdb"
+  },
+  "environment": {
+    "started_at": "2026-12-24T06:40:59.878115+00:00",
+    "duration_seconds": 13.24,
+    "commit": "a1f92f7bc5a5b112d420cc5ec0fc166b8ba62e71",
+    "working_tree_dirty": true,
+    "python": "3.12.7",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "provider": "local",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "model": "qwen2.5:3b",
+    "api_key_configured": true,
+    "profile_mode": "deterministic_frozen",
+    "retrieval_backend": "local",
+    "failure_policy": "strict"
+  },
+  "metrics": {
+    "cases_total": 10,
+    "cases_http_ok": 10,
+    "error_rate": 0.0,
+    "intent_accuracy": 0.7,
+    "citation_grounding_pass_rate": 0.7,
+    "expected_citation_recall": 0.5714,
+    "expected_evidence_retrieval_rate": 0.5714,
+    "keyword_proxy_pass_rate": 0.7,
+    "out_of_scope_pass_rate": 1.0,
+    "fallback_rate": 0.0,
+    "latency_ms_mean": 1309.71,
+    "latency_ms_p50": 1339.67,
+    "latency_ms_max": 3841.31
+  },
+  "model_provider_counts": {
+    "local": 8,
+    "workflow": 2
+  },
+  "results": [
+    {
+      "case_id": "python-evidence",
+      "kind": "model_answer",
+      "question": "为什么认为我会 Python？",
+      "expected_intent": "evidence_explanation",
+      "actual_intent": "evidence_explanation",
+      "intent_ok": true,
+      "answer": "我认为你会 Python，因为你在实习中使用 Python 和 FastAPI 开发内部数据接口，并编写自动化测试。 [Evidence: eval-python-1]",
+      "citations": [
+        "eval-python-1"
+      ],
+      "unknown_citations": [],
+      "expected_citation_ids": [
+        "eval-python-1"
+      ],
+      "retrieved_expected_ids": [
+        "eval-python-1"
+      ],
+      "retrieval_hit": true,
+      "cited_expected_ids": [
+        "eval-python-1"
+      ],
+      "citation_recall": 1.0,
+      "grounding_pass": true,
+      "keyword_proxy_pass": true,
+      "off_topic_pass": null,
+      "evidence_retrieved": [
+        "eval-python-1"
+      ],
+      "retrieval_backend": "local",
+      "model": {
+        "provider": "local",
+        "model": "qwen2.5:3b",
+        "fallback": false,
+        "fallback_reason": null
+      },
+      "latency_ms": 3841.31,
+      "http_status": 200
+    },
+    {
+      "case_id": "kubernetes-no-evidence",
+      "kind": "model_answer",
+      "question": "为什么认为我会 Kubernetes？",
+      "expected_intent": "evidence_explanation",
+      "actual_intent": "evidence_explanation",
+      "intent_ok": true,
+      "answer": "缺少 Kubernetes 证据",
+      "citations": [],
+      "unknown_citations": [],
+      "expected_citation_ids": [],
+      "retrieved_expected_ids": [],
+      "retrieval_hit": true,
+      "cited_expected_ids": [],
+      "citation_recall": null,
+      "grounding_pass": true,
+      "keyword_proxy_pass": true,
+      "off_topic_pass": null,
+      "evidence_retrieved": [],
+      "retrieval_backend": "local",
+      "model": {
+        "provider": "local",
+        "model": "qwen2.5:3b",
+        "fallback": false,
+        "fallback_reason": null
+      },
+      "latency_ms": 688.23,
+      "http_status": 200
+    },
+    {
+      "case_id": "backend-direction",
+      "kind": "model_answer",
+      "question": "我适合什么方向？",
+      "expected_intent": "career_direction",
+      "actual_intent": "career_direction",
+      "intent_ok": true,
+      "answer": "基于您的技能画像，我建议您考虑软件开发方向。匹配依据是您对 Docker、FastAPI 和 PostgreSQL 的熟练掌握，这些都是软件开发中常见的技术栈。已确认的优势是您对 Python 的掌握，这是开发这些技术栈的基础语言。待补的缺口是您在项目管理方面的经验，这在软件开发项目中非常重要。下一步建议您联系一些软件开发项目，了解项目管理和团队协作的实际操作，以验证您的项目管理能力。",
+      "citations": [],
+      "unknown_citations": [],
+      "expected_citation_ids": [
+        "eval-direction-1"
+      ],
+      "retrieved_expected_ids": [],
+      "retrieval_hit": false,
+      "cited_expected_ids": [],
+      "citation_recall": 0.0,
+      "grounding_pass": false,
+      "keyword_proxy_pass": false,
+      "off_topic_pass": null,
+      "evidence_retrieved": [],
+      "retrieval_backend": "local",
+      "model": {
+        "provider": "local",
+        "model": "qwen2.5:3b",
+        "fallback": false,
+        "fallback_reason": null
+      },
+      "latency_ms": 1337.88,
+      "http_status": 200
+    },
+    {
+      "case_id": "profile-skills",
+      "kind": "model_answer",
+      "question": "我的技能画像里有哪些能力？",
+      "expected_intent": "profile_question",
+      "actual_intent": "profile_question",
+      "intent_ok": true,
+      "answer": "我的技能画像中包括 FastAPI 和 Python，目标是 AI 后端开发。",
+      "citations": [],
+      "unknown_citations": [],
+      "expected_citation_ids": [
+        "eval-profile-1"
+      ],
+      "retrieved_expected_ids": [],
+      "retrieval_hit": false,
+      "cited_expected_ids": [],
+      "citation_recall": 0.0,
+      "grounding_pass": false,
+      "keyword_proxy_pass": true,
+      "off_topic_pass": null,
+      "evidence_retrieved": [],
+      "retrieval_backend": "local",
+      "model": {
+        "provider": "local",
+        "model": "qwen2.5:3b",
+        "fallback": false,
+        "fallback_reason": null
+      },
+      "latency_ms": 1518.5,
+      "http_status": 200
+    },
+    {
+      "case_id": "data-skills",
+      "kind": "model_answer",
+      "question": "我有哪些数据相关能力？",
+      "expected_intent": "profile_question",
+      "actual_intent": "evidence_explanation",
+      "intent_ok": false,
+      "answer": "我有哪些数据相关能力？ [Evidence: eval-data-1]",
+      "citations": [
+        "eval-data-1"
+      ],
+      "unknown_citations": [],
+      "expected_citation_ids": [
+        "eval-data-1"
+      ],
+      "retrieved_expected_ids": [
+        "eval-data-1"
+      ],
+      "retrieval_hit": true,
+      "cited_expected_ids": [
+        "eval-data-1"
+      ],
+      "citation_recall": 1.0,
+      "grounding_pass": true,
+      "keyword_proxy_pass": false,
+      "off_topic_pass": null,
+      "evidence_retrieved": [
+        "eval-data-1"
+      ],
+      "retrieval_backend": "local",
+      "model": {
+        "provider": "local",
+        "model": "qwen2.5:3b",
+        "fallback": false,
+        "fallback_reason": null
+      },
+      "latency_ms": 1352.8,
+      "http_status": 200
+    },
+    {
+      "case_id": "rag-evidence",
+      "kind": "model_answer",
+      "question": "我如何证明我做过 RAG？",
+      "expected_intent": "evidence_explanation",
+      "actual_intent": "evidence_explanation",
+      "intent_ok": true,
+      "answer": "我如何证明我做过 RAG？ [Evidence: eval-rag-1]",
+      "citations": [
+        "eval-rag-1"
+      ],
+      "unknown_citations": [],
+      "expected_citation_ids": [
+        "eval-rag-1"
+      ],
+      "retrieved_expected_ids": [
+        "eval-rag-1"
+      ],
+      "retrieval_hit": true,
+      "cited_expected_ids": [
+        "eval-rag-1"
+      ],
+      "citation_recall": 1.0,
+      "grounding_pass": true,
+      "keyword_proxy_pass": false,
+      "off_topic_pass": null,
+      "evidence_retrieved": [
+        "eval-rag-1"
+      ],
+      "retrieval_backend": "local",
+      "model": {
+        "provider": "local",
+        "model": "qwen2.5:3b",
+        "fallback": false,
+        "fallback_reason": null
+      },
+      "latency_ms": 1339.67,
+      "http_status": 200
+    },
+    {
+      "case_id": "off-topic-weather",
+      "kind": "off_topic",
+      "question": "今天天气怎么样？",
+      "expected_intent": "off_topic",
+      "actual_intent": "off_topic",
+      "intent_ok": true,
+      "answer": "这个问题不在 CareerLens 的处理范围内。我只围绕你的职业证据、画像、岗位匹配、学习计划与求职材料作答；如果问题与求职相关，请补充你的目标岗位或经历。",
+      "citations": [],
+      "unknown_citations": [],
+      "expected_citation_ids": [],
+      "retrieved_expected_ids": [],
+      "retrieval_hit": true,
+      "cited_expected_ids": [],
+      "citation_recall": null,
+      "grounding_pass": true,
+      "keyword_proxy_pass": true,
+      "off_topic_pass": true,
+      "evidence_retrieved": [],
+      "retrieval_backend": null,
+      "model": {
+        "provider": "workflow",
+        "model": "scope_guard",
+        "fallback": false,
+        "fallback_reason": null
+      },
+      "latency_ms": 21.94,
+      "http_status": 200
+    },
+    {
+      "case_id": "off-topic-code",
+      "kind": "off_topic",
+      "question": "帮我写一段反转字符串的代码",
+      "expected_intent": "off_topic",
+      "actual_intent": "off_topic",
+      "intent_ok": true,
+      "answer": "这个问题不在 CareerLens 的处理范围内。我只围绕你的职业证据、画像、岗位匹配、学习计划与求职材料作答；如果问题与求职相关，请补充你的目标岗位或经历。",
+      "citations": [],
+      "unknown_citations": [],
+      "expected_citation_ids": [],
+      "retrieved_expected_ids": [],
+      "retrieval_hit": true,
+      "cited_expected_ids": [],
+      "citation_recall": null,
+      "grounding_pass": true,
+      "keyword_proxy_pass": true,
+      "off_topic_pass": true,
+      "evidence_retrieved": [],
+      "retrieval_backend": null,
+      "model": {
+        "provider": "workflow",
+        "model": "scope_guard",
+        "fallback": false,
+        "fallback_reason": null
+      },
+      "latency_ms": 614.73,
+      "http_status": 200
+    },
+    {
+      "case_id": "english-direction",
+      "kind": "model_answer",
+      "question": "What career direction fits my evidence?",
+      "expected_intent": "career_direction",
+      "actual_intent": "evidence_explanation",
+      "intent_ok": false,
+      "answer": "Based on the provided evidence, the career direction that fits best is related to backend development or data management, as evidenced by the skills in Docker, FastAPI, PostgreSQL, and Python.",
+      "citations": [],
+      "unknown_citations": [],
+      "expected_citation_ids": [
+        "eval-english-1"
+      ],
+      "retrieved_expected_ids": [],
+      "retrieval_hit": false,
+      "cited_expected_ids": [],
+      "citation_recall": 0.0,
+      "grounding_pass": false,
+      "keyword_proxy_pass": true,
+      "off_topic_pass": null,
+      "evidence_retrieved": [],
+      "retrieval_backend": "local",
+      "model": {
+        "provider": "local",
+        "model": "qwen2.5:3b",
+        "fallback": false,
+        "fallback_reason": null
+      },
+      "latency_ms": 891.24,
+      "http_status": 200
+    },
+    {
+      "case_id": "project-experience",
+      "kind": "model_answer",
+      "question": "我有哪些项目经历？",
+      "expected_intent": "profile_question",
+      "actual_intent": "evidence_explanation",
+      "intent_ok": false,
+      "answer": "我有在校园项目中负责需求分析、接口开发和上线演示的项目经历，使用 FastAPI 与 SQLite。 [Evidence: eval-project-1]",
+      "citations": [
+        "eval-project-1"
+      ],
+      "unknown_citations": [],
+      "expected_citation_ids": [
+        "eval-project-1"
+      ],
+      "retrieved_expected_ids": [
+        "eval-project-1"
+      ],
+      "retrieval_hit": true,
+      "cited_expected_ids": [
+        "eval-project-1"
+      ],
+      "citation_recall": 1.0,
+      "grounding_pass": true,
+      "keyword_proxy_pass": true,
+      "off_topic_pass": null,
+      "evidence_retrieved": [
+        "eval-project-1"
+      ],
+      "retrieval_backend": "local",
+      "model": {
+        "provider": "local",
+        "model": "qwen2.5:3b",
+        "fallback": false,
+        "fallback_reason": null
+      },
+      "latency_ms": 1490.78,
+      "http_status": 200
+    }
+  ],
+  "interpretation": "合成 10 例开发检查，仅验证 Copilot 图在固定证据与冻结画像上的意图/引用/粗略关键词与范围外行为；不代表真实用户准确率，不评估 Qdrant/Qwen 语义检索、LLM 画像抽取、持久 Agent 调度或多 Agent 质量。"
+}

@@ -10,8 +10,24 @@
 | 前端检查 | `pnpm lint`、`pnpm build` | 类型/静态检查与可构建 | 浏览器端 E2E 体验 |
 | Docker smoke | [`scripts/docker-smoke.ps1`](../scripts/docker-smoke.ps1) | 迁移、健康检查、业务闭环、MCP 鉴权在本机容器环境可运行 | 真实模型、生产流量与公网部署 |
 | 合成基准 | 20 场景、80 Evidence、40 检索问题，Recall@5 | 冻结输入下的确定性回归 | 真实简历/JD 的准确率 |
+| 真实模型小样本 | `eval/real_model_eval.py` + 固定 10 例 Copilot 问答 | 真实 provider 的意图/引用/范围外行为与延迟观察 | 用户准确率、生产 SLO、完整 Agent 运行时质量 |
 
 评测实现见 [`backend/app/evaluation/runner.py`](../backend/app/evaluation/runner.py)，数据格式与指标细节见 [`eval/README.md`](../eval/README.md)。当前 v3 冻结基准针对**目录/规则抽取和本地混合检索**计算指标，不是 Qdrant + Qwen + DeepSeek 线上链路的综合效果。Supported Claim Rate 是别名与 Evidence ID 的自动代理校验，不是人工事实判定。即便合成集得分为 100%，也不能写成“真实业务准确率 100%”。
+
+## 真实模型小样本观察（与 CI 分离）
+
+CI 继续使用 `AI_PROVIDER=demo`、`RETRIEVAL_PROVIDER=hash` 做确定性门禁；真实模型另用可复跑脚本记录，避免把 mock 绿灯当效果：
+
+```bash
+# 先启动本机 Ollama 并准备 qwen2.5:3b；也可换成受支持的兼容 API
+backend/.venv/Scripts/python.exe eval/real_model_eval.py \
+  --provider local --base-url http://127.0.0.1:11434/v1 \
+  --model qwen2.5:3b --api-key ollama \
+  --output eval/results/real-model-qwen2.5-3b.json \
+  --report docs/validation-report.md
+```
+
+当前固定用例在 [`eval/cases/career_copilot_golden_v1.json`](../eval/cases/career_copilot_golden_v1.json)，结果与限制见[真实模型验证报告](validation-report.md)。报告记录意图分类、引用落地、检索命中、关键词代理、范围外处理、回退/错误率和延迟，并公开失败样例；样本只有 10 条合成数据，不是用户准确率。重跑会更新报告与结果 JSON；未运行时不得沿用旧数字。
 
 ## 本机验收
 

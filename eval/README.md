@@ -55,3 +55,21 @@ Invoke-RestMethod -Method Post http://localhost:8000/api/v1/evaluation/regressio
 ```
 
 阈值应在测试集冻结后由团队评审调整，不能随着一次失败运行自动降低。
+
+## 真实模型 Copilot 小样本（非 CI 门禁）
+
+确定性合成回归不能证明真实模型可用。仓库另提供固定 10 例 Copilot 小样本与可复跑脚本 `eval/real_model_eval.py`：
+
+```bash
+# 需要本机 Ollama 或受支持的 OpenAI 兼容服务
+backend/.venv/Scripts/python.exe eval/real_model_eval.py \
+  --provider local --base-url http://127.0.0.1:11434/v1 \
+  --model qwen2.5:3b --api-key ollama \
+  --output eval/results/real-model-qwen2.5-3b.json \
+  --report docs/validation-report.md
+```
+
+- 用例在 `eval/cases/career_copilot_golden_v1.json`：合成证据、冻结确定性画像、只评测 `POST /api/v1/chat` 的意图/引用/范围外行为与延迟；
+- 指标与失败样例写入 `docs/validation-report.md`，JSON 保留逐例回答，便于复核；
+- 关键词通过只是代理指标，不等于语义支持；不评估 Qdrant/Qwen 检索、LLM 画像抽取、岗位缺口、持久 Agent 调度或多 Agent；
+- CI 不运行该脚本；它是手动可复跑的 L2/L3 观察，结果随模型/提示词/链路变化需重跑。

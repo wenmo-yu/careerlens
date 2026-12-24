@@ -9,6 +9,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://career:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/career
       AUTH_MODE: required
       AUTH_TOKEN_PEPPER: ${AUTH_TOKEN_PEPPER:?Set AUTH_TOKEN_PEPPER in .env}
+      AUTO_CREATE_SCHEMA: "false"
+      MCP_AUTH_MODE: required
       AUTH_REGISTRATION_ENABLED: ${AUTH_REGISTRATION_ENABLED:-false}
       AUTH_REGISTRATION_SECRET: ${AUTH_REGISTRATION_SECRET:-}
       METRICS_ENABLED: ${METRICS_ENABLED:-false}

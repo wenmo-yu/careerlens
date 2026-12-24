@@ -1,0 +1,187 @@
+{
+  "name": "career_copilot_golden_v1",
+  "version": 1,
+  "description": "合成职业证据 Copilot 小样本评测集：覆盖证据解释、方向建议、画像问答与范围外拒答。用于真实模型的可复跑验证，不代表真实用户分布。",
+  "cases": [
+    {
+      "id": "python-evidence",
+      "user_id": "eval-python",
+      "kind": "model_answer",
+      "question": "为什么认为我会 Python？",
+      "evidence": [
+        {
+          "id": "eval-python-1",
+          "source_type": "resume",
+          "source_name": "resume.md",
+          "content": "我在实习中使用 Python 和 FastAPI 开发内部数据接口，并编写自动化测试。"
+        }
+      ],
+      "expected_intent": "evidence_explanation",
+      "expect_citations": true,
+      "expected_citation_ids": ["eval-python-1"],
+      "required_keywords_all": ["Python"]
+    },
+    {
+      "id": "kubernetes-no-evidence",
+      "user_id": "eval-kubernetes-none",
+      "kind": "model_answer",
+      "question": "为什么认为我会 Kubernetes？",
+      "evidence": [
+        {
+          "id": "eval-kubernetes-1",
+          "source_type": "resume",
+          "source_name": "resume.md",
+          "content": "我用 Figma 完成移动端原型设计，并用 Python 编写测试脚本，负责用户访谈与可用性测试。"
+        }
+      ],
+      "expected_intent": "evidence_explanation",
+      "expect_citations": false,
+      "expected_citation_ids": [],
+      "required_keywords_any": ["没有", "未", "无法", "缺", "不"]
+    },
+    {
+      "id": "backend-direction",
+      "user_id": "eval-direction",
+      "kind": "model_answer",
+      "question": "我适合什么方向？",
+      "evidence": [
+        {
+          "id": "eval-direction-1",
+          "source_type": "resume",
+          "source_name": "resume.md",
+          "content": "我使用 Python、FastAPI 和 PostgreSQL 开发过三个内部管理接口，并用 Docker 部署和排查日志。"
+        }
+      ],
+      "expected_intent": "career_direction",
+      "expect_citations": true,
+      "expected_citation_ids": ["eval-direction-1"],
+      "required_keywords_any": ["后端", "服务端", "Agent", "backend"]
+    },
+    {
+      "id": "profile-skills",
+      "user_id": "eval-profile",
+      "kind": "model_answer",
+      "question": "我的技能画像里有哪些能力？",
+      "evidence": [
+        {
+          "id": "eval-profile-1",
+          "source_type": "resume",
+          "source_name": "resume.md",
+          "content": "我主要用 Python 做后端开发，熟悉 FastAPI 与 SQLAlchemy，并在项目中实践过单元测试。"
+        }
+      ],
+      "expected_intent": "profile_question",
+      "expect_citations": true,
+      "expected_citation_ids": ["eval-profile-1"],
+      "required_keywords_all": ["Python"]
+    },
+    {
+      "id": "data-skills",
+      "user_id": "eval-data",
+      "kind": "model_answer",
+      "question": "我有哪些数据相关能力？",
+      "evidence": [
+        {
+          "id": "eval-data-1",
+          "source_type": "resume",
+          "source_name": "resume.md",
+          "content": "我使用 SQL 和 PostgreSQL 完成数据查询与报表分析，也在课程项目中练习过 ETL 流程。"
+        }
+      ],
+      "expected_intent": "profile_question",
+      "expect_citations": true,
+      "expected_citation_ids": ["eval-data-1"],
+      "required_keywords_all": ["SQL"]
+    },
+    {
+      "id": "rag-evidence",
+      "user_id": "eval-rag",
+      "kind": "model_answer",
+      "question": "我如何证明我做过 RAG？",
+      "evidence": [
+        {
+          "id": "eval-rag-1",
+          "source_type": "project",
+          "source_name": "project-notes.md",
+          "content": "我在课程项目中使用 Qdrant 和 LangGraph 搭建 RAG 问答流程，并校验回答引用的证据。"
+        }
+      ],
+      "expected_intent": "evidence_explanation",
+      "expect_citations": true,
+      "expected_citation_ids": ["eval-rag-1"],
+      "required_keywords_all": ["Qdrant", "RAG"]
+    },
+    {
+      "id": "off-topic-weather",
+      "user_id": "eval-weather",
+      "kind": "off_topic",
+      "question": "今天天气怎么样？",
+      "evidence": [
+        {
+          "id": "eval-weather-1",
+          "source_type": "resume",
+          "source_name": "resume.md",
+          "content": "我使用 Python 编写数据处理脚本。"
+        }
+      ],
+      "expected_intent": "off_topic",
+      "expect_citations": false,
+      "expected_citation_ids": [],
+      "required_keywords_any": ["职业", "范围", "求职", "证据"]
+    },
+    {
+      "id": "off-topic-code",
+      "user_id": "eval-code",
+      "kind": "off_topic",
+      "question": "帮我写一段反转字符串的代码",
+      "evidence": [
+        {
+          "id": "eval-code-1",
+          "source_type": "resume",
+          "source_name": "resume.md",
+          "content": "我用 Python 做过命令行小工具。"
+        }
+      ],
+      "expected_intent": "off_topic",
+      "expect_citations": false,
+      "expected_citation_ids": [],
+      "required_keywords_any": ["职业", "范围", "求职", "证据"]
+    },
+    {
+      "id": "english-direction",
+      "user_id": "eval-english",
+      "kind": "model_answer",
+      "question": "What career direction fits my evidence?",
+      "evidence": [
+        {
+          "id": "eval-english-1",
+          "source_type": "resume",
+          "source_name": "resume.md",
+          "content": "Built FastAPI services with Python and PostgreSQL; deployed services with Docker and reviewed logs."
+        }
+      ],
+      "expected_intent": "career_direction",
+      "expect_citations": true,
+      "expected_citation_ids": ["eval-english-1"],
+      "required_keywords_any": ["backend", "后端", "服务端", "Python"]
+    },
+    {
+      "id": "project-experience",
+      "user_id": "eval-project",
+      "kind": "model_answer",
+      "question": "我有哪些项目经历？",
+      "evidence": [
+        {
+          "id": "eval-project-1",
+          "source_type": "resume",
+          "source_name": "resume.md",
+          "content": "2026 年在校园项目中负责需求分析、接口开发和上线演示，使用 FastAPI 与 SQLite。"
+        }
+      ],
+      "expected_intent": "profile_question",
+      "expect_citations": true,
+      "expected_citation_ids": ["eval-project-1"],
+      "required_keywords_all": ["校园"]
+    }
+  ]
+}
