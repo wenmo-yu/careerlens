@@ -105,7 +105,7 @@ artifact；同 invocation 不同 digest 冲突；不存在/跨用户 evidence �
 scheduler 新 attempt 恢复原 invocation，digest 变化则 fail 且不执行工具；
 API approval DTO/capabilities 更新；迁移 upgrade/downgrade。
 
-## Boundaries / 未做
+## 范围说明
 
 - **没有 OS 文件/网络 broker**：本切片不提供文件系统或网络调用能力，真实
   高风险工具（写文件、发网络请求、执行 shell）仍然禁用。

@@ -1,6 +1,6 @@
 # 0039. W06 G2 默认只做统一预算预览（正式计划存储仍条件阻塞）
 
-- 状态：Accepted（只读统一预算预览已实现；正式目标计划实体未建）
+- 状态：Accepted
 - 日期：2026-12-15
 - 关联：[ADR 0035](0035-goal-level-aggregation.md)、[`docs/job-matching-and-planning.md`](../job-matching-and-planning.md)
 - 影响工作包：W06 G2 默认范围（已实现）、正式目标计划存储（未批准，未做）

@@ -1,6 +1,6 @@
 # 0050. 残余验收：三视口浏览器、规模基线与干净目录教学复核
 
-- 状态：Accepted（本机可完成项）；2026-12-22 补验与范围更新见 [ADR 0052](0052-cross-environment-verification.md)。
+- 状态：Accepted
 - 日期：2026-12-17
 - 关联：[ADR 0049](0049-final-wrap-up.md)、最终收尾规范 F21/F25/F26/F28
 
@@ -35,4 +35,4 @@
 
 ## 后续状态（2026-12-22 更新）
 
-真实模型链路已用本机 Ollama 实测补验，Windows 桌面脚本已适配 Windows PowerShell 5.1，详见 [ADR 0052](0052-cross-environment-verification.md)。其余事项按对应 ADR 的范围决定执行：候选镜像不属于公开交付路径（ADR 0040/0052），生产面试复盘与目标级执行保持 deferred（ADR 0045/0051），独立学习者反馈通过 Discussions 与 Issue 持续收集。
+Windows 桌面脚本已适配 Windows PowerShell 5.1。其余事项按对应 ADR 的范围决定执行，独立学习者反馈通过 Discussions 与 Issue 收集。

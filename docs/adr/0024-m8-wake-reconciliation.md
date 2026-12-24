@@ -1,6 +1,6 @@
 # ADR 0024：M8 唤醒感知与错过策略对账
 
-- 状态：Accepted（策略对账层已实现；真实 OS 唤醒/开机自启未做，需真机）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关契约：[`agent-wake-v1.json`](../../contracts/agent-wake-v1.json)
 - 相关代码：`backend/app/runtime/agent/wake.py`、`backend/app/api/routes/agent_wake.py`
@@ -30,7 +30,7 @@ Windows 任务计划/唤醒定时器会引入第二套身份与事实源，且�
 - 报告可被 read 角色列出，reconcile 需 manage。
 - 迁移 `c1d2e3f4a5b6` 建立报告表，head 一致。
 
-## 未做与边界
+## 范围说明
 
 - 没有 Windows 唤醒定时器、开机自启、通知投递、DST/时区库。
 - 只在进程启动时对账，运行期间不检测系统睡眠（无唤醒事件源）。

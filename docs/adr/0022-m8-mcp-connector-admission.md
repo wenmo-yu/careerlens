@@ -1,6 +1,6 @@
 # ADR 0022：M8 MCP 受控接入——准入策略层
 
-- 状态：Accepted（准入策略层已实现；隔离执行部分由 [ADR 0033](0033-mcp-execution-in-appcontainer.md) 取代）
+- 状态：Accepted
 - 日期：2026-11-28
 - 更新：2026-11-29，启动配置纳入指纹，执行边界见 ADR 0033
 - 相关契约：[`agent-mcp-connector-v1.json`](../../contracts/agent-mcp-connector-v1.json)
@@ -34,7 +34,7 @@ V4 要求 MCP 执行器在经验证的 AppContainer 或等效受限 token + ACL/
 - 迁移 `a9b0c1d2e3f4` 建立 connector 表，`d2e3f4a5b6c7` 增加启动配置列，head 一致。
 - 启动配置的命令与 cwd 进入指纹，任一变化都会让旧批准失效；容器内真实调用见 ADR 0033。
 
-## 未做与边界
+## 范围说明
 
 - 本 ADR 只讲准入；stdio 客户端、容器内启动和错误映射属于 ADR 0033。
 - 配置指纹只覆盖审核过的字段，不校验 binary 的内容哈希；审核者需自行固定版本或路径。

@@ -1,6 +1,6 @@
 # ADR 0017：M5 工作区文件 broker 与路径授权
 
-- 状态：Accepted（文件边界已实现并测试；不是完整 OS 沙箱）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关契约：[`agent-file-broker-v1.json`](../../contracts/agent-file-broker-v1.json)、[`agent-runtime-v1.json`](../../contracts/agent-runtime-v1.json)
 - 相关代码：`backend/app/runtime/agent/file_broker.py`、`backend/app/runtime/agent/tools.py`

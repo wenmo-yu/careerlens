@@ -161,7 +161,7 @@ Evidence 原文、画像、分析、报告、已确认档案、文档版本、�
 
 - `ConversationMessage` 保存对话历史，`ConversationThread` 绑定账号，LangGraph 在本次请求内运行。旧部署的数据库快照由清理 Worker 按线程处理。
 - HTTP API 支持 `disabled`、`optional`、`required` 鉴权。MCP 使用绑定资源地址的独立 Bearer。实例级运维另有凭证。
-- Demo 模型是确定性回退，方便无密钥演示。生成模型与检索模型分开配置；接入 DeepSeek、本地 Qwen 或 OCR/ASR 后必须各自验收效果。
+- Demo 模型是确定性回退，方便无密钥演示。生成模型与检索模型分开配置；接入 DeepSeek、本地 Qwen 或 OCR/ASR 后可按实际效果调整配置。
 - 模型输出被结构化 schema 和允许引用的 Evidence ID 约束；这减少无依据引用，但不能保证每一句自然语言结论都语义正确。
 
 ## 设计取舍

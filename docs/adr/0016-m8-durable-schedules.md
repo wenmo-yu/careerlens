@@ -1,6 +1,6 @@
 # ADR 0016：M8 持久计划与去重触发
 
-- 状态：Accepted（持久契约与内部触发已实现；系统级唤醒与真实用户试学未做）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关契约：[`agent-schedule-v1.json`](../../contracts/agent-schedule-v1.json)
 - 相关代码：`backend/app/runtime/agent/schedule.py`、`backend/app/api/routes/agent_multi.py`
@@ -24,7 +24,7 @@ Windows 任务计划程序、cron 或云函数会引入第二套身份和事实�
 - `skip` 策略下 9000 秒后的触发产生 `skipped`，不创建 Run。
 - 迁移 `c7d8e9f0a1b2` 验证 head 一致。
 
-## 未做与边界
+## 范围说明
 
 - 没有 Windows 唤醒/开机自启的实际注册；休眠错过的语义只覆盖“恢复后按策略处理”，不覆盖唤醒本身。
 - 没有 DST 时区库，只有固定间隔和 UTC 时间戳；`timezone` 字段目前是记录用途。

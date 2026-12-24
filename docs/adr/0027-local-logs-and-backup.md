@@ -1,6 +1,6 @@
 # ADR 0027：本地日志滚动与数据库备份
 
-- 状态：Accepted（SQLite 已实现并验证；PostgreSQL 明确拒绝）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关代码：`backend/app/runtime/logs.py`、`backend/app/runtime/backup.py`、`backend/tests/test_runtime_ops.py`
 
@@ -23,7 +23,7 @@
 - CLI 在拒绝时返回非零码，正常路径先备份再校验。
 - 日志：重复配置后该进程仍只有 1 个 handler；写入超过阈值后出现轮转文件；空 `LOG_DIR` 返回 `None` 且不创建文件。
 
-## 未做与边界
+## 范围说明
 
 - 没有定时备份调度、保留策略（只保留用户手动/脚本触发的产物）。
 - 没有恢复演练自动化（`verify` 只证明可读与版本存在，不证明业务查询正确）。

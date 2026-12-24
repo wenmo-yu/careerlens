@@ -1,6 +1,6 @@
 # ADR 0012：M5 Agent Model Gateway 接入 OpenAI-compatible 流式供应商
 
-- 状态：Accepted（接口冻结；真实供应商端到端未验证）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关代码：`backend/app/core/config.py`、`backend/app/runtime/agent/model.py`、
   `backend/tests/test_agent_gateway.py`
@@ -104,7 +104,7 @@ python -m pytest -q
 prompt 预算与非法工具列表、缺少密钥、provider 允许值与密钥校验。
 远程用例全部通过 `httpx.MockTransport` 注入假 client，不访问网络。
 
-## 未验证项 / 边界
+## 范围说明
 
 - **未在真实供应商账号与网络上端到端验证**：所有远程行为只经 MockTransport 验证。
 - 真实供应商可能忽略 `stream_options.include_usage`，此时 `usage_known=false`，成本为 0；

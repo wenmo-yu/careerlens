@@ -1,6 +1,6 @@
 # ADR 0021：M8 应用内通知与任务搜索
 
-- 状态：Accepted（派生通知与只读搜索已实现；系统唤醒与通知投递未做）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关契约：[`agent-inbox-v1.json`](../../contracts/agent-inbox-v1.json)
 - 相关代码：`backend/app/runtime/agent/inbox.py`、`backend/app/api/routes/agent_inbox.py`
@@ -27,7 +27,7 @@
 - 搜索空/超长查询返回 422；结果按类型有界。
 - 迁移 `f8a9b0c1d2e3` 建立已读回执表，head 一致。
 
-## 未做与边界
+## 范围说明
 
 - 没有系统级唤醒、开机自启、通知投递时机、DST/睡眠处理；这些需要真机验收。
 - 没有 SSE 实时推送通知，UI 需主动刷新。

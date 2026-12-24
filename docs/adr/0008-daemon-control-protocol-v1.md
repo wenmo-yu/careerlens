@@ -1,6 +1,6 @@
 # ADR 0008：Daemon 控制协议 v1
 
-- 状态：Accepted（v1 命令集与错误码冻结；原型已按此实现）
+- 状态：Accepted
 - 日期：2026-11-27
 - 阶段：M2-01（Daemon 协议与实例锁）
 - 相关规范：V4 §9（运行环境）、§18.1、T04、T05
@@ -42,7 +42,7 @@ ADR 0007 的 daemon 原型已经能监督 API 与 Worker、回收进程组，但
 
 错误码：`unknown_command`、`invalid_params`、`unknown_role`、`protocol_mismatch`、`not_ready`（可重试）、`internal_error`（可重试）。
 
-### 边界
+### 范围说明
 
 - `status` 只反映进程与健康，不持有 Run、会话、审批或证据；业务事实仍在 FastAPI 与业务库。
 - `stop` 只结束 daemon 与受管子进程，不删数据库、不改 Run 终态。

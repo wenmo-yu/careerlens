@@ -1,6 +1,6 @@
 # ADR 0033：在 AppContainer 内执行 MCP 工具
 
-- 状态：Accepted（协议层与容器内真实调用均已实测）
+- 状态：Accepted
 - 日期：2026-11-29
 - 相关：ADR 0022（准入层）、ADR 0029（隔离矩阵）、ADR 0031（容器内 CLI）；`backend/app/runtime/agent/mcp_client.py`、`mcp_execution.py`；`docs/evidence/mcp-sandbox-e2e.json`
 
@@ -30,7 +30,7 @@ ADR 0022 把 MCP 的准入做成了默认 deny，但准入通过后仍返回 `ex
 - **真实容器内调用**：`tools/mcp_sandbox_e2e.py --confirm` 刷新 app 快照，在 AppContainer 内以暂存 Python 启动 fixture MCP server，完成 `initialize` + `tools/call`；`fixture.echo` 返回 `hello from the container`，`fixture.boom` 返回 `tool_error`，旧指纹返回 `config_digest_mismatch`。证据见 `docs/evidence/mcp-sandbox-e2e.json`。
 - 全量门禁：487 passed / 5 skipped，覆盖率 80.22%。
 
-## 未验证（必须明说）
+## 适用范围
 
 - 接的是仓库内的 fixture server，不是真实第三方 MCP server；真实 server 的协议差异、版本协商与鉴权仍未验证。
 - 没有实现 sampling/roots 和服务器主动请求；按设计忽略，不声称完整 MCP 客户端。

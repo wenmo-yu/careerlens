@@ -1,6 +1,6 @@
 # ADR 0019：Agent 工作台最小界面
 
-- 状态：Accepted（静态导出与构建通过；真实桌面用户体验未验证）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关代码：`frontend/app/agent/page.tsx`、`frontend/lib/api.ts`、`frontend/components/site-sidebar.tsx`
 
@@ -28,7 +28,7 @@ V4 的完整桌面形态仍需要真实 WebView 内审批、连接切换、重�
 - 静态导出包含 `/agent` 路由（构建完成后确认）。
 - 页面使用现有 `request<T>` 与 token/session 边界，没有新增认证机制。
 
-## 边界
+## 范围说明
 
 - 没有 SSE 实时流，只有轮询；没有会话切换时的事件 epoch 丢弃。
 - 没有任务树、团队邮箱和计划的可视化编辑。

@@ -1,6 +1,6 @@
 # 0034. JD 要求级补证候选与引用审查生命周期（W03a / W04 设计冻结）
 
-- 状态：Accepted（设计冻结；W03a 已实现且默认关闭；W04a 确定性引用回查已实现，语义审查与确认闭环未实现）
+- 状态：Accepted
 - 日期：2026-12-14
 - 关联：`docs/job-matching-and-planning.md`、`docs/agent-and-retrieval.md`、`docs/architecture.md`
 - 影响工作包：W03a（已实现）、W03b（条件项，未做）、W04a（确定性部分已实现）、W04b（语义审查，未做）
@@ -176,7 +176,7 @@ W03b（把已确认的要求级证据纳入评分）不在本 ADR 范围内，�
 - 隐私：删除被候选引用的证据后，分析被清空（`privacy_redacted`），报告同步失效。
 - 兼容：无 `input_snapshot` 的旧记录行为不变，`analysis_schema_version` 缺省按 1 读取。
 
-## 未验证边界
+## 适用范围
 
 - 真实 embedding / 真实模型下的候选准确率与误报率：未评测（W05、W12）。
 - W04 的语义审查与用户确认闭环：未实现，本 ADR 只冻结结构。

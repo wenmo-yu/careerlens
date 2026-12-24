@@ -1,6 +1,6 @@
 # ADR 0007：M1 用户级 Daemon 原型与进程监督边界
 
-- 状态：Accepted（原型证据；实装见 [0009](0009-daemon-implementation-step-one.md)）
+- 状态：Accepted
 - 日期：2026-11-27
 - 阶段：M1（前置验证）、M2（设计输入）
 - 相关规范：V4 §2（进程拓扑）、§9（运行环境）、§18.1、T04、T05
@@ -42,7 +42,7 @@ M0 已经分别验证了打包后端、自研 Runner 和 Job Object 单项能力
 - **关闭仍在 `ConnectNamedPipe` 的管道句柄会阻塞**：daemon 收到 `stop` 后日志已经打印 `daemon.stopped`，进程却退不掉。原因是有线程阻塞在 `ConnectNamedPipe`，`CloseHandle` 会等这次 pending 同步 I/O。修法是先用一次客户端连接把控制线程唤醒、`join` 后再关闭句柄。
 - **daemon 自己在 job 内**：优雅退出时不应再显式 `CloseHandle(job)`，否则 `KILL_ON_JOB_CLOSE` 会把 daemon 自己杀掉，掩盖优雅退出路径。此时子进程已先停止，句柄交给进程退出时由内核回收。
 
-## 显式未做
+## 后续范围
 
 - 没有托盘、开机启动、关闭窗口后台运行的 UI 联动；daemon 目前只能命令行启动。
 - 没有代码签名、固定安装路径、自动更新；原型直接跑缓存目录里的 exe。

@@ -11,7 +11,7 @@ Web 工作台与 Windows 客户端共享业务 API。想先熟悉界面，可以
 | 核对评分、岗位收藏、历史分析或学习进度 | [岗位评分与学习路线](job-matching-and-planning.md) · [画像、推荐与自陈探索](profile-and-recommendations.md) |
 | 配置模型、集成 API 或部署服务 | [API 与配置](api-and-configuration.md) · [机器可读契约](../contracts/README.md) |
 | 查看 Agent 会话、写入审批、任务树或运行时错误 | [桌面与持久 Agent](desktop-and-agent.md) · [后台任务与恢复](phase-3-runtime.md) |
-| 调整检索、引用或 Wiki | [Agent、检索与模型](agent-and-retrieval.md) · [Wiki 与早期验收](phase-1-2-validation.md) |
+| 调整检索、引用或 Wiki | [Agent、检索与模型](agent-and-retrieval.md) · [Wiki 与检索说明](phase-1-2-validation.md) |
 | 接入 MCP、核对权限或查询审计 | [接入、MCP 与安全](integrations-and-security.md) · [评测与运维](evaluation-and-operations.md) |
 | 理解容器、桌面进程与服务的职责 | [系统架构](architecture.md) · [架构决策记录](adr/README.md) |
 | 核对测评题目、计分和许可 | [测评题库与许可](assessments.md) |
@@ -30,4 +30,4 @@ Web 工作台与 Windows 客户端共享业务 API。想先熟悉界面，可以
 
 想从空目录开始，进入 58 课的贯穿项目。零安装入口有一道三分钟的证据判断题，课程目录按九个里程碑组织。结课后可进入[个人作品路线](../tutorials/个人作品/README.md)：两条改造路径、任务库、测试对照与简历表达，把课程成果变成可验证的真实贡献。 [从这里开始](../tutorials/从这里开始.md) · [课程目录](../tutorials/README.md)
 
-默认 Demo 使用确定性逻辑，适合复跑和核对输入输出。后端、前端、Agent、Playwright 和 Docker 由 Quality Gate 验证，Desktop Host 单独检查 Windows 打包、安装、导出与重装。合成开发集和真实模型的评测方法分别记录。 [Quality Gate](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml) · [Desktop Host](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml) · [评测说明](evaluation-and-operations.md)
+默认 Demo 使用确定性逻辑，适合复跑和核对输入输出。后端、前端、Agent、Playwright 和 Docker 由 Quality Gate 验证，Desktop Host 单独检查 Windows 打包、安装、导出与重装。评测方法见[评测与运维](evaluation-and-operations.md)。 [Quality Gate](https://github.com/wenmo-yu/careerlens/actions/workflows/quality.yml) · [Desktop Host](https://github.com/wenmo-yu/careerlens/actions/workflows/desktop-release.yml) · [评测说明](evaluation-and-operations.md)

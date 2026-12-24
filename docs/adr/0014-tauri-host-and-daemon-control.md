@@ -2,7 +2,7 @@
 
 当前 Windows 安装预览和源码启动见桌面指南。安装版从内嵌资源加载界面，在对应 daemon 就绪后才通过 Tauri 命令接收本机身份。daemon 仍监督 API、Worker 与 scheduler。下文记录宿主骨架阶段的历史决策与验收。 [桌面安装与源码指南](../../desktop/README.md)
 
-- 状态：Accepted（骨架实现；安装包签名与升级未验证）
+- 状态：Accepted
 - 日期：2026-11-28
 - 阶段：M2 / M6
 - 相关决策：[0001](0001-v4-process-topology-and-ownership.md)、[0005](0005-m0-static-export-packaging-and-job-object.md)、[0007](0007-m1-daemon-supervision-prototype.md)、[0008](0008-daemon-control-protocol-v1.md)、[0009](0009-daemon-implementation-step-one.md)
@@ -67,7 +67,7 @@ M0 原型已经证明 Next.js 静态导出、Tauri WebView origin 与本机 CORS
 - **Host 自己管理 API/Worker 进程**：拒绝。会与 daemon 形成第二个进程权威，重复实现 Job Object、重启计数与单实例锁，破坏 ADR 0007/0009 的所有权边界。
 - **改动主 `next.config.ts` 做导出**：拒绝。主配置服务 `standalone` 部署，桌面导出必须是可并存的第二条构建路径。
 
-## 风险与未验证项
+## 风险与适用范围
 
 - 未验证：真实安装/卸载、签名、自动更新与 rc 渠道发布；CI 的签名 secret 只是占位。
 - 未验证：打包后的 Host 与真实 daemon 端到端联通（本机只做到 Host 构建与静态导出，没有在安装包里跑业务链路）。

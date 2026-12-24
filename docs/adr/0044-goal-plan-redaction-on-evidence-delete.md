@@ -1,6 +1,6 @@
 # 0044. 单条 Evidence 删除时红删目标计划派生快照
 
-- 状态：Accepted（A3 已实现）
+- 状态：Accepted
 - 日期：2026-12-16
 - 关联：用户体验与全链路一致性整改规范 A3（F15/F23）、[ADR 0041](0041-goal-plan-storage-off-by-default.md)
 
@@ -20,6 +20,6 @@
 - 新增 `tests/test_goal_plan_redaction.py`：某分析引用待删 Evidence，目标快照含该 analysis ID；删除后该计划为 `redacted` 且快照不含派生内容， unrelated 计划保持 `confirmed`。
 - `test_auth_privacy.py`、`test_goal_plan_storage.py` 通过；证据删除仍在既有事务/代次保护中，未新增绕过删除的读取路径。
 
-## 边界
+## 范围说明
 
 这是派生数据生命周期清理，不代表此前已发生原文泄露。未知 schema 与新实体必须继续登记依赖；真实双 Worker 并发删除与确认仍需 B2/集中回归阶段实测。

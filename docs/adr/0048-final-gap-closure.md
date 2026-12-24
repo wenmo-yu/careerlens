@@ -1,6 +1,6 @@
 # 0048. 规范终审缺口收口（B3a、R05、C2 删除传播）
 
-- 状态：Accepted。`B3b` 按规范为可选正式业务增量，未确认产品范围，保持 **deferred**；外部条件不足项保持 blocked。
+- 状态：Accepted
 - 日期：2026-12-16
 - 关联：[ADR 0041](0041-goal-plan-storage-off-by-default.md)、[ADR 0044](0044-goal-plan-redaction-on-evidence-delete.md)、[ADR 0045](0045-consistency-c1-to-c5.md)、[ADR 0047](0047-e-release-teaching-evaluation-boundary.md)
 

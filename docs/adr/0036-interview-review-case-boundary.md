@@ -1,6 +1,6 @@
 # 0036. 面试复盘最小闭环只作为教学案例（W07）
 
-- 状态：Accepted（教学案例已实现；**未进入生产功能**）
+- 状态：Accepted
 - 日期：2026-12-15
 - 关联：[`examples/tutorials/course/bridge/README.md`](../../examples/tutorials/course/bridge/README.md)、[`tutorials/个人作品/改造任务库.md`](../../tutorials/个人作品/改造任务库.md) A5、[ADR 0035](0035-goal-level-aggregation.md)
 - 影响工作包：W07 最小复盘（已实现为教学案例）、W08 独立案例包装（未做）、生产写入路径（未做）

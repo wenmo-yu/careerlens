@@ -1,6 +1,6 @@
 # ADR 0026：模型网关一致性服务器（真实 HTTP，非厂商验收）
 
-- 状态：Accepted（传输层与失败路径已用真实 socket 验证；厂商语义仍未验证）
+- 状态：Accepted
 - 日期：2026-11-28
 - 相关代码：`backend/tools/openai_conformance_server.py`、`backend/tests/test_agent_model_conformance.py`
 

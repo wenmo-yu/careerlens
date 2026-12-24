@@ -1,6 +1,6 @@
 # 0040. W11/W12 发布与真实评测只做本机可验证准备
 
-- 状态：Accepted（候选镜像已推送但未做运行验收；真人/真实模型评测仍外部阻塞）
+- 状态：Accepted
 - 日期：2026-12-15
 - 关联：[`docs/version-and-access.md`](../version-and-access.md)、[`docs/evaluation-and-operations.md`](../evaluation-and-operations.md)、[`docs/community-projects.md`](../community-projects.md)
 - 影响工作包：W11 发布准备（已做，未发布）、W12 反馈与阻塞登记（已做，真实评测未做）

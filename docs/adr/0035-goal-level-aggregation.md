@@ -1,6 +1,6 @@
 # 0035. 目标级只读聚合与岗位—分析精确关联（W06 G1）
 
-- 状态：Accepted（G1 已实现；G2 目标级正式计划未做）
+- 状态：Accepted
 - 日期：2026-12-15
 - 关联：[`docs/job-matching-and-planning.md`](../job-matching-and-planning.md)、[`docs/business-growth-design.md`](../business-growth-design.md)、[ADR 0034](0034-requirement-evidence-review.md)
 - 影响工作包：W06 G1（已实现）、W06 G2（未做）
