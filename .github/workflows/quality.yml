@@ -72,13 +72,19 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+      - name: Verify backend lockfile matches pyproject.toml
+        run: |
+          pip install uv
+          uv lock --check
       - run: pip install -e ".[dev]"
       - run: ruff check --config pyproject.toml . ../examples/tutorials
       - name: Verify self-developed runtime dependency policy (T27)
         working-directory: .
         run: python3 scripts/verify_agent_runtime_dependencies.py
       - name: Run the test suite with a coverage floor
-        run: pytest --cov --cov-report=term-missing --cov-fail-under=78
+        run: |
+          pytest --cov --cov-report=term-missing --cov-report=json:coverage.json --cov-fail-under=78
+          python ../scripts/check_coverage_floor.py coverage.json
       - name: Run offline RRF tutorial exercise with default and custom rankings
         working-directory: .
         run: |
