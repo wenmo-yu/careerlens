@@ -244,7 +244,7 @@ Web 与 Desktop 共用业务 API。同步 Copilot 使用 LangGraph，Worker 跑�
 | `backend/app/runtime/agent/privacy.py` | Agent 账户记录清理、旧证据代际脱敏与历史游标保留 |
 | `backend/app/runtime/agent/pipe_gateway.py` | 安装版 AppContainer 的管道网关，仅转发模型、工具和检查点 |
 | `backend/app/runtime/agent/cli.py` | 生产 Python Agent Core、JSONL v1、实时模型流、顺序工具调用和整轮审批续跑 |
-| `backend/app/runtime/agent/scheduler.py` | 调度器：预热/准入/租约/代际、审批恢复、schedule tick 触发、启动时唤醒对账、心跳；领取受全局/每用户并发上限约束并按用户负载公平排序；等待专家的协调者不占 pending 名额；W10 将两条 CLI 启动路径的共享环境抽成纯函数 `_agent_env`，保留 facade（ADR 0038） |
+| `backend/app/runtime/agent/scheduler.py` | 调度器：预热/准入/租约/代际、审批恢复、schedule tick 触发、启动时唤醒对账、心跳；领取受全局/每用户并发上限约束并按用户负载公平排序；父任务仍在等待专家时协调者不占 pending 名额；W10 将两条 CLI 启动路径的共享环境抽成纯函数 `_agent_env`，保留 facade（ADR 0038） |
 | `backend/app/runtime/agent/multi.py` | M6 任务树、邮箱去重、预算累计、结果投影与父取消级联 |
 | `backend/app/runtime/agent/schedule.py` | M8 计划创建、occurrence 幂等、错过策略、超额重试和授权失效暂停 |
 | `backend/app/runtime/agent/roles.py` | M8 持久角色配置、版本快照、工具 allowlist 收窄与触发；权限取交集、不提权 |

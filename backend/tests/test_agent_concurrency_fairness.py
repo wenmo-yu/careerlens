@@ -5,6 +5,7 @@ import asyncio
 import pytest
 
 from app.core.config import get_settings
+from app.models.multi import AgentTask
 from app.models.run import AgentRun
 from app.runtime.agent import multi, store
 from app.runtime.agent.scheduler import SchedulerConfig
@@ -112,33 +113,44 @@ async def test_parked_coordinator_releases_pending_seat(session_factory, monkeyp
         assert await store.available_agent_slots(session, "cap-user") == 2
 
     async with session_factory.begin() as session:
-        extra = await store.create_session(
-            session, user_id="cap-user", title="extra one",
+        tasks = await multi.list_team_tasks(
+            session, user_id="cap-user", team_id=team["team_id"],
         )
-        await store.submit_turn(
-            session, user_id="cap-user", session_id=extra.id, text="another",
-            token_id=None, request_key="p4:cap:extra-1",
+        parent_task = next(item for item in tasks if item.parent_id is None)
+        for child in (item for item in tasks if item.parent_id is not None):
+            child.status = "succeeded"
+            child.result = {"text": "done", "citations": []}
+            child_run = await session.get(AgentRun, child.run_id)
+            child_run.status = "succeeded"
+            child_run.attempts = 1
+            child_run.result = {"message": "done", "citations": [], "usage": {}}
+        await session.flush()
+        await multi.refresh_parent(
+            session, user_id="cap-user", parent_id=parent_task.id,
         )
-        assert await store.available_agent_slots(session, "cap-user") == 1
+        assert (await session.get(AgentTask, parent_task.id)).status == "succeeded"
+        # The coordinator is now waiting to resume, so it counts again.
+        assert await store.available_agent_slots(session, "cap-user") == 3
 
-    async with session_factory.begin() as session:
-        extra = await store.create_session(
-            session, user_id="cap-user", title="extra two",
-        )
-        await store.submit_turn(
-            session, user_id="cap-user", session_id=extra.id, text="again",
-            token_id=None, request_key="p4:cap:extra-2",
-        )
-        assert await store.available_agent_slots(session, "cap-user") == 0
+    for index in range(3):
+        async with session_factory.begin() as session:
+            extra = await store.create_session(
+                session, user_id="cap-user", title=f"extra {index}",
+            )
+            await store.submit_turn(
+                session, user_id="cap-user", session_id=extra.id, text=f"extra {index}",
+                token_id=None, request_key=f"p4:cap:extra-{index}",
+            )
+            assert await store.available_agent_slots(session, "cap-user") == 2 - index
 
     with pytest.raises(store.AgentQueueFull):
         async with session_factory.begin() as session:
             extra = await store.create_session(
-                session, user_id="cap-user", title="extra three",
+                session, user_id="cap-user", title="extra blocked",
             )
             await store.submit_turn(
                 session, user_id="cap-user", session_id=extra.id, text="blocked",
-                token_id=None, request_key="p4:cap:extra-3",
+                token_id=None, request_key="p4:cap:extra-blocked",
             )
 
 

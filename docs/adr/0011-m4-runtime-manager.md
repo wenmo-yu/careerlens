@@ -31,7 +31,7 @@
 - 全局同时执行的 agent Run 上限 `agent_max_running`（默认 2）；单用户同时执行上限 `agent_max_running_per_user`（默认 2），超过上限的用户让出槽位。
 - 同一会话同一时刻只允许一个执行中的 Run；不同会话可并行。
 - 可领取队列先按用户当前运行数升序（更空闲的用户优先），再按 `created_at, id` 先进先出；用户级 pending 上限防堆积。
-- 等待专家结果的协调者 Run（`status=interrupted, error_code=awaiting_experts`）不占执行槽，也不占每用户 pending 名额；其排队子任务各自占名额；团队完成后协调者恢复为可领取状态。
+- 等待专家结果的协调者 Run（`status=interrupted, error_code=awaiting_experts`，且关联父任务仍为 `waiting`）不占执行槽，也不占每用户 pending 名额；其排队子任务各自占名额；团队完成后父任务离开 `waiting`，协调者恢复计入 pending 并可被领取。
 - 无可领取 Run 时立即返回，不占并发槽；领取失败不永久占用会话锁。
 
 ### 5. 退避与补充
