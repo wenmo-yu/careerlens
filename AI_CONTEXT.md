@@ -14,7 +14,7 @@
 | 仓库 | https://github.com/wenmo-yu/careerlens |
 | 公开教程站 | https://wenmo-yu.github.io/careerlens/ |
 | 最新公开提交 | 以远端 `main`、对应 GitHub Actions 和 Pages 部署记录为准 |
-| 验证基线 | Quality Gate 七个 job，后端覆盖率门槛 78%。Desktop Host 和 Docsify Pages 独立运行，实时结果按对应提交查询 |
+| 验证基线 | Quality Gate 七个 job：后端总覆盖率门槛 78% + 关键包下限（`scripts/check_coverage_floor.py`）+ `uv lock --check`；Desktop Host 和 Docsify Pages 独立运行，实时结果按对应提交查询 |
 | 默认可运行方式 | Web 用 Docker Compose 和 Demo。Windows `desktop/scripts/start.ps1` 启动 Tauri、SQLite、API、Worker 和 scheduler |
 | 交付边界 | Windows 有源码与独立安装预览流程。成熟度、签名及外部服务验收范围见 `ROADMAP.md` |
 | 当前状态 | 以远端 `main`、Actions 与 Pages 为准 |
@@ -258,6 +258,8 @@ Web 与 Desktop 共用业务 API。同步 Copilot 使用 LangGraph，Worker 跑�
 | `backend/tests/test_agent_audit_regressions.py` | 第二轮审计回归，覆盖调度隔离、组合恢复、终态权限、职业工具与网关转发 |
 | `backend/tests/test_agent_third_audit.py` | 第三轮回归，覆盖并发管道、多层专家、52 轮历史约束、配额与调度健康 |
 | `backend/tests/test_agent_concurrency_fairness.py` | 并发与公平回归：每用户执行上限、跨用户最少运行优先、等待专家协调者释放 pending 名额 |
+| `backend/tests/test_coverage_floor.py` | 覆盖率下限脚本：包级聚合、缺包/空包失败、CLI 退出码 |
+| `backend/tests/test_dependency_sync.py` | 版本与锁文件一致性：`pyproject.toml` / `uv.lock` / `frontend/package.json` |
 | `backend/migrations/versions/a4b5c6d7e8f9_agent_memory_results.py` | 会话记忆、可分页工具结果和子团队所属专家 |
 | `backend/migrations/versions/b6c7d8e9f0a1_prune_deleted_agent_data.py` | 补清升级前已注销账号的 Agent 记录及旧证据代际正文 |
 | `backend/tools/sandbox_stage.py` | 暂存解释器本体 + site-packages + app 到 %LOCALAPPDATA% 并授权（非 venv） | 需提权做 loopback 豁免 |
@@ -486,6 +488,7 @@ HTTP/MCP 请求
 | `eval/README.md` / `eval/datasets/` / `eval/baselines/` | 评测说明、数据集、基线快照 |
 | `scripts/docker-smoke.ps1` | 一次性合成资料全栈冒烟；覆盖导入→画像→岗位→报告→对话、双 Worker、SSE、Wiki、清理 |
 | `scripts/verify_agent_runtime_dependencies.py` | T27 依赖边界：拒绝 Pi / OpenAI Agents SDK 依赖与 vendored 目录 |
+| `scripts/check_coverage_floor.py` | 关键包覆盖率下限（`app/runtime/agent`、`app/services`、`app/core`、`app/retrieval`、`app/evaluation`） |
 | `browser-helper/` | 浏览器采集扩展：manifest、popup、采集与截图脚本、测试 |
 | `.github/workflows/quality.yml` | PR/main 的后端、前端、Docker 冒烟质量门禁 |
 | `.github/workflows/docs-pages.yml` | Docsify 打包与 GitHub Pages 部署 |

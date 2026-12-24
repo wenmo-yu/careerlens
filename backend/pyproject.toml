@@ -64,12 +64,12 @@ pythonpath = ["."]
 
 [tool.coverage.run]
 source = ["app"]
-# Migrations are exercised by tests/test_migrations.py but their bodies are
-# declarative; counting them would inflate the number without adding signal.
-# sandbox.py is Windows-only: on Linux nearly every branch is unreachable, so it
-# would drag the floor down without measuring anything. It is covered by
-# tests/test_sandbox.py in the Windows CI job and by the T14/T16 probe.
-omit = ["app/evaluation/cli.py", "app/runtime/sandbox.py"]
+# sandbox.py is Windows-only (ctypes Win32/AppContainer): on Linux nearly every
+# branch is unreachable, so counting it would only drag the aggregate floor down.
+# It is exercised by tests/test_sandbox.py in the Windows agent-runtime-windows
+# job and the T14/T16 probe; this Linux-only omission is the sole exception.
+# app/evaluation/cli.py is now measured (regression gate tests cover it).
+omit = ["app/runtime/sandbox.py"]
 
 [tool.coverage.report]
 skip_covered = true

@@ -2,7 +2,9 @@ import json
 from pathlib import Path
 
 import httpx
+import pytest
 
+from app.evaluation import cli as evaluation_cli
 from app.evaluation import evaluate_regression
 from app.evaluation.cli import main as regression_main
 from app.llm.provider import OpenAICompatibleProvider
@@ -80,6 +82,86 @@ def test_regression_cli_returns_success_for_frozen_sample(tmp_path):
     )
     assert exit_code == 0
     assert (tmp_path / "result.json").exists()
+
+
+def test_regression_cli_reports_failed_gate_and_writes_output(tmp_path, monkeypatch):
+    project = Path(__file__).parents[2]
+    metrics = {
+        "profile_extraction_f1": 0.5,
+        "evidence_recall_at_k": 1.0,
+        "supported_claim_rate": 0.6,
+        "requirement_matching_f1": 1.0,
+    }
+    monkeypatch.setattr(evaluation_cli, "run_evaluation", lambda _dataset: (metrics, None))
+    output = tmp_path / "failed.json"
+    exit_code = regression_main(
+        [
+            "--dataset",
+            str(project / "eval" / "datasets" / "careerlens-baseline-v1.json"),
+            "--baseline",
+            str(project / "eval" / "baselines" / "careerlens-baseline-v1.json"),
+            "--output",
+            str(output),
+        ]
+    )
+    assert exit_code == 1
+    payload = json.loads(output.read_text(encoding="utf-8"))
+    assert payload["status"] == "failed"
+    assert {item["metric"] for item in payload["failures"]} == {
+        "profile_extraction_f1",
+        "supported_claim_rate",
+    }
+    assert payload["dataset_sha256"]
+
+
+def test_regression_cli_rejects_baseline_for_another_dataset(tmp_path):
+    project = Path(__file__).parents[2]
+    baseline = json.loads(
+        (project / "eval" / "baselines" / "careerlens-baseline-v1.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    baseline["dataset"] = "some-other-dataset"
+    baseline_path = tmp_path / "wrong-baseline.json"
+    baseline_path.write_text(json.dumps(baseline), encoding="utf-8")
+    with pytest.raises(ValueError, match="Baseline targets"):
+        regression_main(
+            [
+                "--dataset",
+                str(project / "eval" / "datasets" / "careerlens-baseline-v1.json"),
+                "--baseline",
+                str(baseline_path),
+            ]
+        )
+
+
+def test_regression_cli_runs_without_output_file(tmp_path, monkeypatch, capsys):
+    project = Path(__file__).parents[2]
+    monkeypatch.setattr(
+        evaluation_cli,
+        "run_evaluation",
+        lambda _dataset: (
+            {
+                "profile_extraction_f1": 1.0,
+                "evidence_recall_at_k": 1.0,
+                "supported_claim_rate": 1.0,
+                "requirement_matching_f1": 1.0,
+            },
+            None,
+        ),
+    )
+    exit_code = regression_main(
+        [
+            "--dataset",
+            str(project / "eval" / "datasets" / "careerlens-baseline-v1.json"),
+            "--baseline",
+            str(project / "eval" / "baselines" / "careerlens-baseline-v1.json"),
+        ]
+    )
+    assert exit_code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["status"] == "passed"
+    assert payload["failures"] == []
 
 
 def test_otlp_header_parser_ignores_invalid_items():

@@ -5,25 +5,27 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
+    ignore:
+      # Major action upgrades are evaluated in the quarterly batch with CI.
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
 
   # uv, not pip: backend/uv.lock is what the Docker image syncs from, so that
   # is the lockfile updates must touch.
   - package-ecosystem: uv
     directory: /backend
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     open-pull-requests-limit: 5
     groups:
       python-patch:
         applies-to: version-updates
         update-types: [patch]
     ignore:
-      # These are pinned to a major on purpose; a jump needs a migration, not an
-      # automatic PR that turns the quality gate red overnight.
-      - dependency-name: langgraph
-        update-types: [version-update:semver-major]
-      - dependency-name: mcp
+      # Non-security major jumps (langgraph, mcp, ...) need a migration and are
+      # evaluated quarterly in one batch. Security advisories still come from
+      # the separate Dependency Audit workflow, not from Dependabot majors.
+      - dependency-name: "*"
         update-types: [version-update:semver-major]
 
   # Tauri/Rust host dependencies. Tauri major upgrades need a desktop smoke
@@ -38,16 +40,13 @@ updates:
         applies-to: version-updates
         update-types: [patch]
     ignore:
-      - dependency-name: tauri
-        update-types: [version-update:semver-major]
-      - dependency-name: tauri-build
+      - dependency-name: "*"
         update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /frontend
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     open-pull-requests-limit: 5
     groups:
       next:
@@ -55,3 +54,7 @@ updates:
       frontend-patch:
         applies-to: version-updates
         update-types: [patch]
+    ignore:
+      # Next/React/Tailwind majors are frozen pending a quarterly batch review.
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]

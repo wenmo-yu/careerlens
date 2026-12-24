@@ -53,6 +53,17 @@ CI 里这两条在独立的 `Dependency Audit` 工作流中运行，每周与依
 
 后端镜像使用 uv 两阶段构建并消费 `backend/uv.lock`（`uv sync --frozen`），依赖版本可复现。`INSTALL_ML`、`INSTALL_MULTIMODAL`、`INSTALL_OBSERVABILITY` 构建参数分别启用对应 extra；默认镜像只装核心依赖。修改 `pyproject.toml` 后须同步更新 `uv.lock`，否则 `--frozen` 构建会失败。
 
+## 依赖与版本升级策略
+
+- **已验证组合**：CI 使用 Python 3.12（项目支持 3.11+）、Node 22 + pnpm 10、PostgreSQL 17；后端依赖以 `backend/uv.lock` 为准，前端以 `frontend/pnpm-lock.yaml` 为准，桌面以 `desktop/src-tauri/Cargo.lock` 为准。当前主要技术栈是 LangGraph 1.x、FastAPI 0.115+、SQLAlchemy 2.0.36+、Next.js 16、React 19、Tailwind CSS v4、Tauri 2。文档只承诺这些经过 CI 验证的组合，不追“永远最新”。
+- **锁文件必须同步**：Quality Gate 在 `backend-quality` 运行 `uv lock --check`；前端 job 使用 `pnpm install --frozen-lockfile`；镜像构建使用 `uv sync --frozen`；`backend/tests/test_dependency_sync.py` 校验 `pyproject.toml`、`uv.lock` 与 `frontend/package.json` 的版本号及 `requires-python` 一致。
+- **升级节奏**：安全补丁与 Dependency Audit 告警优先立即处理；非安全 patch/minor 由 Dependabot 月度分组 PR 处理；非安全 major（LangGraph、MCP、Next、Tauri 等）暂停自动升级，按季度集中评估并附迁移说明，不自动合并。
+- **合并门槛**：任何依赖升级 PR 必须通过 Quality Gate 的后端、前端、桌面构建与 Docker 冒烟；涉及模型或检索依赖时，再跑一次冻结回归门禁，不只看单测绿灯。
+
+## 覆盖率口径
+
+整体覆盖率下限 78% 由 `pytest --cov-fail-under=78` 执行；`scripts/check_coverage_floor.py` 再守住关键包下限（`app/runtime/agent` ≥80%、`app/services` ≥84%、`app/core` ≥84%、`app/retrieval` ≥77%、`app/evaluation` ≥85%）。`app/evaluation/cli.py` 已纳入统计；`app/runtime/sandbox.py` 只在 Windows 可执行，由 Windows job 的 `tests/test_sandbox.py` 与沙箱探针覆盖，Linux 聚合不计入，理由写在 `backend/pyproject.toml`。下限只升不降，不能为让失败的 PR 通过而下调。
+
 ## 常见排查路径
 
 | 现象 | 优先检查 |

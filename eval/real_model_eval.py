@@ -415,11 +415,12 @@ backend/.venv/Scripts/python.exe eval/real_model_eval.py \\
 async def _run(args) -> dict:
     dataset = _load_dataset(Path(args.dataset))
     _configure_environment(args)
+    from httpx import ASGITransport, AsyncClient
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
     from app.core.database import Base, get_session
     from app.graph.career import build_career_graph
     from app.main import app
-    from httpx import ASGITransport, AsyncClient
-    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
     engine = create_async_engine(os.environ["DATABASE_URL"])
     factory = async_sessionmaker(engine, expire_on_commit=False)
