@@ -43,6 +43,9 @@ from app.runtime.store import (
 from app.security.auth import account_was_deleted
 from app.services.citations import supported_references
 
+# A coordinator parks in this state while its experts run; it holds no compute.
+AWAITING_EXPERTS = "awaiting_experts"
+
 # Must stay in sync with contracts/agent-runtime-v1.json (asserted in tests).
 RUN_EVENT_KINDS = (
     "run.queued",
@@ -285,7 +288,11 @@ async def submit_turn(
 
 
 async def available_agent_slots(session: AsyncSession, user_id: str) -> int:
-    """Caller holds the user admission lock when reserving a batch."""
+    """Caller holds the user admission lock when reserving a batch.
+
+    A parked coordinator waiting for experts owns no compute and releases its
+    pending seat; its queued children still consume seats individually.
+    """
     pending = await session.scalar(
         select(func.count())
         .select_from(AgentRun)
@@ -293,6 +300,11 @@ async def available_agent_slots(session: AsyncSession, user_id: str) -> int:
             AgentRun.user_id == user_id,
             AgentRun.executor_kind == "agent",
             AgentRun.status.not_in(TERMINAL),
+            or_(
+                AgentRun.status != "interrupted",
+                AgentRun.error_code.is_(None),
+                AgentRun.error_code != AWAITING_EXPERTS,
+            ),
         )
     )
     return max(0, get_settings().agent_pending_per_user - (pending or 0))
@@ -336,9 +348,15 @@ async def _append(
 
 
 async def claim_agent_run(
-    session: AsyncSession, *, owner: str, max_running: int
+    session: AsyncSession, *, owner: str, max_running: int,
+    max_running_per_user: int | None = None,
 ) -> AgentClaim | None:
-    """CAS-claim one queued agent run, respecting admission and session exclusivity."""
+    """CAS-claim one queued agent run, respecting admission and session exclusivity.
+
+    Users with fewer running runs are served first, then FIFO. Within one user
+    at most ``max_running_per_user`` runs execute at once, so a multi-expert
+    team cannot monopolize every global slot while another account waits.
+    """
 
     # Reserve the instance admission row before counting runs. An empty user
     # id is reserved for this internal lock and cannot be issued an API token.
@@ -393,6 +411,9 @@ async def claim_agent_run(
     if sum(status == "running" for _, status in active) >= max_running:
         return None
     busy_sessions = {session_id for session_id, _ in active if session_id}
+    if max_running_per_user is None:
+        max_running_per_user = get_settings().agent_max_running_per_user
+    max_running_per_user = max(1, max_running_per_user)
 
     older = aliased(AgentRun)
     has_predecessor = select(older.id).where(
@@ -408,6 +429,18 @@ async def claim_agent_run(
         AgentTask.run_id == AgentRun.id,
         AgentTask.status == "waiting",
     ).exists()
+    running_run = aliased(AgentRun)
+    user_running = (
+        select(func.count())
+        .select_from(running_run)
+        .where(
+            running_run.executor_kind == "agent",
+            running_run.status == "running",
+            running_run.user_id == AgentRun.user_id,
+        )
+        .correlate(AgentRun)
+        .scalar_subquery()
+    )
     query = (
         select(AgentRun)
         .options(undefer(AgentRun.payload))
@@ -416,12 +449,15 @@ async def claim_agent_run(
             AgentRun.status.in_(ACTIVE_QUEUE),
             ~has_predecessor,
             ~waiting_for_dependency,
+            user_running < max_running_per_user,
         )
     )
     if busy_sessions:
         query = query.where(AgentRun.session_id.not_in(busy_sessions))
     run = await session.scalar(
-        query.order_by(AgentRun.created_at, AgentRun.id).limit(1).with_for_update(skip_locked=True)
+        query.order_by(user_running, AgentRun.created_at, AgentRun.id)
+        .limit(1)
+        .with_for_update(skip_locked=True)
     )
     if run is None:
         return None

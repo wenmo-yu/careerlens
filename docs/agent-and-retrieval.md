@@ -53,6 +53,14 @@ flowchart LR
 - **专家子任务与持久角色**：子角色没有 `load_skill` 工具，系统提示直接注入该角色的技能全文（如 researcher 得 `evidence_audit`，reviewer 得 `citation_review`）。
 - `GET /api/v1/runtime/capabilities` 的 `skills` 返回技能目录摘要（id、名称、描述、意图、角色、推荐工具），不暴露任何读写权限。 `delegation_playbook` 同时约定两轮委派（等待第一批结束后再发下一批）与同批专家 `depends_on` 依赖的用法。
 
+## Agent 并发与资源公平
+
+准入按用户计算 pending 名额（`AGENT_PENDING_PER_USER`，默认 6）。等待专家完成的协调者 Run 处于 `interrupted / awaiting_experts`，它已释放执行资源，因此不占 pending 名额；其排队子任务各自占一个名额。例如一支 3 专家团队在待专家阶段占 3 个名额，而不是 4 个。协调者在所有专家结束后恢复为可领取状态，并继续受同一上限约束。
+
+同时执行受全局 `AGENT_MAX_RUNNING`（默认 2）与每用户 `AGENT_MAX_RUNNING_PER_USER`（默认 2）双重限制。调度器在可领取的 Run 中先选当前运行数更少的用户，再按 `created_at, id` 先进先出；某用户达到并发上限后，其他用户的排队任务优先获得槽位。同一会话同一时刻仍只允许一个执行中的 Run，等待依赖或会话占用的 Run 在排序前即被排除。
+
+同一批无依赖的专家可以并行，默认最多同时跑 2 个，其余排队；带 `depends_on` 的专家只有在所有前置任务成功后才进入可领取状态。需要跨轮交接时，主 Agent 等第一批结束后再发起下一批委派。
+
 ## 引用记录里有什么
 
 Agent 每轮结束后，`citations` 里的每条记录都写成同一个结构，**四个维度分开**，不合并成一个 "supported"：

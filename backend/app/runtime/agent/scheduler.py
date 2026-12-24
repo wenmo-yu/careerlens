@@ -64,6 +64,7 @@ ALLOWED_EVENTS = {
 @dataclass
 class SchedulerConfig:
     max_running: int = 2
+    max_running_per_user: int = 2
     warm_target: int = 1
     warm_max: int = 2
     total_cap: int = 6
@@ -80,6 +81,7 @@ class SchedulerConfig:
         settings = get_settings()
         return cls(
             max_running=settings.agent_max_running,
+            max_running_per_user=settings.agent_max_running_per_user,
             warm_target=settings.agent_warm_target,
             warm_max=settings.agent_warm_max,
             total_cap=settings.agent_total_cap,
@@ -297,6 +299,7 @@ class AgentScheduler:
                 if not saturated:
                     claim = await store.claim_agent_run(
                         session, owner=self.owner, max_running=self.config.max_running,
+                        max_running_per_user=self.config.max_running_per_user,
                     )
                 if due:
                     await process_heartbeat.beat(session, "scheduler", self.owner, dispatch_ok=True)
@@ -753,7 +756,7 @@ class AgentScheduler:
                 AgentRun.id == claim.run_id,
                 AgentRun.fencing_token == claim.fencing_token,
                 AgentRun.status == "interrupted",
-                AgentRun.error_code == "awaiting_experts",
+                AgentRun.error_code == store.AWAITING_EXPERTS,
             )) is not None
 
     async def _approval_is_valid(
