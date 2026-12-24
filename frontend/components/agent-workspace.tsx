@@ -810,7 +810,17 @@ function Workbench({ userId }: { userId: string }) {
             <ul className="agent-list">{tasks.filter((task) => task.team_id === teamId || nestedTeams.has(task.team_id)).map((task) => <li key={task.id} className={task.parent_id ? "agent-child" : undefined}>
               <strong>{task.title || task.role}</strong>
               {task.owner_task_id && <small>由 {tasks.find((item) => item.id === task.owner_task_id)?.title ?? "上一级专家"} 委派</small>}
-              <small>{statusLabel[task.status] || task.status}</small>
+              {(() => {
+                const deps = Array.isArray(task.budget?.depends_on)
+                  ? task.budget.depends_on.map(String)
+                  : [];
+                return <>
+                  {deps.length > 0 && <small>前置专家：{deps.join("、")}</small>}
+                  <small>{task.status === "waiting" && deps.length > 0
+                    ? "等待前置专家"
+                    : statusLabel[task.status] || task.status}</small>
+                </>;
+              })()}
               {typeof task.result.text === "string" && task.result.text && <details><summary>查看结果</summary><p>{task.result.text}</p></details>}
               {task.parent_id && ["queued", "running", "waiting"].includes(task.status) &&
                 <button type="button" className="secondary" onClick={() => void actOnTask(task, false)}>取消专家任务</button>}

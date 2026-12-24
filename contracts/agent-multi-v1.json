@@ -14,7 +14,18 @@
     "max_expert_depth": 2,
     "max_children_per_batch": 3,
     "linked_coordinator_field": "owner_task_id",
-    "capacity_error_details": ["available_children"]
+    "capacity_error_details": ["available_children"],
+    "dependencies": {
+      "field": "depends_on",
+      "scope": "roles in the same batch",
+      "max_per_expert": 3,
+      "rules": [
+        "must reference another role in the same batch and be acyclic",
+        "dependent run stays waiting until every prerequisite task succeeds",
+        "prerequisite projections are appended to the dependent input before first claim",
+        "failed or cancelled prerequisites mark dependents failed with dependency_failed and cancel their queued runs"
+      ]
+    }
   },
   "rules": [
     "Children receive separate agent sessions; child histories are never merged into the parent or siblings.",
@@ -23,7 +34,8 @@
     "Cancelling a parent cancels every descendant task and each queued or running agent run.",
     "Budget is cumulative across attempts; a restart or provider usage gap never resets it.",
     "A repeated sync of the same run/attempt is deduplicated by (last_run_id,last_attempt), so scheduler retry cannot double-count tokens.",
-    "Role tool scopes are enforced by the gateway, not by model-supplied arguments."
+    "Role tool scopes are enforced by the gateway, not by model-supplied arguments.",
+    "Optional depends_on orders experts within one batch: dependents wait for prerequisite success, receive bounded prerequisite projections, and fail with dependency_failed if a prerequisite fails."
   ],
   "mailbox": {
     "idempotency_key": ["team_id", "message_key"],

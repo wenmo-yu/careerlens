@@ -51,7 +51,7 @@ flowchart LR
 - **Copilot**：按已识别意图把对应技能注入 `compose_answer` 系统提示；确定性 `compose_gap_answer` 与范围外/澄清节点不加载技能。
 - **Agent 主循环**：系统提示附技能索引与 `delegation_playbook`；需要完整步骤时调用只读工具 `load_skill(skill_id)`，返回指令、输出约束与推荐工具。
 - **专家子任务与持久角色**：子角色没有 `load_skill` 工具，系统提示直接注入该角色的技能全文（如 researcher 得 `evidence_audit`，reviewer 得 `citation_review`）。
-- `GET /api/v1/runtime/capabilities` 的 `skills` 返回技能目录摘要（id、名称、描述、意图、角色、推荐工具），不暴露任何读写权限。
+- `GET /api/v1/runtime/capabilities` 的 `skills` 返回技能目录摘要（id、名称、描述、意图、角色、推荐工具），不暴露任何读写权限。 `delegation_playbook` 同时约定两轮委派（等待第一批结束后再发下一批）与同批专家 `depends_on` 依赖的用法。
 
 ## 引用记录里有什么
 
