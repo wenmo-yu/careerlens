@@ -15,6 +15,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import skills
 from app.llm.provider import LLMProvider
 from app.models.agent import AgentApproval, AgentArtifact, AgentToolLedger
 from app.models.audit import AuditEvent
@@ -80,6 +81,23 @@ def digest_args(args: dict) -> str:
 
     canonical = json.dumps(args, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+async def _load_skill(
+    _session: AsyncSession, _user_id: str, args: dict[str, Any], _context: ToolContext,
+) -> dict:
+    skill = skills.get_skill(str(args.get("skill_id", "")).strip())
+    if skill is None:
+        raise ToolRejected("unknown_skill", "Skill is not registered")
+    return {
+        "id": skill.id,
+        "name": skill.name,
+        "description": skill.description,
+        "version": skill.version,
+        "instructions": skill.instructions,
+        "output_contract": skill.output_contract,
+        "recommended_tools": list(skill.tools),
+    }
 
 
 async def _search_evidence(
@@ -447,6 +465,21 @@ TOOLS.update({
     )
     for handler, description, properties, required in career_tools.WRITE_SPECS
 })
+
+
+TOOLS["load_skill"] = ToolSpec(
+    name="load_skill",
+    description="Load the full instructions and output contract of a named career skill.",
+    schema={
+        "type": "object",
+        "properties": {"skill_id": {"type": "string", "minLength": 1, "maxLength": 64}},
+        "required": ["skill_id"],
+        "additionalProperties": False,
+    },
+    side_effect="read",
+    scope="read",
+    handler=_load_skill,
+)
 
 
 def definitions() -> list[dict]:

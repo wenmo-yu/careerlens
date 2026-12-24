@@ -31,6 +31,28 @@ flowchart LR
 
 每轮从持久化消息表装配近期历史，图状态存活到本次请求结束。识别不出的问法可走结构化只读分类（分类器可输出 `off_topic`），指代不明时会请用户补充名称；规则先命中问候或明显无关线索（天气、写代码等）时直接进入 `scope_guard`，跳过检索且不把画像证据挂到回复上。Agent 侧系统指令也要求：与职业无关的请求直接说明处理范围，不为其调用工具。画像修正经独立 API 确认。答案和报告校验引用 ID，画像中的模型候选还要核对引文的位置。`AI_FAILURE_POLICY` 决定模型调用失败时返回错误还是降级结果。
 
+## Skill 层：可版本化的任务 playbook
+
+技能（Skill）是「怎么做」的说明与输出约束，不是新能力：它不能扩大角色工具白名单、不能授予写权限，也不能绕过工具审批与账本。内置技能以 JSON 文件存放在 [`backend/app/skills/builtin/`](../backend/app/skills/builtin)，加载时校验字段、唯一 id、意图归属与工具名。
+
+| 技能 | 主要用途 | Copilot 意图 | 注入角色 |
+| --- | --- | --- | --- |
+| `evidence_audit` | 把结论回溯到 Evidence，并区分原文支持、仅关联与无证据 | `evidence_explanation` | `researcher` / `evidence_researcher` |
+| `profile_review` | 画像问答；只基于已有证据改写简历或面试故事 | `profile_question` | — |
+| `gap_and_next_step` | 用已确认缺口与学习记录给出可执行的下一步 | `skill_gap` | `learning_planner` |
+| `direction_review` | 给出 2–3 个有证据支撑的方向与验证动作 | `career_direction` | — |
+| `job_match_review` | 按必需项、加分项与未知项解读岗位匹配 | — | `job_analyst` |
+| `citation_review` | 逐条核对引用与结论，标出需删除或降级的句子 | — | `reviewer` / `evidence_reviewer` |
+| `synthesis_brief` | 综合多方结果，分开已核验事实、自陈与推断 | — | `synthesizer` / `career_coach` |
+| `delegation_playbook` | 主 Agent 何时委派、如何写子任务输入与验收标准 | — | `assistant`（主 Agent） |
+
+接入方式：
+
+- **Copilot**：按已识别意图把对应技能注入 `compose_answer` 系统提示；确定性 `compose_gap_answer` 与范围外/澄清节点不加载技能。
+- **Agent 主循环**：系统提示附技能索引与 `delegation_playbook`；需要完整步骤时调用只读工具 `load_skill(skill_id)`，返回指令、输出约束与推荐工具。
+- **专家子任务与持久角色**：子角色没有 `load_skill` 工具，系统提示直接注入该角色的技能全文（如 researcher 得 `evidence_audit`，reviewer 得 `citation_review`）。
+- `GET /api/v1/runtime/capabilities` 的 `skills` 返回技能目录摘要（id、名称、描述、意图、角色、推荐工具），不暴露任何读写权限。
+
 ## 引用记录里有什么
 
 Agent 每轮结束后，`citations` 里的每条记录都写成同一个结构，**四个维度分开**，不合并成一个 "supported"：

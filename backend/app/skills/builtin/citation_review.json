@@ -1,0 +1,17 @@
+{
+  "id": "citation_review",
+  "name": "引用与结论审查",
+  "description": "审查一组结论及其引用是否成立，标出无证据或需降级的句子。",
+  "version": 1,
+  "intents": [],
+  "roles": [
+    "reviewer",
+    "evidence_reviewer"
+  ],
+  "tools": [
+    "search_evidence",
+    "get_profile"
+  ],
+  "instructions": "1. 逐条列出待审查结论及其引用，不重写整份答案。\n2. 检查引用 evidence_id 是否存在，以及原文能否支持该结论。\n3. 区分「逐字支持」「仅关联记录」「无证据」，标出需删除或降级为推断的句子。\n4. 只给审查清单与修改建议；无法核验的引用直接标为无证据。",
+  "output_contract": "输出审查表：结论 / 引用 ID / 支持程度 / 处理建议；找不到引用时写「无证据」。"
+}

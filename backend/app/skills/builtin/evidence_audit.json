@@ -1,0 +1,20 @@
+{
+  "id": "evidence_audit",
+  "name": "证据核查与引用解释",
+  "description": "解释画像结论或匹配判断时，先定位对应 Evidence，再区分事实、自陈与推断。",
+  "version": 1,
+  "intents": [
+    "evidence_explanation"
+  ],
+  "roles": [
+    "researcher",
+    "evidence_researcher"
+  ],
+  "tools": [
+    "search_evidence",
+    "get_evidence",
+    "get_profile"
+  ],
+  "instructions": "1. 先把用户问题拆成一条要核对的结论，例如「会 LangGraph」或「缺少 Kubernetes 证据」。\n2. 调用检索/证据工具找到最相关的 1-3 条 Evidence，保留 evidence_id 与原文片段。\n3. 区分三种口径：证据逐字支持、仅有关联记录、没有证据。\n4. 只解释用户问到的结论，不扩展到未被问及的技能；找不到证据时直接说明无法确认，并建议补充什么材料。",
+  "output_contract": "每条结论后用 [Evidence: ID] 标注；原文片段与推断分开写；没有证据的断言不写。"
+}

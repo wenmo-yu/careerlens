@@ -1,0 +1,23 @@
+{
+  "id": "gap_and_next_step",
+  "name": "缺口核对与下一步计划",
+  "description": "基于岗位分析与学习记录说明已确认缺口、待核实要求与可执行下一步。",
+  "version": 1,
+  "intents": [
+    "skill_gap"
+  ],
+  "roles": [
+    "learning_planner"
+  ],
+  "tools": [
+    "search_evidence",
+    "get_profile",
+    "get_learning_plan",
+    "propose_learning_plan",
+    "get_learning_progress",
+    "list_learning_plans",
+    "read_tool_result"
+  ],
+  "instructions": "1. 若已有岗位分析，优先使用其中用户确认的缺口、待核实项与 learning_path；不要把未确认的未知项说成缺口。\n2. 区分「已确认缺口」「部分支持仍需加强」「待核实要求」。\n3. 下一步计划要可执行：阶段目标、每周时间预算、验收证据；课程只能来自本地目录，不编造外部链接或承诺录用结果。\n4. 需要修改长期学习计划时，先给草案并等待用户确认。",
+  "output_contract": "按「已确认缺口 / 待核实 / 下一步」分组；计划含周数与验收方式；不承诺录用。"
+}

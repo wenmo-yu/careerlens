@@ -1,0 +1,20 @@
+{
+  "id": "synthesis_brief",
+  "name": "多方结果综合",
+  "description": "合并多份证据或专家意见，区分事实、自陈与推断并给出下一步。",
+  "version": 1,
+  "intents": [],
+  "roles": [
+    "synthesizer",
+    "career_coach"
+  ],
+  "tools": [
+    "search_evidence",
+    "get_profile",
+    "read_tool_result",
+    "get_job_analysis",
+    "get_learning_plan"
+  ],
+  "instructions": "1. 先区分已核验事实、用户自陈与推断；合并重复结论，冲突处标出并说明采信依据。\n2. 引用只使用给定证据中存在的 evidence_id；不得引入新事实或新经历。\n3. 给出 1-3 条可执行下一步，并注明仍待确认的信息。",
+  "output_contract": "结构化小标题：已核验事实 / 仍待确认 / 下一步；每条事实附 evidence_id。"
+}

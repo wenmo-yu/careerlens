@@ -1,0 +1,25 @@
+{
+  "id": "job_match_review",
+  "name": "岗位匹配解读",
+  "description": "按必需项、加分项与未知项解读岗位匹配，区分未提及与明确不会。",
+  "version": 1,
+  "intents": [],
+  "roles": [
+    "job_analyst"
+  ],
+  "tools": [
+    "search_evidence",
+    "get_evidence",
+    "get_profile",
+    "get_job_requirements",
+    "get_job_analysis",
+    "compare_jobs",
+    "analyze_skill_gap",
+    "list_saved_jobs",
+    "get_saved_job",
+    "list_job_analyses",
+    "read_tool_result"
+  ],
+  "instructions": "1. 解读岗位匹配时按必需项/加分项/未知项分类，逐项给出状态与 evidence_id。\n2. 把「用户未提及」与「明确不会」分开，不把缺失证据当成能力不足。\n3. 缺口只基于用户确认的评估；不替用户做结论，不输出录用概率。\n4. 需要新分析时先说明输入与预算，写入类动作等待用户确认。",
+  "output_contract": "使用岗位分析中的状态词与引用；每条判断附 evidence_id 或说明暂无证据。"
+}

@@ -4,6 +4,7 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+- 新增任务技能（Skill）层：`backend/app/skills/` 提供只读、文件化的 JSON 技能注册表（校验字段、唯一 id、意图归属）与 8 个内置技能（证据核查、画像问答与经历改写、缺口与下一步、方向评估、岗位匹配解读、引用审查、综合、主 Agent 委派手册）；Copilot 按意图把技能注入回答系统提示；Agent 主循环获得技能索引与 `delegation_playbook` 并通过只读 `load_skill` 工具按需加载；专家子任务与持久角色按其角色注入对应技能全文；`/api/v1/runtime/capabilities` 增加 `skills` 目录。技能不能扩大工具白名单、授予写权限或绕过审批。新增 `tests/test_skills.py` 覆盖映射、角色注入、工具调用与非法技能校验。
 - 意图识别补范围外分支：Copilot 新增 `off_topic` 意图与 `scope_guard` 节点，问候、天气、写代码等无关问题不再检索证据或硬套画像作答；规则先命中明显范围外线索，结构化分类器新增只读 `off_topic` 输出，追问沿用上一轮的范围外判定；Agent 系统指令要求无关请求直接说明范围、不调用工具。新增回归测试覆盖天气、问候、写代码与正常职业问答及结构化分类。
 - 无障碍语义修正：四关互动实验卡片标题由 h3 调整为 h2；学习中心右侧提示区的 `aside` 改为普通容器；工作台画像/岗位/成长/Agent 分区补齐中间标题层级，任务概览与质量评测概览标题改为 h2，后台任务与质量评测页保留单一 h1；`path-card`、`telemetry-card` 与 Agent 会话/任务侧栏由 `aside` 改为 `section`。axe-core 扫描全部 16 条公开路由 0 违规；静态 E2E 14/14、完整 E2E 18 passed / 1 skipped。
 

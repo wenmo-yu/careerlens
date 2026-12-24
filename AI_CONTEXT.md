@@ -78,6 +78,7 @@ Web 与 Desktop 共用业务 API。同步 Copilot 使用 LangGraph，Worker 跑�
 | `frontend/lib/desktop.ts` | Tauri 本机身份桥接、连接选择、自启和通知 | `desktop_session` 只授予内嵌前端 |
 | `backend/app/runtime/daemon/` | 用户级 daemon：单实例、进程监督、Job Object、管道控制面 | 只管进程；不持业务事实，不跑 Agent Loop |
 | `backend/app/runtime/agent/` | M3–M8 agent plane：会话、capability、CLI、预热池、调度器、模型网关、工具账本、任务树、计划 | 不生成业务事实；Run/事件/审批的唯一权威仍是数据库 |
+| `backend/app/skills/` | 任务技能注册表与 8 个内置 JSON playbook：Copilot 按意图注入、Agent 系统提示索引 + `load_skill` 只读工具、子角色/持久角色按角色注入；校验唯一 id/意图/结构 | 只是说明与输出约束，不扩大工具白名单、不授予写权限、不绕过审批 |
 | `tutorials/` | 零基础课程正文与练习 | 教学、概念解释、源码导读 |
 | `examples/` | 跟做脚本和合成夹具 | 验证课程练习是否可复跑 |
 | `examples/tutorials/course/bridge/` | B1–B6 教学桥接：FastAPI、SQLite、检索适配、SSE、只读 MCP、Docker；复用 mini_agent 的 Loop 与夹具 | 教学参考实现，不是生产服务；独立 `.data/` 库，不读真实工作区；B6 镜像未在本机构建验证 |
