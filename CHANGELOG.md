@@ -4,6 +4,7 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
+- 意图识别补范围外分支：Copilot 新增 `off_topic` 意图与 `scope_guard` 节点，问候、天气、写代码等无关问题不再检索证据或硬套画像作答；规则先命中明显范围外线索，结构化分类器新增只读 `off_topic` 输出，追问沿用上一轮的范围外判定；Agent 系统指令要求无关请求直接说明范围、不调用工具。新增回归测试覆盖天气、问候、写代码与正常职业问答及结构化分类。
 - 无障碍语义修正：四关互动实验卡片标题由 h3 调整为 h2；学习中心右侧提示区的 `aside` 改为普通容器；工作台画像/岗位/成长/Agent 分区补齐中间标题层级，任务概览与质量评测概览标题改为 h2，后台任务与质量评测页保留单一 h1；`path-card`、`telemetry-card` 与 Agent 会话/任务侧栏由 `aside` 改为 `section`。axe-core 扫描全部 16 条公开路由 0 违规；静态 E2E 14/14、完整 E2E 18 passed / 1 skipped。
 
 ## 0.6.0 - 2026-12-23
