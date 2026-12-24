@@ -1580,6 +1580,14 @@ export type RuntimeProfile = {
   warnings: Array<{ code: string; message: string }>;
 };
 
+export type DeploymentPreflight = {
+  status: "passed" | "failed";
+  app_env: string;
+  summary: { checks: number; errors: number; warnings: number };
+  errors: Array<{ code: string; message: string }>;
+  warnings: Array<{ code: string; message: string }>;
+};
+
 export type RuntimeStatus = {
   protocol: number;
   slots: Record<string, number>;
@@ -1592,6 +1600,7 @@ export type RuntimeStatus = {
     age_seconds: number | null;
   }>;
   runtime_profile?: RuntimeProfile;
+  deployment?: DeploymentPreflight;
   generated_at: string;
 };
 

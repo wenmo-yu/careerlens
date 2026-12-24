@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import skills
 from app.core.config import get_settings
 from app.core.database import get_session
+from app.core.preflight import evaluate_preflight
 from app.models.agent import AgentApproval, AgentArtifact, AgentRuntimeSlot, AgentToolLedger
 from app.models.run import AgentRun
 from app.runtime import heartbeat
@@ -465,6 +466,7 @@ async def runtime_capabilities(
         "read_only_tools": tools.read_tools(),
         "write_tools": tools.write_tools(),
         "tool_ledger": True,
+        "deployment": evaluate_preflight(settings),
         "skills": skills.catalog(),
         "roles": {
             "enabled": True,
@@ -529,5 +531,6 @@ async def runtime_status(
         "expired_leases": expired or 0,
         "heartbeats": heartbeats,
         "runtime_profile": describe_runtime(settings),
+        "deployment": evaluate_preflight(settings),
         "generated_at": datetime.now(UTC).isoformat(),
     }

@@ -1,3 +1,4 @@
+import logging
 import tomllib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -16,12 +17,15 @@ from app.api.routes.health import router as health_router
 from app.api.routes.runs import SUBMISSION_REJECTED
 from app.core.config import get_settings
 from app.core.database import create_schema, engine
+from app.core.preflight import evaluate_preflight
 from app.graph.career import build_career_graph
 from app.llm.provider import ModelUnavailable
 from app.observability.prometheus import PrometheusMiddleware
 from app.observability.tracing import configure_telemetry
 from app.retrieval.service import RetrievalUnavailable
 from app.runtime.store import StaleInput
+
+LOG = logging.getLogger(__name__)
 
 
 class DesktopFrontend(StaticFiles):
@@ -41,6 +45,14 @@ class DesktopFrontend(StaticFiles):
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     settings.validate_security("api")
+    preflight = evaluate_preflight(settings)
+    if preflight["errors"]:
+        details = "; ".join(item["code"] for item in preflight["errors"])
+        if settings.app_env == "production":
+            raise RuntimeError(f"Deployment preflight failed: {details}")
+        LOG.warning("Deployment preflight errors: %s", details)
+    for item in preflight["warnings"]:
+        LOG.warning("Deployment preflight warning %s: %s", item["code"], item["message"])
     if settings.auto_create_schema:
         await create_schema()
     try:

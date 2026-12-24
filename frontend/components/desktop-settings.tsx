@@ -105,6 +105,8 @@ function RuntimePanel() {
 
   const worker = status?.heartbeats?.worker;
   const scheduler = status?.heartbeats?.scheduler;
+  const deployment = status?.deployment;
+  const deploymentIssues = [...(deployment?.errors ?? []), ...(deployment?.warnings ?? [])];
   return (
     <div className="settings-grid">
       <section className="input-panel">
@@ -132,7 +134,15 @@ function RuntimePanel() {
         {!!status?.runtime_profile?.warnings.length && <ul className="insight-note">
           {status.runtime_profile.warnings.map((warning) => <li key={warning.code}>{warning.message}</li>)}
         </ul>}
-        <p>浏览器和桌面预览共用同一套 API。这里显示的是最近一次心跳与配置自检，不代表真实模型供应商已验收；每次回答的实际检索后端以对话内的诊断为准。</p>
+        {deployment && <div className="settings-status-list">
+          <div><span>部署预检</span><b className={deployment.status === "passed" ? "is-ok" : "is-idle"}>
+            {deployment.status === "passed" ? "通过" : "未通过"} · {deployment.summary.errors} 错误 / {deployment.summary.warnings} 提示
+          </b></div>
+        </div>}
+        {!!deploymentIssues.length && <ul className="insight-note">
+          {deploymentIssues.map((issue) => <li key={`deployment-${issue.code}`}>{issue.message}</li>)}
+        </ul>}
+        <p>浏览器和桌面预览共用同一套 API。这里显示的是最近一次心跳与配置自检，不代表真实模型供应商已验收；每次回答的实际检索后端以对话内的诊断为准。部署前可在后端运行 <code>python -m app.core.preflight</code> 检查生产配置。</p>
       </section>
       <section className="input-panel">
         <div className="panel-title"><h3>数据说明</h3><span>LOCAL</span></div>
