@@ -16,8 +16,6 @@ Web 工作台与 Windows 客户端共享业务 API。想先熟悉界面，可以
 | 理解容器、桌面进程与服务的职责 | [系统架构](architecture.md) · [架构决策记录](adr/README.md) |
 | 核对测评题目、计分和许可 | [测评题库与许可](assessments.md) |
 | 核对版本、标签与三种体验路径 | [版本对应与体验路径](version-and-access.md) |
-| 零安装跑起完整环境 | [环境阶梯与一键全栈](../tutorials/环境阶梯与一键全栈.md) |
-| 零安装跑起完整环境 | [环境阶梯与一键全栈](../tutorials/环境阶梯与一键全栈.md) |
 | 查看长期目标、投递、排期与成果回流 | [新版工作区导览](showcase.md) · [职业成长业务设计](business-growth-design.md) |
 | 查看或提交自愿公开的改造作品 | [社区作品展示](community-projects.md) |
 

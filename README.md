@@ -8,10 +8,10 @@
 
 从 RAG、Agent Loop、MCP 到 Agent Harness：先跑通，再跟做，再读源码，最后交出一个经得起追问的个人项目。
 
-> **零基础也能跟着学的完整教程**：18 节概念课 + 58 节项目实战课，浏览器可读；动手按[环境阶梯](tutorials/环境阶梯与一键全栈.md)升级，零安装也能用 Codespaces 一键跑起全栈。
+> **零基础也能学完的完整教程**：18 节概念课 + 58 节项目实战课，用浏览器就能跟着学，不用先装环境。
 > [**打开在线教程站**](https://wenmo-yu.github.io/careerlens/)
 
-[免安装体验案例](https://wenmo-yu.github.io/careerlens/demo-case/) · [四关互动实验](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/) · [环境阶梯与一键全栈](tutorials/环境阶梯与一键全栈.md) · [跑通最小 Agent](examples/tutorials/course/mini_agent/README.md) · [开始学习](tutorials/README.md) · [源码精读 S01–S10](docs/source-reading-guide.md) · [项目改造](tutorials/个人作品/README.md) · [面试准备](tutorials/附/面试问答参考.md)
+[免安装体验案例](https://wenmo-yu.github.io/careerlens/demo-case/) · [四关互动实验](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/) · [跑通最小 Agent](examples/tutorials/course/mini_agent/README.md) · [开始学习](tutorials/README.md) · [源码精读 S01–S10](docs/source-reading-guide.md) · [项目改造](tutorials/个人作品/README.md) · [面试准备](tutorials/附/面试问答参考.md)
 
 `Python` · `LangGraph` · `RAG` · `MCP` · `FastAPI` · `Next.js` · `React` · `Tailwind CSS` · `Motion` · `Tauri` · `MIT`
 

@@ -50,7 +50,7 @@ API、Worker、MCP 使用**同一份** `.env`/环境；`docker-compose.qwen.yml`
 改变 `RETRIEVAL_PROVIDER`、模型、revision、维度或查询前缀都会改变指纹。旧集合不能混用：
 
 1. 指定**新**的 `QDRANT_COLLECTION`（例如 `career_evidence_qwen`）；
-2. 按[检索模式](../../docs/api-and-configuration.md#检索模式)的维护窗口流程重建并核对；
+2. 按[检索模式](../docs/api-and-configuration.md#检索模式)的维护窗口流程重建并核对；
 3. 让 API、Worker、MCP 同时切换，再把旧集合加入 `QDRANT_CLEANUP_COLLECTIONS`。
 
 直接改 `.env` 而不重建，健康检查会报 `index_incompatible`，而不是静默用错向量。

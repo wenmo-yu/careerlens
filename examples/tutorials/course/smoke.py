@@ -44,13 +44,6 @@ def main() -> None:
     except (URLError, OSError):
         print("本机 Demo 服务: 未启动（01–05 不需要，06 起按教程《第一次跑起来》启动）")
 
-    # 4. 环境档位提示（对应 tutorials/环境阶梯与一键全栈.md）
-    if py_ok:
-        print("当前档位：L1 纯 Python 已就绪（01–05、step06–08、step23/24、mini_agent 免服务）")
-        print("升级到 L2：GitHub Code → Codespaces → Create codespace on main")
-        print("  （自动拉起 Postgres / Qdrant / API / Web）")
-        print("档位说明与每编选档见 tutorials/环境阶梯与一键全栈.md")
-
     print("-" * 40)
     if ok:
         print("OK：环境就绪，可以开始第 01 课。")

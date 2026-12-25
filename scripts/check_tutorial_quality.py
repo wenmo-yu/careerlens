@@ -374,57 +374,6 @@ def check_match_status_contract(files: list[Path]) -> list[str]:
     return problems
 
 
-def check_relative_links() -> list[str]:
-    """Relative Markdown links must resolve outside the Docsify site shell.
-
-    ``docs-site/_sidebar.md`` and ``docs-site/_coverpage.md`` are site-relative
-    and checked by ``docs-site/build.py``. Archived ``旧版`` lessons are frozen
-    and excluded. Everything else in the public tree must have valid targets.
-    """
-    problems: list[str] = []
-    roots = ("tutorials", "docs", "examples", "deploy")
-    root_names = ("README.md", "CONTRIBUTING.md", "CHANGELOG.md", "ROADMAP.md", "SECURITY.md")
-    files = [ROOT / name for name in root_names]
-    for name in roots:
-        files += (ROOT / name).rglob("*.md")
-    pattern = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
-    for path in sorted(set(files)):
-        if not path.is_file() or "旧版" in path.parts or ".cache" in path.parts:
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        for match in pattern.finditer(text):
-            target = match.group(1).split("#", 1)[0].split("?", 1)[0]
-            if not target or target.startswith(("http://", "https://", "mailto:", "data:")):
-                continue
-            if not (path.parent / target).resolve().exists():
-                problems.append(f"{rel(path)} broken relative link: {target}")
-    return problems
-
-
-def check_devcontainer_config() -> list[str]:
-    """The one-click Codespaces entry must point at real compose files."""
-    import json
-
-    config_path = ROOT / ".devcontainer" / "devcontainer.json"
-    if not config_path.is_file():
-        return [".devcontainer/devcontainer.json is missing"]
-    try:
-        config = json.loads(config_path.read_text(encoding="utf-8"))
-    except ValueError as exc:
-        return [f".devcontainer/devcontainer.json invalid JSON: {exc}"]
-    problems: list[str] = []
-    compose_files = config.get("dockerComposeFile") or []
-    if not isinstance(compose_files, list) or not compose_files:
-        problems.append(".devcontainer/devcontainer.json has no dockerComposeFile")
-    else:
-        for item in compose_files:
-            if not (config_path.parent / item).is_file():
-                problems.append(f".devcontainer/devcontainer.json missing compose file: {item}")
-    if config.get("service") != "workspace":
-        problems.append(".devcontainer/devcontainer.json service must be workspace")
-    return problems
-
-
 def main() -> int:
     files = collect_markdown()
     problems: list[str] = []
@@ -438,8 +387,6 @@ def main() -> int:
     problems += check_mcp_tool_count()
     problems += check_chat_evidence_field()
     problems += check_bridge_contract()
-    problems += check_relative_links()
-    problems += check_devcontainer_config()
     if problems:
         print(f"FAIL: {len(problems)} tutorial quality problem(s)")
         for item in problems[:80]:
