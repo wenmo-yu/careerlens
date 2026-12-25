@@ -214,7 +214,7 @@ python3 examples/tutorials/lesson-05-rrf/main.py --drop-b
 | `qdrant` | `qdrant_store.py::rank_with_trace` | `rrf` | 融合在 Qdrant 侧，k 由版本决定 |
 | 非 qdrant / fallback | `hybrid.py::hybrid_search` | `local_lexical_rrf_v1` | 本地词元打分 + 标准 RRF（k=60），可离线演示 |
 
-**为什么较真这个常数**：旧版教程曾写"项目没指定 k、Qdrant 默认 k=2、本地不走 RRF"——三句全错。读者打开 `hybrid.py` 看到 `1/(60+rank)` 就会发现教程不可信。所以本课的口径是：本地 k=60 有源码为证；Qdrant 那路按实际版本核，不背常数。
+**为什么较真这个常数**：本地 k=60 有源码为证；Qdrant 那路的融合发生在数据库内部，按实际部署版本核对，不背常数。
 
 ## 怎样判断自己真的学会了
 

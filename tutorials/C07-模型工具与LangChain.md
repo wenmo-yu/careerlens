@@ -7,7 +7,7 @@
 
 LangChain 是用来接模型、组织消息和调用工具的开源框架。学会它，你会得到一套**通用词汇**：以后读官方文档、看别人的 Agent 代码、甚至换一个框架，都能认出「这是模型层，这是提示词模板，这是工具调用」。
 
-CareerLens 用 `langgraph` 编排对话图，模型由项目自己的 Provider 调用。当前会话上下文来自 SQL 消息表。`langgraph-checkpoint-postgres` 用于清理旧版的数据库快照。第 3 章的 MCP 跟做会用到 `langchain-core` 的 `@tool`。本页的 `init_chat_model` 和 `create_agent` 来自完整的 `langchain` 包，选做时单独安装。 [项目依赖](../backend/pyproject.toml) · [模型 Provider](../backend/app/llm/provider.py) · [MCP 工具调用练习](50-MCP服务与ACP对照.md)
+CareerLens 用 `langgraph` 编排对话图，模型由项目自己的 Provider 调用。当前会话上下文来自 SQL 消息表。`langgraph-checkpoint-postgres` 用于清理历史数据库快照。第 3 章的 MCP 跟做会用到 `langchain-core` 的 `@tool`。本页的 `init_chat_model` 和 `create_agent` 来自完整的 `langchain` 包，选做时单独安装。 [项目依赖](../backend/pyproject.toml) · [模型 Provider](../backend/app/llm/provider.py) · [MCP 工具调用练习](50-MCP服务与ACP对照.md)
 
 这几组积木在后面的源码课里都用得上。
 

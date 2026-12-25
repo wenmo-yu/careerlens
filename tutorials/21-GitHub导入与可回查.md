@@ -152,7 +152,7 @@ curl -X POST http://localhost:8000/api/v1/connectors/public-link/import \
 | 再导一次 `duplicate_count` 增加 | canonical URL 去重生效 |
 | 把 `confirmed` 去掉 | `skipped_count` 增加、`created_count=0` |
 
-**为什么用 `example.com` 会失败**：它不在 `_ALLOWED_HOSTS` 白名单里，`_allowed_host` 返回 False，卡片被跳过。旧版教程曾用 `example.com` 做示例，在当前源码下会导入 0 条——已按源码修正。
+**为什么用 `example.com` 会失败**：它不在 `_ALLOWED_HOSTS` 白名单里，`_allowed_host` 返回 False，卡片被跳过，导入 0 条。
 
 ## 第 4 块：导入状态怎么标
 
