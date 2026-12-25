@@ -149,3 +149,36 @@ def test_contract_pool_states_match_runtime():
         pool_module.TERMINATED,
     }
     assert set(contract["pool_states"]) == runtime_states
+
+
+def test_terminal_slots_are_pruned_into_bounded_audit_history():
+    pool, _ = build(terminal_history_limit=3)
+    for index in range(10):
+        slot = pool.spawn(f"slot-{index}")
+        pool.mark_warm(slot, pid=index)
+        pool.fault(slot, "process_missing")
+        assert slot.session_id is None or slot.bound is True
+        assert len(pool.slots) == 0
+    assert len(pool.terminal_history) == 3
+    assert [entry["slot_id"] for entry in pool.terminal_history] == [
+        "slot-7", "slot-8", "slot-9",
+    ]
+    assert pool.terminal_history[-1]["fault_reason"] == "process_missing"
+    assert pool.snapshot()["terminal_history"] == list(pool.terminal_history)
+    assert pool.snapshot()["slots"] == []
+
+
+def test_terminated_slots_free_live_list_and_keep_audit_fields():
+    pool, _ = build()
+    slot = pool.spawn("bound")
+    pool.mark_warm(slot)
+    pool.reserve(session_id="s1", generation=1, run_id="r1")
+    pool.drain(slot, "run_finished")
+    pool.terminate(slot)
+    assert slot.session_id == "s1"  # audit binding retained on the slot object
+    assert pool.slots == []
+    audit = pool.terminal_history[-1]
+    assert audit["slot_id"] == "bound"
+    assert audit["state"] == "terminated"
+    assert audit["session_id"] == "s1"
+    assert audit["fault_reason"] == "run_finished"

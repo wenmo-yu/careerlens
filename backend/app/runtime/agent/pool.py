@@ -13,6 +13,7 @@ scheduler so this state machine can be tested deterministically.
 
 import random
 import time
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -71,6 +72,7 @@ class Pool:
         total_cap: int = 6,
         warm_ttl: float = 600.0,
         idle_bound_ttl: float = 300.0,
+        terminal_history_limit: int = 64,
         clock: Callable[[], float] = time.monotonic,
         rng: random.Random | None = None,
     ):
@@ -82,6 +84,7 @@ class Pool:
         self._clock = clock
         self._rng = rng or random.Random(0)
         self.slots: list[Slot] = []
+        self.terminal_history: deque[dict] = deque(maxlen=max(1, terminal_history_limit))
         self.next_spawn_at = 0.0
         self.pool_faults = 0
 
@@ -105,7 +108,32 @@ class Pool:
         return max(0, self.warm_target - len(self.warm()))
 
     # ---- transitions -------------------------------------------------
+    def prune_terminal(self) -> None:
+        """Archive terminal slots to a bounded audit ring and drop them from the live list.
+
+        Long-running schedulers retire thousands of shells; keeping every dead
+        ``Slot`` object in ``self.slots`` would leak memory and slow every query.
+        The last ``terminal_history_limit`` retirements stay available for audit.
+        """
+        live: list[Slot] = []
+        for slot in self.slots:
+            if slot.terminal:
+                self.terminal_history.append({
+                    "slot_id": slot.slot_id,
+                    "state": slot.state,
+                    "session_id": slot.session_id,
+                    "run_id": slot.run_id,
+                    "generation": slot.generation,
+                    "restarts": slot.restarts,
+                    "fault_reason": slot.fault_reason,
+                    "state_changed_at": slot.state_changed_at,
+                })
+            else:
+                live.append(slot)
+        self.slots = live
+
     def spawn(self, slot_id: str) -> Slot:
+        self.prune_terminal()
         if not self.can_spawn():
             raise PoolError("CLI total process cap reached")
         slot = Slot(slot_id=slot_id, state=SPAWNING, state_changed_at=self._clock())
@@ -181,6 +209,7 @@ class Pool:
         slot.busy = False
         slot.process = None
         slot.pid = None
+        self.prune_terminal()
 
     def fault(self, slot: Slot, reason: str) -> None:
         """Shell loss: keep the binding for audit, refuse reuse, schedule refill."""
@@ -195,6 +224,7 @@ class Pool:
         slot.pid = None
         self.pool_faults += 1
         self.next_spawn_at = self._clock() + self.backoff(self.pool_faults)
+        self.prune_terminal()
 
     # ---- maintenance -------------------------------------------------
     def backoff(self, failures: int) -> float:
@@ -226,6 +256,7 @@ class Pool:
             "bound": len(self.bound_slots()),
             "running": len(self.running()),
             "pool_faults": self.pool_faults,
+            "terminal_history": list(self.terminal_history),
             "slots": [
                 {
                     "slot_id": slot.slot_id,
