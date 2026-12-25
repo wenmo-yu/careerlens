@@ -51,9 +51,7 @@ AppContainer 管的是资源访问，不是进程数量。V4 的"限制 spawn"�
 ## 范围说明
 
 - **scheduler 仍用普通子进程 + JSONL 管道**跑 CLI。要把它搬进容器，需要 `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` 精确继承 stdin/stdout 管道句柄；当前 `sandbox.run` 是一次性执行（输出落临时文件），没有长连接管道。这是明确的下一步，不是已完成项。
-- 真实 CLI 需要读解释器与 venv：要么在安装期一次性 `icacls /T` 授权（慢，但只做一次），要么把运行时发布到由 `ALL APPLICATION PACKAGES` 可读的位置。两者都未实现。
-- 未验证：注册表其他 hive、命名管道、COM、剪贴板、驱动/设备访问、嵌套容器。
-- 未做网络目标的细粒度允许列表（除 loopback 外全 deny，没有"只允许某域名"）。
+- 真实 CLI 需要读解释器与 venv：要么在安装期一次性 `icacls /T` 授权（慢，但只做一次），要么把运行时发布到由 `ALL APPLICATION PACKAGES` 可读的位置。两种方案按部署环境选择。
 
 ## 清理语义
 

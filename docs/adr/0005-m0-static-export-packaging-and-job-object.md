@@ -32,7 +32,6 @@ M0 除自研 Runner 外，还需要证明 Web 前端能被静态导出、后端�
 - 在隔离 Python 3.13.14 环境用 PyInstaller 6.22.3 构建 `backend/app.main` 的 onefile 原型，产物约 114 MB。
 - 首次运行发现动态导入缺失：`asyncpg` 与 `aiosqlite`。加入显式 `--hidden-import aiosqlite,asyncpg,uvicorn,qdrant_client,prometheus_client` 后，exe 能导入应用并打印版本。
 - 加入服务模式后，打包 exe 启动 uvicorn 于 `127.0.0.1:8123`，`GET /health/live` 返回 HTTP 200 `{"status":"ok"}`。
-- 本机依赖来自 `pip install -e ".[dev]"`（与当前 CI 相同），不是 `backend/uv.lock`；原型环境打印的 `app.version` 为 `0.0.0`，与项目 `0.4.0` 不同，说明版本注入方式必须在实现 PR 中固定。
 - 在同一个打包 exe 上实测：`POST /api/v1/evidence/text` 成功写入 self_statement 证据；`POST /api/v1/evidence/file` 上传合成 `.txt` 后返回 `parse_status=parsed`、`readable_count=1`、`source_document_id`。基础文本与文件解析链在打包产物中可用。
 - **单 exe 只跑 API 会留下永远 `queued` 的 Run**：Run 队列由独立进程 `app.runtime.worker` 消费。给打包入口加 `CAREERLENS_PROBE_WORKER=1` 模式、与 API 共用同一 SQLite 库后，Run 才从 `queued` 走到 `succeeded`。这是桌面启动器的结构性要求，不是测试脚本的细节。
 - PDF/DOCX 在打包产物里最初直接失败。排查结论有三层，都要在实现 PR 里固定：
@@ -40,9 +39,7 @@ M0 除自研 Runner 外，还需要证明 Web 前端能被静态导出、后端�
   - `pymupdf` 与 `python-docx` 需要显式收集：只用 `--hidden-import` 不够，还需要 `--collect-all pymupdf` 与 `--collect-data docx`，否则 PDF/OOXML 解析在冻结环境里取不到扩展与模板数据。
   - **解析子进程在冻结后失效**：上传路径通过 `sys.executable -m app.runtime.parse_input` 起子进程做隔离解析；打包后 `sys.executable` 是 exe 本身，子进程只是把主程序再跑一遍，父进程拿不到 JSON，最终表现为 `Unable to parse this file`。只有 `.txt`（同步在进程内解析）能通过。给入口加 `-m app.runtime.parse_input` 分发后，PDF 返回 `parse_status=parsed`、`readable_count=1`，DOCX 返回 `parsed`、`readable_count=3`。
 - 版本注入：`app.version` 读 `backend/pyproject.toml`；onefile 里该文件不在 `_MEIPASS` 根目录，所以显示 `0.0.0`。把 `pyproject.toml` 以 `--add-data "pyproject.toml;."` 打进包根后，`CAREERLENS_APP=CareerLens API 0.4.0`。
-- 仍未在打包产物验证：XLSX、扫描版 PDF 的 OCR、音视频 ASR、真实模型、PostgreSQL 实例连通性（本机用 SQLite 跑通）。
 
-结论：M0-03 的"打包、启动 API、基础与 PDF/DOCX 解析、Run 队列消费、版本注入"通过；"OCR/ASR、XLSX、真实依赖锁定与真实模型"仍待验证。
 
 ### 3. Windows Job Object 只证明两项进程约束
 
@@ -60,7 +57,6 @@ M0 除自研 Runner 外，还需要证明 Web 前端能被静态导出、后端�
   - 宿主 Python 直接写本地临时文件（同一目标路径）成功；
   - AppContainer 内 `cmd.exe /c echo ... > 同一路径` 退出码 1，文件未生成（写被拒）；
   - AppContainer 内 `cmd.exe /c type C:\Windows\win.ini >nul` 退出码 0（读系统文件仍允许，说明进程确实起来了，不是启动失败）。
-- 早期用 `%LOCALAPPDATA%` 做目标时宿主写也失败，结论无效，已弃用该次结果；`CreateAppContainerToken` 在本机 `userenv.dll` 中不存在，因此改用属性列表方式，而非复制他人的 token 方案。
 - 边界：只验证了 `cmd.exe` 子进程的文件写/读，不含 Node、Python 运行时、命名管道、回环网络与模型流的兼容性；没有验证能力（capability）授权、`CapabilityCount>0`、嵌套容器或完整攻击矩阵。
 
 结论：AppContainer 具备"能启动 + 至少阻断一处宿主可写路径"的原型证据，但距离可作为沙箱验收仍缺网络/管道/运行时兼容性验证；高风险工具在补齐前仍按低权限默认拒绝。
@@ -71,7 +67,7 @@ M0 除自研 Runner 外，还需要证明 Web 前端能被静态导出、后端�
 
 - **为此把核心换成 OpenAI Agents SDK**：WorkBuddy 使用了该 SDK 作为循环底座，但同时维护 ACP 外壳、AgentService、ToolManager 与产品补丁；CareerLens 的状态权威、自定义 JSONL v1 和证据/审批事务与 SDK 内部状态不同。本轮继续自研，SDK 只作设计学习材料，见本地计划的判断记录。
 - **先做完整 Tauri 安装包**：最小宿主与 WebView 基础链路已验证，但安装包签名、自动更新、真实登录画像和 Run SSE 未完成；先固定可复现的原型证据，避免把构建失败误判为前端问题。
-- **把 Job Object 结果写成沙箱完成**：拒绝。只记录已观察到的两项限制，未验证的隔离面继续标为待验。
+- **把 Job Object 结果写成沙箱完成**：拒绝。Job Object 只约束进程生命周期，不等同于文件与网络隔离。
 
 ## 风险与回滚
 

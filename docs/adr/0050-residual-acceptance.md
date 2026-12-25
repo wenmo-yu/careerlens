@@ -8,7 +8,6 @@
 
 使用 Playwright 驱动真实 Chromium，访问当前线上静态 Demo（`https://wenmo-yu.github.io/careerlens/demo-case/`），在 1440×900、1280×720、390×844 三种视口完成：案例落地页 → 岗位匹配 → 分值与要求表可见 → 连续 8 次 Tab 键盘移动 → Esc → 无横向溢出 → 无 pageerror。三种视口 **3/3 通过**。
 
-截图保存在本地验收记录中（不随仓库发布）：每个视口 landing/score 共 6 张。完整后端 E2E 由 CI Quality Gate 在真实 API + Worker + Web 上执行并通过；本轮三视口是自动化浏览器证据，不等同于真人视觉走查或 WebView2 真机验收。
 
 本地旧 `.static-e2e` 导出与当前代码不同步时曾导致 `.hero-example-score` 缺失；改用线上当前 Pages 构建后通过，说明该失败是陈旧导出，不是业务缺陷。静态 E2E 准备脚本已有缺失导出守卫。
 

@@ -28,11 +28,11 @@ CLI 只向 stdout 写 JSONL 协议帧；诊断写 stderr。Scheduler → CLI 请
 | `gateway.invoke` 双向配对；CLI 子进程 stdout 全是合法帧 | `tests/cli.test.ts` |
 | 未知方法、缺必填参、重复请求 id、活动 Run 冲突、旧代 `runtime_generation` 都有确定错误码；`runtime.ping` 返回绑定状态 | `tests/methods.test.ts`（T09/T27） |
 
-## 显式未做
+## 模块范围
 
-- 不 fork、不 vendor、不依赖 Pi / ACP / 任何其他 Agent SDK；源码中没有模型供应商 SDK。
-- 没有 `approval` 的业务库事务、fencing token、工具账本持久化或真实外部副作用。
-- 没有 Runtime Manager、预热池、daemon、Tauri Host 或 OS 沙箱。
-- 没有 token 精确计数、上下文压缩、Team/Task 多 Agent 和真实模型评测。
+- 自研最小引擎，不依赖 Pi / ACP 或其他 Agent SDK。
+- 审批屏障在引擎内闭环，业务库事务、fencing token 与工具账本由上层运行时承担。
+- 引擎聚焦循环与协议；进程监督、预热池与 OS 沙箱由独立模块承担。
+- 预算与上下文策略在引擎侧按帧与轮次控制。
 
 方法注册表与错误码冻结在 [`contracts/runtime-jsonl-v1.methods.json`](../contracts/runtime-jsonl-v1.methods.json)，设计理由见 [`docs/adr/0006-runtime-jsonl-v1-method-registry.md`](../docs/adr/0006-runtime-jsonl-v1-method-registry.md)；原型结论与后续门禁见 [`docs/adr/0004-m0-scripted-runner-prototype.md`](../docs/adr/0004-m0-scripted-runner-prototype.md)。

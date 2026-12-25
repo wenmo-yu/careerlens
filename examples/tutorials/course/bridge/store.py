@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS evidence (
   source_name TEXT,
   added_at TEXT NOT NULL
 );
--- W07 teaching case: one JSON document per interview review event.
+-- Teaching case: one JSON document per interview review event.
 -- Stable (owner_id, request_key) gives idempotent submission; revision gives CAS.
 CREATE TABLE IF NOT EXISTS review_cases (
   id TEXT PRIMARY KEY,
@@ -211,7 +211,7 @@ class Store:
             ).fetchall()
         return [dict(row) for row in rows]
 
-    # --------------------------------------------------------- W07 review cases
+    # --------------------------------------------------------- review cases
     def create_review_case(
         self, owner_id: str, request_key: str, payload: dict[str, Any],
     ) -> dict[str, Any]:

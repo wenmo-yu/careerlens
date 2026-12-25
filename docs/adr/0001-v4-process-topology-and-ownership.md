@@ -57,8 +57,6 @@ Desktop WebView ──Tauri IPC──> Tauri Host ──HTTP + SSE──> 本机
 ## 风险与约束
 
 - 静态 Next.js export、WebView origin、上传和 SSE 尚未在 Tauri 中验证；Web standalone build 必须保持可回归。
-- Windows Job Object 的嵌套 job、句柄继承和宿主已在 job 中的失败路径尚未验证；不能建立约束时禁用高风险运行时。
-- AppContainer 或等效受限 token 与 Node、Python、命名管道和模型流的兼容性尚未验证；Job Object 不能代替文件与网络隔离。
 - 每 OS 用户一套 daemon、一份 SQLite 业务库；多个职业工作区是逻辑隔离，不是一个 API/Worker 同时路由多份数据库。
 
 ## 落地映射
@@ -68,8 +66,6 @@ Desktop WebView ──Tauri IPC──> Tauri Host ──HTTP + SSE──> 本机
 | WorkBuddy 端到端学习走查、CLI 与 Daemon 架构设计 | 宿主协调、daemon 常驻服务、每会话独立 CLI | Tauri Host、daemon、Session CLI | T04、T05 | 参考事实；V4 daemon 管调度是设计决定 |
 | 运行时生命周期与预热池、专题 5 | 预热壳无用户状态；绑定一次后销毁 | Runtime Manager、warm pool | T06、T07 | 参考事实 |
 | agent_harness 架构讲解 | 以“谁持有状态、谁发问题和收事件”判断所有权 | ADR、Runtime Manager | T08、T09 | 参考事实 |
-| 工具权限与沙箱、沙箱与执行环境隔离 | 协议门、工具门、执行环境三层不可合并 | Tool Gateway、File/Network Broker | T14、T15、T16 | 参考事实；CareerLens 实现待验证 |
-| V4 §2.1 唯一所有权表 | 业务库唯一权威，审批与工具账本持久化 | Run/Event/Approval Store | T09、T10、T12 | 目标架构决定，尚未实现 |
 
 ## 验证与回滚
 

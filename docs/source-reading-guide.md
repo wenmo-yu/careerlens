@@ -187,7 +187,7 @@ query → Dense 向量 ─┐
 **3. 核心设计**：固定映射的 specialist + Coordinator（见 `runtime/agents.py`、`runtime/agent/multi.py`、`roles.py`），专才只看白名单工具、有预算、结果投影后回传。**受控分工，不是自主多 Agent 协作。**
 
 **4. 源码顺序**：`runtime/agents.py` → `runtime/agent/multi.py` → `roles.py`（角色与白名单）→ `context.py`（上下文边界）→ 结果回传。
-**W10 局部收敛**：调度器的两条 CLI 启动路径现在共用纯函数 `_agent_env(settings)` 构造 10 个无密钥环境变量；`_cli_env` / `_sandbox_cli_env` 仍是 facade，租约、取消、恢复与事务未动（[ADR 0038](adr/0038-evidence-driven-source-convergence.md)）。
+**局部收敛**：调度器的两条 CLI 启动路径现在共用纯函数 `_agent_env(settings)` 构造 10 个无密钥环境变量；`_cli_env` / `_sandbox_cli_env` 仍是 facade，租约、取消、恢复与事务未动（[ADR 0038](adr/0038-evidence-driven-source-convergence.md)）。
 
 **5. 真实 vs 教学**：完整项目有父子任务、角色白名单、预算与投影；教学版没有多 Agent，只有一个线性回路。
 

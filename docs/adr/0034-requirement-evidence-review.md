@@ -1,9 +1,7 @@
-# 0034. JD 要求级补证候选与引用审查生命周期（W03a / W04 设计冻结）
 
 - 状态：Accepted
 - 日期：2026-12-14
 - 关联：`docs/job-matching-and-planning.md`、`docs/agent-and-retrieval.md`、`docs/architecture.md`
-- 影响工作包：W03a（已实现）、W03b（条件项，未做）、W04a（确定性部分已实现）、W04b（语义审查，未做）
 
 ## 背景
 
@@ -19,8 +17,6 @@
 
 | 字段 | 语义 | 缺省（旧记录） |
 | --- | --- | --- |
-| `match_method` | 评分算法版本。W03a **保持 `weighted_requirements_v4` 不变**，因为评分公式没改 | 同值 |
-| `analysis_schema_version` | 报告结构版本。W03a 起为 `2`；`1` 表示 W03a 之前的记录 | 视为 `1` |
 | `input_snapshot` | 生成时的输入指纹，见决策 2 | 缺失 |
 | `profile_snapshot` | 现有字段，保留不动，供既有读者与 Demo 使用 | 现有行为 |
 | `referenced_evidence_ids` | 该分析依赖的全部 Evidence ID（画像匹配 + 补证候选），隐私清理的权威字段 | 缺失 |
@@ -44,7 +40,7 @@
 
 `evidence_revision` / `profile_revision` / `built_from_evidence_revision` 直接取 `read_build_status()` 的真实值；`deletion_epoch` 取 `read_scope(session, user_id, DELETION)`；`retrieval_config_fingerprint` 取 `retrieval.providers.embedding_fingerprint(get_settings())`。指纹只含配置标识，**不含 API Key、Prompt、原文**。
 
-**不 bump `MATCH_METHOD`**：一是不改评分，二是现有 4 处消费者（岗位列表、报告 `report_inputs`、`compare_saved_jobs`、Agent `save_job_analysis`）都以 `method == MATCH_METHOD` 作为"当前"的前提，bump 会把全部历史一次性判为历史。v4 记录继续可解释；等到 W03b 真正改评分公式时再升 `weighted_requirements_v5` 并单独写迁移与映射。
+**不 bump `MATCH_METHOD`**：一是不改评分，二是现有 4 处消费者（岗位列表、报告 `report_inputs`、`compare_saved_jobs`、Agent `save_job_analysis`）都以 `method == MATCH_METHOD` 作为"当前"的前提，bump 会把全部历史一次性判为历史。v4 记录继续可解释；等到 真正改评分公式时再升 `weighted_requirements_v5` 并单独写迁移与映射。
 
 ## 决策 2：新鲜度判定是本地确定性比较，不调用检索或模型
 
@@ -94,9 +90,8 @@
 ```
 
 - `baseline_status` 永远等于 `matches` 里同一要求的 `status`；补证不改变它。
-- `review_status` 取值：`not_checked`（未触发或未开启）、`candidates_found`、`no_candidate`、`degraded`（检索异常/超时/预算耗尽）、`conflicting`（存在明确反证，留给 W04）。
+- `review_status` 取值：`not_checked`（未触发或未开启）、`candidates_found`、`no_candidate`、`degraded`（检索异常/超时/预算耗尽）、`conflicting`（存在明确反证）。
 - `reference_check` 复用 `citations.supported_references()` 的口径：引文能在原文中逐字回查到才是 `exact_quote`，否则 `reference_only`。
-- `semantic_review` 在 W03a 固定为 `not_reviewed`：**没有真实语义审查就不写"supported"**。W04 才会产出 `partial/supported/unsupported/conflicting` 候选，并始终是 `confirmation: unconfirmed`，直到用户确认。
 - 候选不写入 `matches`、不进入 `evidence_ids`、不进入 `learning_path`、不改变 `score`。用户确认走已有画像更新提案（`profile_updates`）或要求级确认，不静默写长期事实。
 
 触发条件（有界）：只对 `status in {unknown, partial}` 且 `category == "skill"` 的要求检索；用户已确认的缺口（`confirmed_gaps`）不检索，只在出现反证时标 `conflicting`；`strong` 不检索。上限：每次分析最多 5 个要求、每个要求 TopK 3、总候选 12、单次检索超时 6 秒；超限即 `degraded` 并记录原因，**不把超时或空结果当作缺口**。
@@ -107,18 +102,18 @@
 - 拿到候选 ID 后必须按 SQL 重新查 `Evidence` 确认归属与存在性，不信任向量库返回的 ID；
 - 只把 SQL 里仍存在、属于该用户的正文交给下游；`quote` 从原文截取，不由模型生成。
 
-## 决策 4：引用依赖只有一个提取函数（W04 底座）
+## 决策 4：引用依赖只有一个提取函数
 
 隐私清理不能靠"全 JSON 字符串匹配"，也不能只认 `matches`。新增 `services/evidence_dependencies.py::artifact_evidence_ids()`，作为所有产物"引用了哪些证据"的唯一事实来源，当前覆盖：
 
 - `matches[].evidence_ids`、`matches[].conflicting_evidence_ids`
 - `report.requirement_reviews[].candidates[].evidence_id`、`.evidence_refs[].evidence_id`
 - `report.referenced_evidence_ids`
-- `claim.evidence_refs[].evidence_id`（W04 结构，先支持读取）
+- `claim.evidence_refs[].evidence_id`
 
 规则：遇到无法识别的结构（该是列表却是字符串、缺 `evidence_id` 等）按**依赖**处理（保守失效），不按"无依赖"处理。`privacy._rows_depend_on()` 与 `_redact_derived_data()` 改为调用它，不再各自维护字段清单。
 
-## 决策 5：W04 的 claim 结构（先冻结，后实现）
+## 决策 5：本轮的 claim 结构（先冻结，后实现）
 
 ```json
 {
@@ -141,16 +136,15 @@
 | --- | --- | --- |
 | 引用存在性 | 合法 / 非法 | `validated_citations()`（已有） |
 | 引文可回查 | `exact_quote` / `reference_only` | `supported_references()`（已有） |
-| 语义支持 | `not_reviewed` / `partial` / `supported` / `unsupported` / `conflicting` | W04 模型候选 + 规则校验 |
+| 语义支持 | `not_reviewed` / `partial` / `supported` / `unsupported` / `conflicting` | 模型候选 + 规则校验 |
 | 用户确认 | `unconfirmed` / `confirmed` / `rejected` | 用户操作 |
 
-`start/end` 运行时从原文实际计算并校验，不写固定值。**W04a 已落地第一层**：`citations.claim_record()` 用原文逐字查找算偏移，空白归一匹配只保留 `exact_quote` 结论、不编造偏移；超过 500 字截断的引文同样不带偏移。`semantic_review` 仍固定 `not_reviewed`，Agent 消息因此同时显示「引文可回查」与「尚未语义审查」。模型输出只是候选；否定、限定词、时间、主体、程度、反证与多证据共同支持都要在审查规则里处理；派生摘要不能单独成为强证据；原文里的 prompt injection 只当数据处理，不提升任何工具权限。旧记录缺字段一律 `not_reviewed`，**不得默认 `supported`**。
+`start/end` 运行时从原文实际计算并校验，不写固定值。**已落地第一层**：`citations.claim_record()` 用原文逐字查找算偏移，空白归一匹配只保留 `exact_quote` 结论、不编造偏移；超过 500 字截断的引文同样不带偏移。`semantic_review` 仍固定 `not_reviewed`，Agent 消息因此同时显示「引文可回查」与「尚未语义审查」。模型输出只是候选；否定、限定词、时间、主体、程度、反证与多证据共同支持都要在审查规则里处理；派生摘要不能单独成为强证据；原文里的 prompt injection 只当数据处理，不提升任何工具权限。旧记录缺字段一律 `not_reviewed`，**不得默认 `supported`**。
 
 ## 决策 6：默认关闭，可整体回滚
 
-`REQUIREMENT_REVIEW_ENABLED` 默认 `false`。开启条件（三项都满足再改默认值）：W04a 的引用/隐私回归在本机与 CI 稳定；真实检索（Qdrant + 真实 embedding）抽样确认候选不是噪声；候选与分数解耦的单测保持通过。在此之前只在显式配置下开启。关闭时：`requirement_reviews` 为空、`review_diagnostics.status = "not_checked"`、`referenced_evidence_ids` 只含画像匹配用到的 ID，其余行为与 W03a 之前完全一致。开启只影响新分析，不改旧记录。
 
-W03b（把已确认的要求级证据纳入评分）不在本 ADR 范围内，需要先有评测与用户确认语义。
+把已确认的要求级证据纳入评分不在本 ADR 范围内，需要先有评测与用户确认语义。
 
 ## 替代方案与取舍
 
@@ -169,7 +163,6 @@ W03b（把已确认的要求级证据纳入评分）不在本 ADR 范围内，�
 - `referenced_evidence_ids` 若漏写，删除后可能残留派生文本；因此写入端由 `prepare_analysis` 统一生成，读取端由统一提取函数兜底（缺字段按依赖处理）。
 - 关闭开关只停止新写入；已经保存的新格式记录仍必须能通过隐私清理——这是决策 4 存在的理由。
 
-## 验证计划（W03a 实际执行）
 
 - 单测：候选不改变 `score`/`matches`/`learning_path`；`unknown` 有候选时 `baseline_status` 仍为 `unknown`；`confirmed_gaps` 不检索；检索抛错 → `degraded` 且基线不变。
 - 新鲜度：改 JD、改自评、证据 revision 变化、deletion epoch 变化、引用 ID 失效 → `False`；只换 embedding 配置 → 仍 `True`。
@@ -178,6 +171,4 @@ W03b（把已确认的要求级证据纳入评分）不在本 ADR 范围内，�
 
 ## 适用范围
 
-- 真实 embedding / 真实模型下的候选准确率与误报率：未评测（W05、W12）。
-- W04 的语义审查与用户确认闭环：未实现，本 ADR 只冻结结构。
 - 前端对候选的展示：本批次先返回字段，界面改造在其后。

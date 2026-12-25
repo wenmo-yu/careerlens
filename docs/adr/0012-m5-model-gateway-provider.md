@@ -110,7 +110,6 @@ prompt 预算与非法工具列表、缺少密钥、provider 允许值与密钥�
 - 真实供应商可能忽略 `stream_options.include_usage`，此时 `usage_known=false`，成本为 0；
   需要供应商侧确认后再做账单核对。
 - 未覆盖非标准 SSE 方言（如 `event:` 字段、非 `choices[0]` 结构、非 OpenAI 形状的工具分片）。
-- 未做真实账单与 `estimated_cost_usd` 的对账；价格仅来自配置。
-- 未验证经过企业代理 / 网关注入认证头时的行为；密钥当前只从 `AI_API_KEY` 读取。
+- 密钥当前只从 `AI_API_KEY` 读取。
 - 内部路由 `/internal/agent/model/complete` 已接到 `stream_provider`；路由级集成由
   `tests/test_agent_cli.py` 的真实 CLI 子进程覆盖，但仍不是真实供应商端到端。

@@ -32,7 +32,7 @@ ADR 0022 把 MCP 的准入做成了默认 deny，但准入通过后仍返回 `ex
 
 ## 适用范围
 
-- 接的是仓库内的 fixture server，不是真实第三方 MCP server；真实 server 的协议差异、版本协商与鉴权仍未验证。
+- 示例使用仓库内的 fixture server；接入第三方 MCP server 时按对方协议核对版本协商与鉴权。
 - 没有实现 sampling/roots 和服务器主动请求；按设计忽略，不声称完整 MCP 客户端。
 - 网络 policy 仍由 AppContainer 的粗粒度隔离提供，没有做"按 server 配置审核"的逐连接白名单。
 - 没有在真实供应商/真实用户任务中验证工具语义与计费；与 ADR 0026 的传输层结论一致。

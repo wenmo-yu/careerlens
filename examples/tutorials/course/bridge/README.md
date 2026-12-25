@@ -154,9 +154,9 @@ python -m unittest discover -s examples/tutorials/course/bridge/tests -v
 python -m unittest discover -s examples/tutorials/course/bridge/tests -v
 ```
 
-覆盖：会话与消息往返、seq 单调、证据幂等、工具调用与落库、第二轮历史复用、空问题与非法轮数、词法/向量排序、embedding 失败降级、HTTP 校验与 404、SSE 事件、MCP 白名单与服务端拒绝；另含 W07 复盘案例 10 项（无依据拒绝、重复提交、人工确认、成果引用、跨用户与 revision CAS）。
+覆盖：会话与消息往返、seq 单调、证据幂等、工具调用与落库、第二轮历史复用、空问题与非法轮数、词法/向量排序、embedding 失败降级、HTTP 校验与 404、SSE 事件、MCP 白名单与服务端拒绝；另含面试复盘案例 10 项（无依据拒绝、重复提交、人工确认、成果引用、跨用户与 revision CAS）。
 
-## 附加教学案例：面试复盘最小闭环（W07）
+## 附加教学案例：面试复盘最小闭环
 
 在同一个教学库上新增一条**独立案例**，把面试记录转成待确认的练习任务，再走到成果与画像提案草稿。它复用 B2 的 SQLite 与 B3 的检索，**不 import 生产后端、不写生产库，也没有进入 CareerLens 产品功能**。设计约定见 [ADR 0036](../../../../docs/adr/0036-interview-review-case-boundary.md)。完整示范文档与样例见 [`cases/interview_review/`](cases/interview_review/README.md)；另一个单变量实验示范见 [`cases/rag_query_rewrite/`](cases/rag_query_rewrite/README.md)。
 
@@ -181,7 +181,7 @@ python review_cli.py show --owner demo-user --case <case_id>
 
 `review.py` 是服务层，`review_cli.py` 是可运行入口，`store.py` 只多一张 `review_cases` JSON 表（唯一键 + revision CAS）。生产对应实现需要独立表、迁移、审计、权限与 Agent 审批，不在这个案例里伪造。
 
-## 安全与诚实边界
+## 安全与证据边界
 
 - 只绑定 `127.0.0.1`；没有账号、权限、审批、限流或 TLS，**不要部署到公网或用于真实资料**。
 - 默认无模型密钥：使用 `EchoModel`；只有显式传 `--no-mock`/环境变量时才可能把问题发给外部模型。

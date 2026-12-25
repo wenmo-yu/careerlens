@@ -55,10 +55,9 @@ Desktop 与 Web 必须复用同一业务 API。V4 新增 `/runtime/capabilities`
 - **让 Desktop 直接读业务库**：减少 HTTP 跳转，但绕过鉴权、事务、审计和工作区隔离，禁止。
 - **逐步替换旧 `/chat`**：M3 之前保持旧接口可回归；新入口只以新增 operation 接入，避免旧客户端静默失效。
 
-## 风险与待验证项
+## 风险与约束
 
 - 目前没有 Endpoints 级 Desktop 兼容矩阵；M1 必须记录同主体、同 Run ID、同报告 ID 的双端实测结果（T02）。
-- 反代路径、TLS、重定向和远端凭证绑定 origin 尚未验证；连接地址必须拆分服务根与 API prefix。
 - 新增 `/api/v1/agent/*` 路径尚未落地；落地前需在基线 OpenAPI 上检查冲突。
 - 发布兼容下限尚未确定；V4 要求以实际验收过的 Web/API 发布为准，不能把当前工作树当作已发布稳定基线。
 

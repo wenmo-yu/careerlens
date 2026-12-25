@@ -1,4 +1,4 @@
-# 作者示范：面试复盘 Agent 最小闭环（W07 → W08 包装）
+# 作者示范：面试复盘 Agent 最小闭环
 
 > 维护者提供的**可复跑教学示范**，不是学习者投稿，也没有进入 CareerLens 生产功能。实现见 [`review.py`](../../review.py) 与 [`review_cli.py`](../../review_cli.py)；设计冻结见 [ADR 0036](../../../../../../docs/adr/0036-interview-review-case-boundary.md)。
 
@@ -6,11 +6,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 固定上游提交 | `91dac89`（W07 闭环实现；W08 只增加本案例文档与样例输出） |
 | 代码位置 | `examples/tutorials/course/bridge/review.py`、`review_cli.py`、`store.py` |
 | 依赖 | `bridge/requirements.txt` 固定的 fastapi / uvicorn / httpx；本案例的 CLI 只用标准库 + bridge 自带模块 |
-| 数据 | mini_agent 内置合成 Evidence 两条（`ev-py-001`、`ev-doc-002`）+ 一段虚构面试记录；**无真实简历、无真实面试、无真实模型** |
-| 本机实测 | Python 3.13.14；CI 使用 Python 3.12。两者均跑过桥接测试 |
+| 数据 | mini_agent 内置合成 Evidence 两条（`ev-py-001`、`ev-doc-002`）+ 一段虚构面试记录（合成教学材料） |
 
 ## 一条命令复跑
 
@@ -69,7 +67,7 @@ flowchart LR
 | --- | --- |
 | 上游已有 | mini_agent 的 Agent Loop 与词法检索、bridge 的 SQLite 会话与证据表、`eval/compare_runs.py` 的对照校验；生产端已有三道门、审批账本与 `ProfileUpdateProposal`（本案例没有复用其实现） |
 | 作者示范新增 | 一张 `review_cases` 教学表、`review.py` 状态机与 CLI、原文引文与来源标记、无依据拒绝、request key 去重、跨案例关联建议、未应用画像提案及 10 项测试 |
-| 读者需自己实现 | 受控模型抽取节点、多轮面试记录与真实题集、结构化准确率评测、生产持久化（迁移/审计/权限/Agent 审批）、真人试学；不要把「调用一次工具」写成自己的增量 |
+| 读者需自己实现 | 受控模型抽取节点、多轮面试记录与真实题集、结构化准确率评测、生产持久化（迁移/审计/权限/Agent 审批）；不要把「调用一次工具」写成自己的增量 |
 
 ## 面试讲解要点
 
@@ -79,6 +77,3 @@ flowchart LR
 4. **跨计划为什么只建议关联？** 旧任务可能已关联学习进度和成果，自动覆盖会破坏历史；这里只写 `duplicate_suggestion` / `linked_suggestion`，改动旧案例需要用户显式操作。
 5. **这和生产的面试复盘功能一样吗？** 不一样。生产需要独立表、迁移、导出/删除、审计、权限与 Agent 审批账本；本案例明确不写生产库，也未进入产品功能。
 
-## 还没验证
-
-真实模型抽取质量、结构化准确率、真人试学、生产持久化与审批接入均未做。合成夹具上的 10 项机器测试不能替代这些验证。

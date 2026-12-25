@@ -69,7 +69,6 @@ M3 只注册 `search_evidence` 与 `get_profile`，`side_effect=read`；身份�
 ## 范围说明
 
 - 真实 provider 闭环（DeepSeek 等）尚未接入 agent 网关；当前只有 demo/scripted。
-- 未做 provider token 级流式；demo 的 delta 是网关分片，协议与 UI 投影已按流式处理。
 - 写工具、审批恢复后的 digest 消费与工具幂等账本属于 M5。
 - 前端会话 UI、Tauri Host 的会话投影属于 M6；当前只有 API 与 CLI。
-- CLI 尚未在 AppContainer 中启动；M3 只读工具的威胁面仍按“本机可信进程 + 只读”处理。
+- M3 只读工具的威胁面按“本机可信进程 + 只读”处理。

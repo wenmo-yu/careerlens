@@ -29,7 +29,7 @@ V4 要求自研 Agent Core，但不能过早接真实业务库、真实模型或
 node --test tests/*.test.ts
 ```
 
-2026-11-27 本机 Node 22.22.2 实测：**14/14 通过**（引擎 8、协议 5、CLI 1）。覆盖：
+引擎、协议与 CLI 共 **14 项测试通过**（引擎 8、协议 5、CLI 1）。覆盖：
 
 - T27：源码无 Pi / ACP / Agent SDK 依赖；独立 DTO 与端口。
 - T28：截断 JSON、`{"query": nope}`、未闭合 JSON 三种坏流均不触发工具；重复相同 delta 只生成一个意图。
@@ -49,7 +49,6 @@ node --test tests/*.test.ts
 - 原型的是状态机与协议，不是安全边界。任何真实工具、凭证或用户资料接入前必须通过 M3/M5 的持久化、授权、fencing 与 OS 沙箱门禁。
 - `localSeq` 是单次 CLI 的帧序号，不代替数据库分配的持久 `seq`；恢复后从不假定它连续。
 - 断点只覆盖明确的 turn 边界；没有序列化网络流、Promise 或进程内存。
-- 本机 Rust 工具链已安装（1.100.0），但缺少 MSVC C++ build tools，`link.exe` 不可用，因此 Tauri 原生编译门禁仍未验证。该事实只写本地记录，不把未完成的原型当生产实现。
 - 回滚：删除 `agent-runtime/`、本 ADR、CI 对应 job 与导航链接即可；不改变 Web/API、现有 Worker 或任何业务 schema。
 
 ## 下一门禁

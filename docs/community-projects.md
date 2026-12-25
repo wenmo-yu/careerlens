@@ -70,7 +70,7 @@
 | --- | --- | --- |
 | [打造属于你的项目](../tutorials/个人作品/README.md) | 改造路线示范 | 两条路线、七步指南、A1–A8 任务库、验收与交付模板 |
 | [个性化学习排期（示范改造）](../tutorials/个人作品/改造任务库.md) | 任务设计示范 | 固定基线 → 可配置工时覆盖 → 正反例对照 → 简历表达；官方示范，供你参考 |
-| [面试复盘闭环（作者示范）](../examples/tutorials/course/bridge/cases/interview_review/README.md) | 维护者实现的教学案例 | 固定提交 `91dac89`；复盘→确认→成果→未应用提案，10 项机器测试；未进入生产功能 |
+| [面试复盘闭环（作者示范）](../examples/tutorials/course/bridge/cases/interview_review/README.md) | 维护者实现的教学案例 | 复盘→确认→成果→未应用提案，10 项机器测试；教学示范，不进入生产功能 |
 | [RAG 单变量对照（作者示范）](../examples/tutorials/course/bridge/cases/rag_query_rewrite/README.md) | 维护者实现的实验案例 | 固定数据集 SHA256；实测 Recall@1 0.60→0.80，保留基线对/改造错的失败例；合成集结果 |
 
 > 官方示范是**教程、任务设计或维护者自己实现的教学案例**，不是某个学习者已完成的作品；没有真实投稿时不虚构学习者成果。

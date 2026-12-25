@@ -23,12 +23,10 @@
 - 没有"通知中心"（历史、分组、按类型开关）、没有点击跳转、没有免打扰时段。
 - 只在应用运行时投递；关窗后由自启/托盘保活决定是否还能收到（见 ADR 0025）。
 - AUMID 固定为 `com.careerlens.desktop`，与 `tauri.conf.json` 的 identifier 一致；改名会让旧通知失去归属。
-- 未做 Linux/macOS 投递（当前只发布 Windows NSIS）。
 
 ## 验证
 
 - Rust 单测：XML 转义、限长、控制字符、空标题拒绝、base64 编码向量（5 项）。
-- 本机手工验证：`CreateToastNotifier('com.careerlens.desktop').Show(...)` 能弹出系统通知。
 - 前端 lint/build 通过；投递去重逻辑在浏览器内不触发（`desktopAvailable()` 为假）。
 
 ## 回滚

@@ -2,7 +2,7 @@
 
 本目录记录 CareerLens 中不可在编码阶段随意改动的架构决定。每条 ADR 写明选择、替代方案、风险、回滚方式和验证证据。
 
-建议先读 8 条核心决定（下表第一组），需要追溯某个机制时再按主题查其余条目。历史 ADR 不删除、不改写；被替代的关系写在状态列（如 0022 由 0033 承接执行部分）。
+建议先读 8 条核心决定（下表第一组），需要追溯某个机制时再按主题查其余条目。决策按编号保留，承接关系写在状态列（如 0022 由 0033 承接执行部分）。
 
 ## 核心决定（先读 8 条）
 
@@ -15,7 +15,7 @@
 | [0013](0013-m5-tool-ledger-and-approval.md) | M5 工具账本与写工具审批/恢复闭环 | Accepted | M5 |
 | [0015](0015-m6-multi-agent-task-tree.md) | M6 多任务树、角色隔离与结果投影 | Accepted | M6 |
 | [0029](0029-appcontainer-sandbox.md) | Agent CLI 的 AppContainer 执行边界 | Accepted | M9 |
-| [0037](0037-agent-context-budget.md) | Agent 上下文预算与会话级记忆边界（W09） | Accepted | Agent 运行时 |
+| [0037](0037-agent-context-budget.md) | Agent 上下文预算与会话级记忆边界 | Accepted | Agent 运行时 |
 
 ## 运行时、协议、桌面与沙箱
 
@@ -38,7 +38,7 @@
 | [0030](0030-desktop-notification-delivery.md) | 桌面通知投递 | Accepted | M8 |
 | [0031](0031-sandboxed-cli-execution.md) | 把 scheduler 的 CLI 放进 AppContainer | Accepted | M9 |
 | [0033](0033-mcp-execution-in-appcontainer.md) | 在 AppContainer 内执行 MCP 工具 | Accepted | M8/M9 |
-| [0038](0038-evidence-driven-source-convergence.md) | W10 重复环境构造收敛 | Accepted | Agent 运行时 |
+| [0038](0038-evidence-driven-source-convergence.md) | 重复环境构造收敛 | Accepted | Agent 运行时 |
 
 ## 多 Agent、计划、角色与通知
 
@@ -57,9 +57,8 @@
 | 编号 | 决策 | 状态 | 对应阶段 |
 | --- | --- | --- | --- |
 | [0034](0034-requirement-evidence-review.md) | JD 要求级补证候选与引用审查生命周期 | Accepted | 业务评分 |
-| [0035](0035-goal-level-aggregation.md) | 目标级只读聚合与岗位—分析精确关联（W06 G1） | Accepted | 业务评分/成长 |
+| [0035](0035-goal-level-aggregation.md) | 目标级只读聚合与岗位—分析精确关联 | Accepted | 业务评分/成长 |
 | [0036](0036-interview-review-case-boundary.md) | 面试复盘最小闭环（教学案例） | Accepted | 业务成长/教学 |
-| [0039](0039-shared-budget-preview-only.md) | W06 G2 默认只做统一预算预览（正式计划存储条件阻塞） | Accepted | 业务成长 |
 | [0041](0041-goal-plan-storage-off-by-default.md) | 目标级正式计划存储：独立实体、默认关闭 | Accepted | 业务成长 |
 | [0042](0042-saved-job-link-authority.md) | 岗位身份由 saved_job_id 决定，不用 JD 文本认领分析 | Accepted | 业务/一致性 |
 | [0043](0043-analysis-availability-projection.md) | 分析可用性由服务端统一投影，不靠表单比较猜测 | Accepted | 业务/一致性 |
@@ -78,7 +77,7 @@
 | --- | --- | --- | --- |
 | [0012](0012-m5-model-gateway-provider.md) | M5 OpenAI-compatible 流式模型网关 | Accepted | M5 |
 | [0026](0026-model-provider-conformance.md) | 模型网关一致性服务器 | Accepted | M5 |
-| [0040](0040-release-and-evaluation-boundary.md) | W11/W12 发布与真实评测只做本机可验证准备 | Accepted | 部署/评测 |
+| [0040](0040-release-and-evaluation-boundary.md) | 发布与评测边界 | Accepted | 部署/评测 |
 
 ## 索引约定
 

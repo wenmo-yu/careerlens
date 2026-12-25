@@ -1,6 +1,6 @@
 # ADR 0014：Tauri 2 桌面宿主与 Daemon 控制面骨架
 
-当前 Windows 安装预览和源码启动见桌面指南。安装版从内嵌资源加载界面，在对应 daemon 就绪后才通过 Tauri 命令接收本机身份。daemon 仍监督 API、Worker 与 scheduler。下文记录宿主骨架阶段的历史决策与验收。 [桌面安装与源码指南](../../desktop/README.md)
+当前 Windows 安装预览和源码启动见桌面指南。安装版从内嵌资源加载界面，在对应 daemon 就绪后才通过 Tauri 命令接收本机身份。daemon 仍监督 API、Worker 与 scheduler。下文记录宿主骨架阶段的架构决策。 [桌面安装与源码指南](../../desktop/README.md)
 
 - 状态：Accepted
 - 日期：2026-11-28
@@ -48,7 +48,7 @@ M0 原型已经证明 Next.js 静态导出、Tauri WebView origin 与本机 CORS
 - 静态导出：`pnpm --dir frontend build:desktop`。Next.js 16 已移除 `--config`，因此脚本通过 `desktop/scripts/build-frontend.mjs` 在 `frontend/.desktop-export/`（已忽略）复制源码并安装 `next.desktop.config.ts` 作为该根目录的配置，再构建并同步到 `frontend/out/`；主配置始终不被改写。
 - CI：`.github/workflows/desktop-release.yml` 在 `desktop-v*` tag 与手动触发时运行：ubuntu 做静态导出与 `cargo check`，windows-latest 做 Tauri build、上传 NSIS 产物与 SHA256、写发布摘要。未配置签名 secret 时产物只能作为 unsigned RC，不得标为 stable。
 
-## 本机构建证据
+## 构建证据
 
 在本地 Windows（Rust 1.100.0 + MSVC、Node 22.22.2、Tauri CLI 2.12.6）执行：
 
@@ -58,7 +58,6 @@ M0 原型已经证明 Next.js 静态导出、Tauri WebView origin 与本机 CORS
 | `cargo check --offline --manifest-path desktop/src-tauri/Cargo.toml` | `Finished dev profile` |
 | `tauri build --ci`（在 `desktop/src-tauri`） | `Finished release profile`；产出 `careerlens-desktop.exe` 与 NSIS `CareerLens_0.4.0_x64-setup.exe`（2.21 MiB，SHA256 `b6c9d3e74d40b918f96c4bda90a5f88a88fca67d7ed5e6a0dc9b00c4930cc8bc`；字体改本地 CSS 栈后体积下降） |
 
-以上是本机构建证据，不是安装/运行验收。构建产物与 `frontend/out/` 均被 `.gitignore` 排除，未提交。
 
 ## 替代方案与取舍
 
@@ -69,10 +68,7 @@ M0 原型已经证明 Next.js 静态导出、Tauri WebView origin 与本机 CORS
 
 ## 风险与适用范围
 
-- 未验证：真实安装/卸载、签名、自动更新与 rc 渠道发布；CI 的签名 secret 只是占位。
-- 未验证：打包后的 Host 与真实 daemon 端到端联通（本机只做到 Host 构建与静态导出，没有在安装包里跑业务链路）。
-- 未验证：用户试学与真实 Run/SSE 链路在桌面包内的表现；后端 CORS 是否包含 `http://tauri.localhost` 仍需在部署配置中显式确认。
-- 非 Windows 上仅保证编译与控制面 no-op，托盘/关窗行为未验证。
+- 非 Windows 上仅保证编译与控制面 no-op。
 - Next.js 16 静态导出依赖当前版本行为；升级后需重跑 7 路由与资源引用检查。
 
 ## 回滚

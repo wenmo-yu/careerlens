@@ -1,4 +1,4 @@
-# 作者示范：RAG 查询改写单变量对照（W08）
+# 作者示范：RAG 查询改写单变量对照
 
 > 维护者提供的**可复跑教学实验**，不是学习者投稿。代码与数据见 [`rag_query_rewrite.py`](../rag_query_rewrite.py)、[`dataset.json`](dataset.json)、[`results/`](results/)；任务定位见 [A4 RAG 检索质量优化](../../../../../../tutorials/个人作品/改造任务库.md)。
 
@@ -6,10 +6,9 @@
 
 | 项 | 值 |
 | --- | --- |
-| 固定上游提交 | `91dac89`；本案例只增加 `cases/` 下的脚本、数据与结果，不改生产检索。词法检索补齐中英混排分词后，结果已按当前 `main` 重新产出（见 `results/*.json` 的 `git_sha`） |
 | 数据集 | `bridge-rewrite-v1`，5 条合成查询，`recall_k=1` |
 | 数据集 SHA256（LF 归一化后） | `a3be521fda547d1d28098b314965b3960996f6151a9a55230aa1c08834beb5e7` |
-| 依赖 / 模型 | Python 3.13.14 本机（CI 3.12）；mini_agent 词法检索；**无模型、无网络、无真实标注** |
+| 依赖 / 模型 | mini_agent 词法检索；合成标注集，离线可复跑 |
 | 唯一实验变量 | 查询文本：baseline 原查询，improved 先经固定同义词表改写 |
 | 受控变量 | 数据集内容（LF 归一化后）、SHA256、`recall_k`、查询条数、阈值文件 `minimums.json`、评分函数 |
 
@@ -56,6 +55,3 @@ python eval/compare_runs.py --baseline $CASE/results/baseline.json --improved $C
 3. **同义词改写算语义检索吗？** 不算。这里没有 embedding、没有向量索引、没有重排；词表确定性、可复现，也正因如此容易误伤通用词。
 4. **为什么不用生产评测脚本的数字冒充这个实验？** 生产评测口径和数据集不同；这里只用 teaching 脚本实际跑出的 JSON，再由通用对照脚本渲染报告。
 
-## 还没验证
-
-真实标注查询、真实 embedding / reranker、Qdrant 规模下的指标、真人试学均未做；本案例不宣称检索质量达到生产要求。

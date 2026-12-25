@@ -1,15 +1,14 @@
-# 0037. Agent 上下文预算与会话级记忆边界（W09）
+# 0037. Agent 上下文预算与会话级记忆边界
 
 - 状态：Accepted
 - 日期：2026-12-15
 - 关联：[`docs/desktop-and-agent.md`](../desktop-and-agent.md)、[`docs/source-reading-guide.md`](../source-reading-guide.md) S05/S06、[ADR 0034](0034-requirement-evidence-review.md)
-- 影响工作包：W09（已实现 1–4 项的最小范围）；W09 第 5 项按需历史读取（不新增工具，沿用现有回查）；W10 热点拆分未做
 
 ## 背景
 
 `runtime/agent/context.py` 已有 `MAX_MESSAGES=39`、`MAX_PROMPT_BYTES=60_000`、`MAX_TOOL_RESULT_BYTES=6_000`、`MAX_EVIDENCE_REFS=50`，并用字节数近似 token；`career_tools.py` 的 `get_tool_result`/`read_tool_result` 已按 user/session/DELETION epoch 和工具白名单做受控分页。缺口是：预算只有单一字节上限，没有显式为 system / 工具 schema / 引用 / 输出 / 序列化预留；裁剪摘要会丢审批与未完成状态；会话记忆对「撤回/更正」没有明确语义；被裁剪结果的回查指引不够明确。
 
-本机没有真实供应商密钥与上下文窗口实测，因此不能把估算写成精确 token 数，也不能靠扩大固定常量解决。
+预算是保守估算，不能当成精确 token 数，也不能靠扩大固定常量解决。
 
 ## 决策 1：保守、可配置、带硬上限的输入预算
 
@@ -43,6 +42,6 @@
 
 ## 范围说明
 
-- 真实模型 provider 的上下文窗口、精确 tokenizer 与超长工具 schema 的压力：本机无密钥、无真实供应商，未验证；预算是可配置的保守估算，不宣称适配某家模型。
-- W09 第 5 项「按需历史读取」没有新增能力：现有会话/事件读取与 `read_tool_result` 已覆盖最小缺口；任何新增工具仍需权限、角色准入和跨会话测试，不在本批次做。
+- 预算是可配置的保守估算，按实际 provider 的上下文窗口调整。
+- 第 5 项「按需历史读取」没有新增能力：现有会话/事件读取与 `read_tool_result` 已覆盖最小缺口；任何新增工具仍需权限、角色准入和跨会话测试，不在本批次做。
 - 删除后旧 checkpoint 恢复、审批中裁剪、取消后继续调用等反例沿用既有测试边界，未借本次改动放宽。

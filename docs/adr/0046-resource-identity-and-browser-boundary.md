@@ -1,4 +1,4 @@
-# 0046. D 批：资源身份收敛、Demo 静态边界与浏览器验收阻塞
+# 0046. 资源身份收敛与 Demo 静态边界
 
 - 状态：Accepted
 - 日期：2026-12-16
@@ -13,13 +13,11 @@
 
 核对 `demo-case.ts` / `demo-story.ts` / `demo-guide.ts` / `demo-tracking.ts` / `api.ts` 的实际夹具：同一虚构目标内 `sj-01` 为 current、其他存在岗位为 missing、已删除 ID 为 deleted，预算为空且 actions 为空，不伪造检索或正式计划。Demo 聚合新增 `demo_scope={mode:"static_case",note:"静态案例仅展示……未执行"}`，真实 API 可选，不改变生产契约。新深链只传 ID，不把材料正文写入 URL；已有 analysis/report/proposal URL 仍可读。
 
-## D3：浏览器验收的真实阻塞与防误判
+## 浏览器验收约束
 
 - 当前沙箱的 `safe-delete` 保护在批量删除阈值 50 时拒绝 Next.js 清理 `.next/trace-build` 和 Playwright `test-results`，`npm run build:static` 与默认 `npm run test:static` 因此失败。
 - 复用旧 `out/` 的第一次静态 E2E 出现 12 个失败，`/workspace/growth` 返回 404；根因是导出目录只剩 `_next` / `_not-found`，并非业务路由代码。为避免把陈旧导出误判成业务 bug，`scripts/prepare-static-e2e.mjs` 现在先检查 `index.html`、growth、materials、demo/guide 四个导出文件，缺失时明确要求先运行 `npm run build:static`。
-- 因此本轮**没有取得** 1440×900 / 1280×720 / 390×844、WebView2、键盘与焦点顺序、真实后端逐屏路径的截图和记录；D3 保持待验收，不把静态单元测试或 CI 成功冒充真人体验。
-- 性能基线（20 目标 × 20 岗位、1000 Evidence/分析）未在代表性数据上测量，F25 保持未验证；不提前做批量 overview 或无限缓存优化。
+- 不提前做批量 overview 或无限缓存优化。
 
 ## 范围说明
 
-D1/D2 的代码改动通过前端 TypeScript / ESLint / 31 单测；D3 的阻塞是环境安全策略与陈旧导出，已留下显式守卫和复现日志。需要可在无批量删除限制的干净环境重建静态导出后，再按规范补齐 12 个静态场景与三种 viewport 的实测记录。

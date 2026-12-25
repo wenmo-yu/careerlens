@@ -1,4 +1,4 @@
-# 0045. C1–C5 全链路一致性收敛（首页决策、候选核实与诚实边界）
+# 0045. C1–C5 全链路一致性收敛（首页决策、候选核实与证据边界）
 
 - 状态：Accepted
 - 日期：2026-12-16
@@ -14,7 +14,7 @@
 - `excerpt()` 只在归一化片段确实是原文连续子串时标记 `exact_quote`，否则 `normalized_match`，不编造 start/end；没有直接引文保留 `reference_only`。
 - 新增 `requirement_review_decisions`（迁移 `a1b2c3d4e5f7`）与 `/reviews/.../decisions` API：用户可记录「可能支持/无关反证/暂不确定」、撤销草稿、CAS 防覆盖；只创建待核对草稿，**不直接写画像等级、不改分析、不发模型请求**。隐私导出/删除登记新表；证据删除后旧候选不再能新建决定。前端展示本轮 x/y 项、局部覆盖与三个核实按钮。
 
-## C3：Claim 级诚实边界
+## C3：Claim 级证据边界
 
 `claim_record()` 增加 `claim_type(fact/advice/self_report/plan_goal)` 与 `requires_evidence`。只有事实主张进入证据核实候选；建议、自述与计划目标标记 `not_applicable`。`exact_quote` 仍只表示引文定位与原文存在，`semantic_review` 保持 `not_reviewed`，没有模型时不 fail-open 为 supported。旧 `support` 字段保留但不承担语义含义。
 
@@ -24,9 +24,8 @@
 
 ## C5：Copilot/Runtime 恢复核验
 
-未合并三条执行内核、未引入新 Agent 框架。对 W09 的上下文预算、审批参数 digest、stale generation、恢复与幂等运行定向回归：`test_agent_store.py`、`test_agent_context_budget.py`、`test_agent_api.py` 共 48 项通过。审批仍绑定实际参数、来源与代次；助手建议不升格为用户确认。本轮没有新增可证实的运行时缺陷，因此不制造无依据的架构改动。
+未合并三条执行内核、未引入新 Agent 框架。对 本轮的上下文预算、审批参数 digest、stale generation、恢复与幂等运行定向回归：`test_agent_store.py`、`test_agent_context_budget.py`、`test_agent_api.py` 共 48 项通过。审批仍绑定实际参数、来源与代次；助手建议不升格为用户确认。本轮没有新增可证实的运行时缺陷，因此不制造无依据的架构改动。
 
 ## 验证与边界
 
 - 新增 C1 两项决策测试、C2.1 三项预算/排序/引文测试、C2.2 两项核实记录测试、C3 两项 claim 测试；相关套件通过。
-- 默认 `requirement_review` 与 `GOAL_PLAN_STORAGE_ENABLED` 仍关闭；核实记录不替代 ProfileUpdateProposal 审批。真实语义模型、真人试学、匿名镜像、真实设备与生产面试复盘仍为外部/独立增量范围。

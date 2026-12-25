@@ -70,7 +70,7 @@ Agent 每轮结束后，`citations` 里的每条记录都写成同一个结构�
 | `evidence_id` | 允许集合内的 ID；伪造 ID 直接让本轮失败 | `validated_citations()` |
 | `reference_check` / `support` | `exact_quote`（引文能在原文找到）/ `reference_only` | `quote_span()` + 空白归一比较 |
 | `evidence_refs[].start` / `end` | 原文中的字符偏移，可直接高亮；只有逐字匹配才有，不猜位置 | 计算得出 |
-| `semantic_review` | 目前固定 `not_reviewed`：没有经过语义审查，不能读成"支持" | 待 W04 的审查通道 |
+| `semantic_review` | 目前固定 `not_reviewed`：没有经过语义审查，不能读成"支持" | 语义审查通道 |
 | `confirmation` | 固定 `unconfirmed`，需用户自己判断 | 用户操作 |
 | `policy_version` | `claim-review-v1`，口径变化时递增 | 常量 |
 

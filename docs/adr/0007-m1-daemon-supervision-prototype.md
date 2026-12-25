@@ -22,7 +22,7 @@ M0 已经分别验证了打包后端、自研 Runner 和 Job Object 单项能力
 3. **监督**：从同一个打包 exe 以不同环境变量拉起 API（`CAREERLENS_PROBE_SERVE=1`）与 Worker（`CAREERLENS_PROBE_WORKER=1`），每 0.4 s 轮询子进程状态，HTTP `GET /health/live` 作为后端健康判据；异常退出按 `0.5 × 2^(n-1)`（上限 15 s）退避重启，一分钟内超过 6 次则熔断并记录 `child.circuit_open`。
 4. **控制面**：命名管道 `\\.\pipe\careerlens-daemon-*`，用 SDDL `D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;<当前用户 SID>)` 设置 DACL，只允许本机 SYSTEM、Administrators 和当前用户；命令为 `status` / `restart <role>` / `stop`，返回 JSON。
 
-### 实测结果（本机 Windows，打包产物 + SQLite）
+### 实测结果
 
 | 检查 | 结果 |
 | --- | --- |

@@ -1,4 +1,4 @@
-"""W08/RAG 案例：固定数据集可复跑、单变量对照与真实失败例。"""
+"""RAG 案例：固定数据集可复跑、单变量对照与真实失败例。"""
 from __future__ import annotations
 
 import hashlib
