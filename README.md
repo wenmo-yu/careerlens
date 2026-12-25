@@ -8,7 +8,7 @@
 
 从 RAG、Agent Loop、MCP 到 Agent Harness：先跑通，再跟做，再读源码，最后交出一个经得起追问的个人项目。
 
-> **零基础也能学完的完整教程**：18 节概念课 + 58 节项目实战课，用浏览器就能跟着学，不用先装环境。
+> **从零开始的完整教程**：18 节概念课用浏览器即可阅读，58 节项目实战课按环境阶梯逐步上手（Python 3.11+，Docker 按需）。
 > [**打开在线教程站**](https://wenmo-yu.github.io/careerlens/)
 
 [免安装体验案例](https://wenmo-yu.github.io/careerlens/demo-case/) · [四关互动实验](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/) · [跑通最小 Agent](examples/tutorials/course/mini_agent/README.md) · [开始学习](tutorials/README.md) · [源码精读 S01–S10](docs/source-reading-guide.md) · [项目改造](tutorials/个人作品/README.md) · [面试准备](tutorials/附/面试问答参考.md)
@@ -134,14 +134,10 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 [课程总览](tutorials/README.md) · [从这里开始](tutorials/从这里开始.md) · [在线教程站](https://wenmo-yu.github.io/careerlens/)
 
 <details>
-<summary>按主题查阅旧版分章教程与配套资料</summary>
+<summary>随手查阅</summary>
 
-- **概念与上手** [八篇概念课](tutorials/旧版/入门/01-什么是Agent与证据.md) · [第一次运行](tutorials/旧版/上手/09-第一次跑起来.md) · [环境与编号](tutorials/旧版/上手/11-环境与编号.md)
-- **源码专题** [Agent 基础](tutorials/旧版/Agent基础/README.md) · [证据助手练习](tutorials/旧版/Agent基础/13-从空目录写证据助手.md) · [数据与知识库](tutorials/旧版/数据与知识库/README.md) · [Agent 运行时](tutorials/旧版/Agent运行时/README.md)
-- **任务与接入** [后台 Run 与幂等](tutorials/旧版/运行时/35-后台任务Run与幂等.md) · [MCP 服务](tutorials/旧版/接入与边界/38-MCP服务与ACP对照.md) · [受控执行](tutorials/旧版/受控执行/README.md)
-- **随手查阅** [术语表](tutorials/附/术语表.md) · [常见问题](tutorials/附/常见问题.md) · [更新记录](tutorials/附/更新记录.md) · [旧编号跳转表](tutorials/附/旧编号跳转表.md)
-
-旧版 57 课只作按主题查阅的参考，现行学习路径以 01–58 主线为准。
+- [术语表](tutorials/附/术语表.md) · [常见问题](tutorials/附/常见问题.md) · [面试问答参考](tutorials/附/面试问答参考.md)
+- [从这里开始](tutorials/从这里开始.md) · [全部课程目录](tutorials/课程目录.md) · [示例脚本索引](examples/tutorials/README.md)
 
 </details>
 
@@ -284,7 +280,7 @@ docker compose up -d --build
 
 | 问题 | 回答 |
 | --- | --- |
-| 需要什么基础？ | 概念篇只用浏览器就能读；项目主线建议会 Python 基础与命令行。环境准备集中在[环境与编号表](tutorials/旧版/上手/11-环境与编号.md)，每课也标注前置。 |
+| 需要什么基础？ | 概念篇只用浏览器就能读；项目主线建议会 Python 基础与命令行。环境准备集中在[从这里开始](tutorials/从这里开始.md)，每课也标注前置。 |
 | 一定要 API Key 吗？ | 不需要。最小 Agent 与本地 Demo 模式使用确定性模型，无网络也能跑；接真实模型是可选进阶，见 [API 与配置](docs/api-and-configuration.md)。 |
 | 课程和这个仓库是什么关系？ | 58 课用标准库重建一套教学简化版 `my-careerlens`，讲清机制；完整产品源码（运行时、MCP、桌面、评测）另外精读。课程复现不等于独立开发。 |
 | 学完能写进简历吗？ | 可以，但要求真实增量、固定基线与可复跑证据；只读教程、Fork 改名字不算贡献，边界写在[个人作品路线](tutorials/个人作品/README.md)。 |

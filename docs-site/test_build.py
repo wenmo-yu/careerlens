@@ -2,13 +2,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from build import SKIP_PREFIXES, check_anchors, check_no_local_links, rewrite_links
+from build import check_anchors, check_no_local_links, rewrite_links
 
 
 class NavigationTests(unittest.TestCase):
-    def test_legacy_tutorials_are_excluded_from_default_site(self):
-        self.assertIn("tutorials/旧版/", SKIP_PREFIXES)
-
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

@@ -5,7 +5,7 @@
 阅读约 16 分钟，动手约 18 分钟。学完你能说清 Wiki 页和 RAG 回答的区别，并验证"页里每条结论能追回证据"。 [上一课：14 引用校验](14-引用校验合法ID不等于语义支持.md) · 下一课：16 Wiki 版本与回滚
 
 **对应版本**：按当前 `backend/app/api/routes/wiki.py` 与 `services/wiki_pages.py` 核对。
-**对应源码**：`backend/app/api/routes/wiki.py::compile`、`backend/app/services/wiki_pages.py`、`backend/app/schemas/wiki.py`、`backend/app/wiki/`。
+**对应源码**：`backend/app/api/routes/wiki.py::compile_wiki_page`、`backend/app/services/wiki_pages.py`、`backend/app/schemas/wiki.py`、`backend/app/wiki/`。
 **前置**：第 14 课的 `state/citation_check.json` + M1 证据库 + 本机服务。
 **本篇产出**：`state/wiki.json`——你编译出的第一张 Wiki 页。
 
@@ -157,15 +157,13 @@ if page is None:
 2. **忽略 `edit_source` 的取值**：随便写字符串会被 schema 拒绝。
 3. **以为 slug 可以随便改**：slug 是稳定标识，改了等于换了一页，旧引用会失效。
 4. **以为编译不产快照**：每次编译都生成 `WikiRevision`，这是第 16 课能回滚的前提。
-5. **把本机编译成功当"内容质量好"**：合成数据编译通过，不代表真实编译器生成的内容人能看懂。这是未验证项。
 
-## 能证明什么 / 不能证明什么
+## 本课结论的依据
 
 | 档位 | 本课能给出的东西 | 依据 |
 | --- | --- | --- |
-| 本机验证 | 编译成功、页可按 slug 取回、版本存在 | 你跑的命令 |
+| 可复跑结果 | 编译成功、页可按 slug 取回、版本存在 | 你跑的命令 |
 | 源码事实 | 编译流程、版本、base_version 防并发 | `wiki_pages.py` |
-| 未验证 | 真实编译器生成内容的质量、真人是否看得懂 | 合成数据，**未验证** |
 
 ## 本篇产物 → 被谁用
 

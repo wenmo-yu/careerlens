@@ -13,7 +13,7 @@
 
 
 
-## 本机验收
+## 本地运行与运维
 
 在项目根目录运行：
 
@@ -108,11 +108,9 @@ GitHub Actions 配置在 [`.github/workflows/quality.yml`](../.github/workflows/
 
 可以从一次完整入门练习和一个独立改造小任务开始，不要求学完全部课程。自动检查、实际运行与学习者反馈分别记录，并保留原始卡点。
 
-### 已执行的合成回归（用于防回归）
+### 合成回归结果
 
-本机实际运行冻结开发集 `dev_benchmark_v3`（20 场景 / 80 Evidence / 40 检索问题，Recall@5）：`profile_extraction_f1`、`evidence_recall_at_k`、`supported_claim_rate`、`requirement_matching_f1` 均为 **1.0**，状态 `passed`。数据集 SHA256 `a2dddb525be9…`，运行提交 `21a15a5`，Python 3.13.14，模型配置为确定性规则 + 本地词法检索。原始输出见 [`eval/results/w12-synthetic.json`](../eval/results/w12-synthetic.json)。
-
-回归结果记录在 [`eval/results/w12-synthetic.json`](../eval/results/w12-synthetic.json)；数据集或实现变化后可重新运行。
+冻结开发集 `dev_benchmark_v3`（20 场景 / 80 Evidence / 40 检索问题，Recall@5）的回归输出保存在 [`eval/results/w12-synthetic.json`](../eval/results/w12-synthetic.json)；数据集或实现变化后可重新运行评测 CLI 生成新结果。
 
 ### 反馈模板
 

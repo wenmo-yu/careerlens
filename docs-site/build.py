@@ -43,9 +43,8 @@ MARKDOWN_LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)]+)\)")
 # 绝不进站点的东西
 DENY_NAMES = {".env", ".env.example", ".env.production.example"}
 DENY_PARTS = {".git", "node_modules", "__pycache__", ".venv", ".cache"}
-# Archived legacy tutorials stay in the repo for history, but are not built
-# into the default site. Links to them are rewritten to GitHub by rewrite_links.
-SKIP_PREFIXES = ("tutorials/旧版/",)
+# No directories are excluded from the default site build.
+SKIP_PREFIXES = ()
 
 
 def github_url(rel_path: str, sha: str) -> str:

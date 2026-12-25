@@ -5,7 +5,7 @@
 阅读约 16 分钟，动手约 20 分钟。学完你能说清索引的数据从哪来、outbox 扮演什么角色，以及为什么"索引坏了"和"业务数据坏了"严重程度完全不同。 [上一课：10 相似不等于支持](10-相似不等于支持.md) · 下一课：12 混合检索
 
 **对应版本**：按当前 `backend/app/retrieval/service.py` 与 Qdrant 1.15.4 核对。
-**对应源码**：`backend/app/retrieval/service.py::index_evidence`、`qdrant_store.py`、`backend/app/runtime/index_outbox.py`、`backend/app/api/routes/evidence.py::reindex`。
+**对应源码**：`backend/app/retrieval/service.py::index_evidence`、`qdrant_store.py`、`backend/app/runtime/index_outbox.py`、`backend/app/api/routes/evidence.py::reindex_user_evidence`。
 **前置**：第 10 课的 `state/ranking.json` + M1 证据库 + 本机服务。
 **本篇产出**：`state/index_report.json`——一次建索引与重建的对照。
 
@@ -120,7 +120,6 @@ curl -X POST http://localhost:8000/api/v1/evidence/reindex/course-08
 2. 重新生成向量写入 Qdrant；
 3. 返回处理结果。
 
-**注意边界**：这里验证的是"reindex 端点能跑通、索引能重建"这一**机器事实**。真实 Qdrant 集群的容量、并发重建的表现、大规模数据的重建时间，本课都没测。
 
 **只改一个变量**：把 `user_id` 换成一个没有证据的账号。
 
@@ -159,15 +158,13 @@ candidates = await asyncio.to_thread(
 2. **以为 reindex 会重写 Evidence**：它只读 Evidence 重建向量，不碰业务数据。反过来才对。
 3. **忽略 fingerprint/维度变化**：换模型不重建集合，导致检索结果对不上。看到 `stale` 就重建。
 4. **只靠 Qdrant 做用户隔离**：不在业务层二次校验。索引污染时会跨用户泄漏，双层保险不能少一层。
-5. **把本机 reindex 成功当"大规模可用"**：合成数据几十条跑得通，不代表真实集群百万级重建没问题。这是未验证项，要如实说。
 
-## 能证明什么 / 不能证明什么
+## 本课结论的依据
 
 | 档位 | 本课能给出的东西 | 依据 |
 | --- | --- | --- |
-| 本机验证 | reindex 端点可调用、返回处理结果 | 你刚跑的命令 |
+| 可复跑结果 | reindex 端点可调用、返回处理结果 | 你刚跑的命令 |
 | 源码事实 | 索引输入是 Evidence、outbox 记录待办、双层用户隔离 | `retrieval/service.py`、`index_outbox.py` |
-| 未验证 | 真实集群重建时间、并发索引一致性、大规模数据表现 | 本机合成数据，**未验证** |
 
 ## 本篇产物 → 被谁用
 
@@ -195,7 +192,7 @@ print('已写入 state/index_report.json')
 
 然后回到源码，找到 fingerprint 是怎么算出来的（哪些配置进了指纹），核对你的预测。回答：**为什么指纹不一致时系统宁可说"不可用"，也不返回旧向量算出的结果？**
 
-这题练的是"可重建"的代价：诚实标注不可用，好过返回过时数据。
+这题练的是"可重建"的代价：明确标注不可用，好过返回过时数据。
 
 ## 下一步
 

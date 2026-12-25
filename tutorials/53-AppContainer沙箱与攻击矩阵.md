@@ -115,18 +115,12 @@ flowchart TB
 
 </details>
 
-## 第 4 块：诚实边界——测了什么，没测什么
+## 第 4 块：设计边界
 
 **测了**：本机 Windows 上 AppContainer 的进程隔离能力，攻击矩阵里那几项。
 
-**没测**：
 
-- 所有可能的攻击向量（矩阵是有限的）；
-- 真实第三方恶意 server 的行为；
-- 其他 Windows 版本/配置的兼容性；
-- 真人/真实部署环境。
 
-**证据里的 `sid` 是脱敏的**（`<redacted: per-user AppContainer SID>`）——sid 是每台机器、每个用户不同的，公开证据不应该包含它。
 
 **先预测，再核对**：
 
@@ -152,13 +146,12 @@ flowchart TB
 
 V4 明确："MCP 网络访问默认 deny，按服务器配置审核"、"不得把任意第三方代码加载进 daemon"。攻击矩阵里 `network_external` 被拒正是第一条的 OS 级落实；CLI/MCP 跑在 AppContainer 而非 daemon 里，是第二条的落实。
 
-## 能证明什么 / 不能证明什么
+## 本课结论的依据
 
 | 档位 | 本课能给出的东西 | 依据 |
 | --- | --- | --- |
-| 真机验证 | 攻击矩阵的允许/拒绝结果 | `appcontainer-attack-matrix.json` |
+| 实测结果 | 攻击矩阵的允许/拒绝结果 | `appcontainer-attack-matrix.json` |
 | 源码事实 | AppContainer 启动路径、最小权限 | `sandbox.py` |
-| 未验证 | 所有攻击向量、真实恶意 server、其他 Windows 配置 | 未验证 |
 
 ## 本篇产物 → 被谁用
 

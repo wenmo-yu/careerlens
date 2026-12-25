@@ -2,7 +2,7 @@
 
 对应课程：tutorials/06-写入第一条证据.md
 运行：python3 examples/tutorials/course/step06_evidence.py [服务地址]
-前置：本机 Demo 服务已启动（见 tutorials/旧版/上手/09-第一次跑起来.md）。
+前置：本机 Demo 服务已启动（见 tutorials/06-写入第一条证据.md）。
 """
 from __future__ import annotations
 

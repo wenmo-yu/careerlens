@@ -42,7 +42,7 @@ def main() -> None:
         with urlopen("http://localhost:8000/health/ready", timeout=2) as resp:
             print(f"本机 Demo 服务: OK (HTTP {resp.status})")
     except (URLError, OSError):
-        print("本机 Demo 服务: 未启动（01–05 不需要，06 起按教程《第一次跑起来》启动）")
+        print("本机 Demo 服务: 未启动（01–05 不需要，06 起按教程《从这里开始》启动）")
 
     print("-" * 40)
     if ok:

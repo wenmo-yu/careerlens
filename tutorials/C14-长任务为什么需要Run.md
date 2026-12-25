@@ -73,13 +73,12 @@ flowchart TB
 
 主线 [37 Worker 租约与 fencing](37-Worker租约与fencing.md) 会让你亲手制造一次"僵尸 Worker"来验证。
 
-## 能证明什么 / 不能证明什么
+## 本课结论的依据
 
 | 层次 | 判断 |
 | --- | --- |
 | **机器验证** | `AgentRun` 有 `request_key`/`fencing_token`/`lease`/`event_seq` 字段，`(user_id, request_key)` 是唯一约束，`ck_running_has_lease` 是数据库 CheckConstraint——均可在源码核对。 |
 | **源码推算** | "Run 可恢复"由租约超时 + 重新领取推出；"事件可续订"由 `event_seq` 推出。 |
-| **未验证** | 真实进程崩溃下的恢复时延、fencing 冲突的实际频率，未做生产压测；真实 OS 睡眠/唤醒触发的 Run 恢复不在项目验收范围。 |
 
 ## 本篇产物 → 被谁用
 

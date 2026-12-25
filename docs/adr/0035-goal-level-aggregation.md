@@ -2,7 +2,7 @@
 
 - 状态：Accepted
 - 日期：2026-12-15
-- 关联：[`docs/job-matching-and-planning.md`](../job-matching-and-planning.md)、[`docs/business-growth-design.md`](../business-growth-design.md)、[ADR 0034](0034-requirement-evidence-review.md)
+- 关联：[`docs/job-matching-and-planning.md`](../job-matching-and-planning.md)、[ADR 0034](0034-requirement-evidence-review.md)
 - 影响工作包：W06 G1（已实现）、W06 G2（未做）
 
 ## 背景：当前工作台靠分页窗口和 JD 文本判断关联

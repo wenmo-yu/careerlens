@@ -46,7 +46,7 @@ PRIVATE_DOC_PATTERNS = (
 def collect_markdown() -> list[Path]:
     files = [p for d in PUBLIC_DIRS for p in (ROOT / d).rglob("*.md")]
     files += [ROOT / f for f in PUBLIC_FILES]
-    return sorted(p for p in files if p.is_file() and "旧版" not in p.parts)
+    return sorted(p for p in files if p.is_file())
 
 
 def rel(path: Path) -> str:
@@ -84,7 +84,7 @@ def check_source_paths(files: list[Path]) -> list[str]:
     for path in files:
         if path.parent == ROOT / "docs" / "adr":
             continue
-        if "附" in path.parts or "个人作品" in path.parts or "旧版" in path.parts:
+        if "附" in path.parts or "个人作品" in path.parts:
             continue
         if path.parent not in (ROOT / "tutorials", ROOT / "docs", ROOT):
             continue
@@ -218,8 +218,6 @@ def check_retrieval_contract() -> list[str]:
     stale = re.compile(r"0\.45\s*[×x*/]|0\.55\s*[×x*/]|exact_bonus\s*=\s*0\.25")
     for path in collect_markdown():
         relpath = path.relative_to(ROOT).as_posix()
-        if relpath.startswith("tutorials/旧版/"):
-            continue
         for lineno, line in enumerate(
             path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
         ):
@@ -254,8 +252,6 @@ def check_mcp_tool_count() -> list[str]:
     )
     for path in collect_markdown():
         relpath = path.relative_to(ROOT).as_posix()
-        if relpath.startswith("tutorials/旧版/"):
-            continue
         for lineno, line in enumerate(
             path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
         ):
@@ -358,8 +354,6 @@ def check_match_status_contract(files: list[Path]) -> list[str]:
         ("画像没有 Python | gap", "maps missing evidence to gap instead of unknown"),
     )
     for path in files:
-        if "旧版" in path.parts:
-            continue
         # Keep the guard tight: only the lessons that teach the match states.
         taught = {
             "23-匹配分与缺口.md", "22-岗位要求抽取.md",

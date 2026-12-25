@@ -1,8 +1,8 @@
 # 版本对应与体验路径
 
-> 对应方案 T09（P1）。本文只记录**当前真实存在**的版本与入口。 [变更记录](../CHANGELOG.md) · [线路图](../ROADMAP.md)
+> 本文列出当前可用的版本与入口。 [变更记录](../CHANGELOG.md) · [线路图](../ROADMAP.md)
 
-## 当前版本对应（核查基线 `v0.6.0`，2026-12-23；之后以远端 main ref 为准）
+## 当前版本对应
 
 | 交付物 | 标签 / 提交 | 包含什么 | 不包含什么 |
 | --- | --- | --- | --- |
@@ -11,7 +11,6 @@
 | Windows 安装预览 | [`desktop-v0.6.0-rc.1`](https://github.com/wenmo-yu/careerlens/releases/tag/desktop-v0.6.0-rc.1) | Tauri 宿主、Warm Obsidian 工作台、本机 API / Worker / scheduler / SQLite、迁移备份 | 未签名预览；与源码 `v0.6.0` 是独立标签；不能假定含 `main` 后续改动 |
 | 在线课程 | [Docsify 教程站](https://wenmo-yu.github.io/careerlens/) | 18+58 课、个人作品路线、技术文档 | 不是可操作的职业工作台 |
 | 公开免安装案例 | [静态 Demo](https://wenmo-yu.github.io/careerlens/demo-case/)（`Docsify Pages` 工作流随 `main` 发布） | 纯前端虚构案例：画像、岗位分析、报告、学习排期 | 不收集真实材料、不调用后端或收费模型；案例内容随 `main` 更新，不冻结 |
-| 桌面课程快照 | `docs-tutorials-v1.0`（指向 `4a50e25`） | 当时的课程快照 | 不随 `main` 更新 |
 
 **规则**：源码标签与桌面预览标签各自独立是刻意安排——源码版本以 `vMAJOR.MINOR.PATCH` 发布，Windows 候选安装包以 `desktop-vMAJOR.MINOR.PATCH-rc.N` 发布。引用功能时写明"它在哪个标签/提交里"，不要假设 `main` 的最新改动已进入旧安装包。
 

@@ -144,7 +144,7 @@ flowchart TB
 
 证据在 `docs/evidence/mcp-sandbox-e2e.json`。
 
-**注意（诚实边界）**：这是本机 fixture + AppContainer 的机器验证，证明"执行路径与错误码按设计工作"。它不证明真实第三方 MCP server 的兼容性，也不代表真人验收。
+**注意**：这是本机 fixture + AppContainer 的执行验证，证明"执行路径与错误码按设计工作"；接入第三方 MCP server 时还需按对方协议核对兼容性。
 
 ## 第 5 块：只改一个变量
 
@@ -173,19 +173,17 @@ flowchart TB
 4. 把 caller_scopes 从模型参数里取——源码注释明确"never the model"，scope 来自可信调用上下文。
 5. 以为 text-only 意味着"内容绝对安全"——它只保证不把图片/二进制塞进上下文，文本里的提示注入仍要警惕。
 
-## 第 6 块：诚实边界
+## 第 6 块：设计边界
 
 - 调用链与错误码是源码事实，有 e2e 证据；
-- 真实第三方 server、真实网络、真实沙箱攻击测试，本课没做；
 - text-only 边界是代码保证，不等于所有内容都安全（提示注入仍需注意）。
 
-## 能证明什么 / 不能证明什么
+## 本课结论的依据
 
 | 档位 | 本课能给出的东西 | 依据 |
 | --- | --- | --- |
-| 本机验证 | fixture 调用成功/失败、错误码分类 | `mcp-sandbox-e2e.json` |
+| 可复跑结果 | fixture 调用成功/失败、错误码分类 | `mcp-sandbox-e2e.json` |
 | 源码事实 | stdio JSON-RPC、text-only、错误码 | `mcp_client.py`、`mcp_execution.py` |
-| 未验证 | 真实第三方 server、真实网络 | 未验证 |
 
 ## 本篇产物 → 被谁用
 

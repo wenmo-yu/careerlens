@@ -7,7 +7,7 @@
 
 LangChain 是用来接模型、组织消息和调用工具的开源框架。学会它，你会得到一套**通用词汇**：以后读官方文档、看别人的 Agent 代码、甚至换一个框架，都能认出「这是模型层，这是提示词模板，这是工具调用」。
 
-CareerLens 用 `langgraph` 编排对话图，模型由项目自己的 Provider 调用。当前会话上下文来自 SQL 消息表。`langgraph-checkpoint-postgres` 用于清理旧版的数据库快照。第 3 章的 MCP 跟做会用到 `langchain-core` 的 `@tool`。本页的 `init_chat_model` 和 `create_agent` 来自完整的 `langchain` 包，选做时单独安装。 [项目依赖](../backend/pyproject.toml) · [模型 Provider](../backend/app/llm/provider.py) · [MCP 工具调用练习](旧版/Agent基础/lab/mcp_tool_check.py)
+CareerLens 用 `langgraph` 编排对话图，模型由项目自己的 Provider 调用。当前会话上下文来自 SQL 消息表。`langgraph-checkpoint-postgres` 用于清理旧版的数据库快照。第 3 章的 MCP 跟做会用到 `langchain-core` 的 `@tool`。本页的 `init_chat_model` 和 `create_agent` 来自完整的 `langchain` 包，选做时单独安装。 [项目依赖](../backend/pyproject.toml) · [模型 Provider](../backend/app/llm/provider.py) · [MCP 工具调用练习](50-MCP服务与ACP对照.md)
 
 这几组积木在后面的源码课里都用得上。
 
@@ -56,7 +56,7 @@ flowchart TB
 
 ## 准备选做环境
 
-只读正文可以直接跳到下一节。要运行模型示例，先在自己的练习文件夹打开终端，准备 Python 3.11+。下面两组命令按系统选一组。 [Python 安装步骤](旧版/上手/12-Python准备.md)
+只读正文可以直接跳到下一节。要运行模型示例，先在自己的练习文件夹打开终端，准备 Python 3.11+。下面两组命令按系统选一组。 [Python 安装步骤](从这里开始.md)
 
 ```powershell
 # Windows PowerShell
@@ -102,7 +102,7 @@ if not os.environ.get("OPENAI_API_KEY"):
 model = init_chat_model("openai:gpt-4o-mini")  # 厂商:模型
 ```
 
-`getpass` 会在终端读取密钥，输入过程不回显。`"厂商:模型"` 让调用代码可以沿用 `invoke()` 等方法。换厂商时还要安装对应的集成包、设置该厂商的凭证，并确认模型支持后面用到的工具调用与结构化输出。CareerLens 也把「选哪家模型」和「如何使用模型」分开。 [LangChain 模型接入](https://docs.langchain.com/oss/python/langchain/models) · [CareerLens 模型配置](旧版/Agent基础/23-模型配置Demo兼容API与Ollama.md)
+`getpass` 会在终端读取密钥，输入过程不回显。`"厂商:模型"` 让调用代码可以沿用 `invoke()` 等方法。换厂商时还要安装对应的集成包、设置该厂商的凭证，并确认模型支持后面用到的工具调用与结构化输出。CareerLens 也把「选哪家模型」和「如何使用模型」分开。 [LangChain 模型接入](https://docs.langchain.com/oss/python/langchain/models) · [CareerLens 模型配置](32-模型配置Demo兼容API与本地.md)
 
 ### 三种调用方式：invoke / stream / batch
 
@@ -167,7 +167,7 @@ conversation = [
 model.invoke(conversation)
 ```
 
-回到 Kubernetes 的例子，在同一条用户消息里也可以分开写「岗位要求」和「候选人原文」。应用自己的判断规则才放进 `system`。如果原文来自一次实际工具调用，可以交给 `ToolMessage`，用 `tool_call_id` 对应模型刚提出的那次调用。 [02 提示词与证据](C03-提示词怎样用证据.md) · [LangChain 消息文档](https://docs.langchain.com/oss/python/langchain/messages)
+回到 Kubernetes 的例子，在同一条用户消息里也可以分开写「岗位要求」和「候选人原文」。应用自己的判断规则才放进 `system`。如果原文来自一次实际工具调用，可以交给 `ToolMessage`，用 `tool_call_id` 对应模型刚提出的那次调用。 [C03 提示词与证据](C03-提示词怎样用证据.md) · [LangChain 消息文档](https://docs.langchain.com/oss/python/langchain/messages)
 
 CareerLens 在调用模型时，把规则写进 `system_prompt`，把问题、意图、画像、证据和历史打包成结构化的用户输入——用的是同一套角色思想。 [答复节点源码](../backend/app/graph/career.py)
 
@@ -237,7 +237,7 @@ print(result.answer, result.citation_ids)
 2. **`method` 决定实现方式**。常见实现包括厂商原生 `json_schema`、借工具调用传回字段的 `function_calling`，以及只约束为合法 JSON 的 `json_mode`。具体支持看模型和集成包。
 3. **拒绝与原始消息**：模型可能拒绝输出；用 `include_raw=True` 能同时拿到原始消息和解析结果，便于排查。
 
-CareerLens 的 Provider 自己请求含 `answer` 与 `cited_evidence_ids` 的 JSON。应用解析回答，再检查引用是否来自本轮候选。比如上面的 `citation_ids` 即使确实是字符串列表，你仍要打开 D 看它能否证明「在哪个环境发布」。 [02 的三关](C03-提示词怎样用证据.md) · [LangChain 结构化输出](https://docs.langchain.com/oss/python/langchain/models#structured-output)
+CareerLens 的 Provider 自己请求含 `answer` 与 `cited_evidence_ids` 的 JSON。应用解析回答，再检查引用是否来自本轮候选。比如上面的 `citation_ids` 即使确实是字符串列表，你仍要打开 D 看它能否证明「在哪个环境发布」。 [C03 的三关](C03-提示词怎样用证据.md) · [LangChain 结构化输出](https://docs.langchain.com/oss/python/langchain/models#structured-output)
 
 ## 第 5 块：链与 LCEL —— 用管道把积木串成流水线
 
@@ -284,7 +284,7 @@ print(search_evidence.invoke({"query": "生产", "limit": 1}))
 
 第一行输出以 `D：` 开头，第二行找不到含「生产」的卡片。`@tool` 把普通函数包装成可绑定给模型的工具。模型能收到工具的名称、描述和参数 schema，例如 `query` 是字符串、`limit` 是整数。这里只写「1 到 5」的描述，还需要函数里的范围检查。
 
-手动调用 `search_evidence.invoke(...)` 可以单独验证工具这一层。接上 Agent 后，模型可以返回一份调用请求，应用负责选择并执行已注册的函数。接真实资料时，需要校验参数和读写权限，用户范围从已校验的请求上下文取得。CareerLens 对话图的检索节点由程序按意图和资料模式直接调用。 [02 跟随一次工具调用](C03-提示词怎样用证据.md) · [17 检索节点](旧版/Agent基础/17-检索工具与引用.md) · [18 MCP 与 @tool](旧版/Agent基础/18-注册与调用MCP工具.md)
+手动调用 `search_evidence.invoke(...)` 可以单独验证工具这一层。接上 Agent 后，模型可以返回一份调用请求，应用负责选择并执行已注册的函数。接真实资料时，需要校验参数和读写权限，用户范围从已校验的请求上下文取得。CareerLens 对话图的检索节点由程序按意图和资料模式直接调用。 [C03 跟随一次工具调用](C03-提示词怎样用证据.md) · [28 检索节点](28-工具调用把检索函数变成工具.md) · [50 MCP 与 @tool](50-MCP服务与ACP对照.md)
 
 ## 第 7 块：Agent —— 把模型、工具、提示、记忆装到一起
 
@@ -325,9 +325,9 @@ flowchart TB
     style T fill:#fff4d9,stroke:#ba893b,color:#644117
 ```
 
-工具清单限定了这一轮有哪些动作。生产应用还要为循环设置停止条件，例如模型给出最终答复或流程达到预算。CareerLens 的对话图把下一步写成固定条件边，路由函数根据当前状态选其中一条。 [05 LangGraph 与工作流](C06-工作流与LangGraph.md)
+工具清单限定了这一轮有哪些动作。生产应用还要为循环设置停止条件，例如模型给出最终答复或流程达到预算。CareerLens 的对话图把下一步写成固定条件边，路由函数根据当前状态选其中一条。 [C06 LangGraph 与工作流](C06-工作流与LangGraph.md)
 
-`deepagents` 包的 `create_deep_agent` 还预置了计划、文件系统工具和子 Agent。这里的单工具循环只需 `create_agent`。要对照 CareerLens 如何给子任务分派输入、限制预算，可以继续读 22。 [Deep Agents 概览](https://docs.langchain.com/oss/python/deepagents/overview) · [22 Coordinator 与子 Agent](旧版/Agent基础/22-Coordinator与子Agent.md)
+`deepagents` 包的 `create_deep_agent` 还预置了计划、文件系统工具和子 Agent。这里的单工具循环只需 `create_agent`。要对照 CareerLens 如何给子任务分派输入、限制预算，可以继续读 22。 [Deep Agents 概览](https://docs.langchain.com/oss/python/deepagents/overview) · [31 Coordinator 与子 Agent](31-Coordinator与子Agent.md)
 
 ## 第 8 块：记忆 Memory —— checkpointer 与 thread_id
 
@@ -353,7 +353,7 @@ for config in (same, other):
     print(config["configurable"]["thread_id"], result["messages"][-1].text)
 ```
 
-预期 `session-1` 的回答能提到「林澈」，`session-2` 的回答表示未知。两轮放在同一次脚本运行内。这个例子用内存 saver 展示框架的续跑能力。CareerLens 的聊天图在本次请求内结束，SQL 消息表供用户回看并为下一轮提供上下文，长期画像经草案确认后更新。 [05 的状态模型](C06-工作流与LangGraph.md) · [真实会话入口](../backend/app/api/routes/chat.py)
+预期 `session-1` 的回答能提到「林澈」，`session-2` 的回答表示未知。两轮放在同一次脚本运行内。这个例子用内存 saver 展示框架的续跑能力。CareerLens 的聊天图在本次请求内结束，SQL 消息表供用户回看并为下一轮提供上下文，长期画像经草案确认后更新。 [C06 的状态模型](C06-工作流与LangGraph.md) · [真实会话入口](../backend/app/api/routes/chat.py)
 
 ## 第 9 块：检索组件 —— 把外部资料变成上下文
 
@@ -366,11 +366,11 @@ for config in (same, other):
 | Embedding | 把文本变成向量 | 「用向量找」的坐标 |
 | VectorStore + Retriever | 存向量、按问题取回候选 | 「召回 → 排序 → 前 K 条」 |
 
-Retriever 是这一组的门面：你调用 `retriever.invoke("问题")`，它内部完成向量化、检索、返回文档。CareerLens 用的是同一套流程，只是把 Loader/Splitter/Embedding/VectorStore 换成了自己的解析服务、`hash-v1` 或 Qwen Embedding、以及 Qdrant（或本地回退）；检索时还叠了 Dense + Sparse 两路和 RRF 融合。概念框架一样，实现更精细。 [03 RAG 与检索](C04-RAG与检索.md) · [07 混合 RAG 与排名融合](C08-混合检索与排名融合.md)
+Retriever 是这一组的门面：你调用 `retriever.invoke("问题")`，它内部完成向量化、检索、返回文档。CareerLens 用的是同一套流程，只是把 Loader/Splitter/Embedding/VectorStore 换成了自己的解析服务、`hash-v1` 或 Qwen Embedding、以及 Qdrant（或本地回退）；检索时还叠了 Dense + Sparse 两路和 RRF 融合。概念框架一样，实现更精细。 [C04 RAG 与检索](C04-RAG与检索.md) · [C08 混合 RAG 与排名融合](C08-混合检索与排名融合.md)
 
 ## 可观测：知道每一步发生了什么
 
-Agent 跑起来后，「它为什么这么答」很难靠猜。LangChain 提供 Callbacks 机制，在模型开始/结束、工具调用、链执行等节点发事件；LangSmith 则把这些记录成可视化的轨迹。CareerLens 用 `model_diagnostics`、`retrieval_diagnostics` 和 Run/Step/Event 做类似的事——自己实现，但目的一样：**让过程可观察，出问题能定位到具体一步**。 [04 的任务记录](C05-数据模型大白话.md)
+Agent 跑起来后，「它为什么这么答」很难靠猜。LangChain 提供 Callbacks 机制，在模型开始/结束、工具调用、链执行等节点发事件；LangSmith 则把这些记录成可视化的轨迹。CareerLens 用 `model_diagnostics`、`retrieval_diagnostics` 和 Run/Step/Event 做类似的事——自己实现，但目的一样：**让过程可观察，出问题能定位到具体一步**。 [C05 的任务记录](C05-数据模型大白话.md)
 
 ## 跟做：把概念落成自己的话
 
@@ -424,4 +424,4 @@ Agent 跑起来后，「它为什么这么答」很难靠猜。LangChain 提供 
 
 ## 下一步
 
-接着读 [07 混合 RAG 与排名融合](C08-混合检索与排名融合.md)，看检索器怎样选出给模型的资料；再到 [08 Wiki 知识组织](C11-Wiki怎样组织知识.md)追一次知识页的原文引用。想先打开工作台，走 [01 第一次跑起来](旧版/上手/09-第一次跑起来.md)。术语不确定时随时查 [术语表](附/术语表.md)。
+接着读 [C08 混合 RAG 与排名融合](C08-混合检索与排名融合.md)，看检索器怎样选出给模型的资料；再到 [C11 Wiki 知识组织](C11-Wiki怎样组织知识.md)追一次知识页的原文引用。想先打开工作台，走 [从这里开始](从这里开始.md)。术语不确定时随时查 [术语表](附/术语表.md)。
