@@ -215,7 +215,9 @@ def check_retrieval_contract() -> list[str]:
     hybrid = ROOT / "backend/app/retrieval/hybrid.py"
     if not hybrid.exists() or "60 + rank" not in hybrid.read_text(encoding="utf-8"):
         problems.append("hybrid.py RRF fusion changed; recheck retrieval docs")
-    stale = re.compile(r"0\.45\s*[×x*/]|0\.55\s*[×x*/]|exact_bonus\s*=\s*0\.25")
+    stale = re.compile(
+        r"0\.45\s*[×x*/]|0\.55\s*[×x*/]|exact_bonus\s*(?:=|为|是|取|＝)\s*`?0\.25"
+    )
     for path in collect_markdown():
         relpath = path.relative_to(ROOT).as_posix()
         for lineno, line in enumerate(

@@ -120,7 +120,7 @@ flowchart TB
 
 ## 第 4 块：先提交、后执行的语义
 
-`runtime/agent/store.py::submit_turn`（第 203 行起）在一个事务里做三件事：
+`runtime/agent/store.py::submit_turn`（第 167 行起）在一个事务里做三件事：
 
 1. 校验会话、角色与 actor token，并比对 `request_hash` 做幂等；
 2. 建 `AgentRun`（payload 里 `user_input_pending=True`）；

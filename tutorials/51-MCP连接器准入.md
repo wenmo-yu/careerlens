@@ -50,9 +50,9 @@ MAX_TOOLS = 50                                          # 每个connector最多5
 
 ## 第 3 块：配置指纹固定启动配置
 
-`config_digest` 把 namespace、启动命令、工作目录、required_scope 等规范化后算 SHA256。源码注释（第 41-42 行）很关键：
+`config_digest`（`backend/app/runtime/agent/mcp_connectors.py` 第 30 行）把 namespace、启动命令、工作目录、required_scope 等规范化后算 SHA256。源码注释（第 40-41 行）很关键：
 
-> what determines the relative paths it can resolve. Both are part of the digest: swapping either invalidates every approval bound to the old digest.
+> The launch command decides which program runs and the working directory decides what relative paths it can resolve. Both are part of the digest: swapping either invalidates every approval bound to the old digest.
 
 意思是：**启动命令和工作目录都在指纹里**。改了其中任何一个，指纹就变，之前基于旧指纹的审批全部失效——必须重新审核。
 

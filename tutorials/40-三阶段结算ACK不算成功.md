@@ -34,7 +34,7 @@ print('接上第 39 课：账本键 =', a['key'])
 | SETTLED | CLI 视角结算完成 | 仍不是业务提交 |
 | COMMITTED | FastAPI 事务提交 | **业务事实** |
 
-契约原文（第 308 行）：
+契约原文（`contracts/runtime-jsonl-v1.methods.json` 第 349 行）：
 
 > run.settled 事件是 CLI 视角的结算信号，不等于业务库已提交；业务事实以 FastAPI 事务为准。
 
