@@ -16,7 +16,7 @@ M0 原型已经证明 Next.js 静态导出、Tauri WebView origin 与本机 CORS
 
 ### 1. 宿主形态与边界
 
-- `desktop/src-tauri/` 是 Tauri 2 Rust 工程：产品名 `CareerLens`，identifier `com.careerlens.desktop`，版本 `0.4.0`。
+- `desktop/src-tauri/` 是 Tauri 2 Rust 工程：产品名 `CareerLens`，identifier `com.careerlens.desktop`，版本随发行标签确定。
 - Host 只负责：加载本地静态前端、按需启动 daemon、通过控制面查询/重启/停止、托盘与关窗语义。
 - Host **不**直连业务库、**不**替代 FastAPI、**不**自己监督 API/Worker。业务事实仍以 API 与业务库为准，进程事实以 daemon 为准。
 - 前端以静态文件进入 WebView。`frontend/next.desktop.config.ts` 复用主配置，覆盖为 `output: "export"`、`images.unoptimized: true`、`trailingSlash: true`；主 `frontend/next.config.ts` 不变。

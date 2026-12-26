@@ -22,10 +22,10 @@ ADR 0029 证明了容器隔离，但 scheduler 仍用 `asyncio.create_subprocess
 
 ## 验证
 
-- `sandbox.popen` 在容器内跑 `cmd.exe`：stdout 正确、退出码 0（本地实测）。
+- `sandbox.popen` 在容器内跑 `cmd.exe`：stdout 正确、退出码 0。
 - 攻击矩阵（ADR 0029）：读宿主秘密、写外部、外网、注册表、UNC 全拒；工作区与 loopback 放行。
 - `tests/test_scheduler_sandbox.py`（4 项）：命令、cwd、环境、缺 runtime/不完整 runtime 的拒绝路径。
-- **暂存运行时**：`tools/sandbox_stage.py --confirm` 复制解释器本体 + site-packages + app（12,118 个文件），容器内 `import app.runtime.agent.cli` 返回 `staged-ok`。
+- **暂存运行时**：`tools/sandbox_stage.py --confirm` 复制解释器本体 + site-packages + app，容器内 `import app.runtime.agent.cli` 返回 `staged-ok`。
 - **真实 CLI 握手**：容器内 `python -m app.runtime.agent.cli --warm` 输出 `{"kind": "runtime.ready", "payload": {"protocol": 1, "warm": true}}`。
 - **完整一轮 Run**（`tools/sandbox_e2e.py`，需提权做 loopback 豁免）：API + scheduler 在宿主，CLI 在容器；Run `succeeded`、落库 2 条消息（user 13 chars / assistant 28 chars）。证据见 `docs/evidence/sandbox-run-e2e.json`。
 - 管道两个真坑：`_pipe` 返回 `(child, parent)`，调用处写反会让 stdout 句柄被清掉，表现为子进程 `0xC0000142`；`STARTF_USESTDHANDLES` 的三个句柄必须都是子端。

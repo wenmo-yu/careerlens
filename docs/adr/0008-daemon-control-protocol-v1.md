@@ -3,7 +3,7 @@
 - 状态：Accepted
 - 日期：2026-11-27
 - 阶段：M2-01（Daemon 协议与实例锁）
-- 相关规范：V4 §9（运行环境）、§18.1、T04、T05
+- 相关规范：运行环境要求
 - 相关决策：[0001](0001-v4-process-topology-and-ownership.md)、[0007](0007-m1-daemon-supervision-prototype.md)
 - 相关契约：[`daemon-control-v1.json`](../../contracts/daemon-control-v1.json)
 
@@ -79,4 +79,4 @@ ADR 0007 的 daemon 原型已经能监督 API 与 Worker、回收进程组，但
 
 ## 回滚
 
-删除 `contracts/daemon-control-v1.json`、本 ADR 与索引条目即可；原型在仓库外，撤销不影响 `careerlens/` 的构建与 CI。
+删除 `contracts/daemon-control-v1.json`、本 ADR 与索引条目即可；撤销不影响项目的构建与 CI。

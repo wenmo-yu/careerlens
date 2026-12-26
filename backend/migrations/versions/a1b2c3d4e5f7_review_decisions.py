@@ -1,4 +1,4 @@
-"""Requirement-review decision records (W0/C2.2)."""
+"""Requirement-review decision records ()."""
 
 import sqlalchemy as sa
 from alembic import context, op

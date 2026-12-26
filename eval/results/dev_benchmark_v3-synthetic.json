@@ -35,7 +35,7 @@
   },
   "failures": [],
   "environment": {
-    "git_sha": "21a15a5901c0196ea545d8cb5296f020877bc376",
+    "git_sha": "<recorded>",
     "python": "3.13.14",
     "model": "none (deterministic rules / local lexical retrieval)",
     "dataset_source": "backend/app/evaluation/dev_benchmark_v3.json (synthetic dev benchmark)",

@@ -2,7 +2,7 @@
 
 - 状态：Accepted
 - 日期：2026-11-28
-- 相关代码：`desktop/src-tauri/src/notifications.rs`、`frontend/lib/desktop.ts`、`frontend/app/agent/page.tsx`
+- 相关代码：`desktop/src-tauri/src/notifications.rs`、`frontend/lib/desktop.ts`、`frontend/app/(product)/agent/page.tsx`
 
 ## 问题
 

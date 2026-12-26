@@ -6,7 +6,6 @@
 - 相关规范：V4 §5.1、§5.4、§9.1、§9.3
 - 相关决策：[0003](0003-runtime-jsonl-protocol-v1.md)、[0004](0004-m0-scripted-runner-prototype.md)
 - 相关契约：[`runtime-jsonl-v1.methods.json`](../../contracts/runtime-jsonl-v1.methods.json)、[`runtime-jsonl-v1.schema.json`](../../contracts/runtime-jsonl-v1.schema.json)
-- 参考测试：T09、T27、T32
 
 ## 背景
 

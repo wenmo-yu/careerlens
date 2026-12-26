@@ -1,4 +1,4 @@
-"""Confirmed goal-level plan snapshots (W06 G2, default-off feature).
+"""Confirmed goal-level plan snapshots (, default-off feature).
 
 Additive only. Does not change LearningProgress.plan_id, analysis plans,
 progress revisions or historical reports. Mirrors the ORM in

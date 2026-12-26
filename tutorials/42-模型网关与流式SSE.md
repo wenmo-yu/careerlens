@@ -133,7 +133,7 @@ async def complete(payload: ModelRequest, session: Session, capability: Capabili
 1. 以为网关"转发模型请求"就够了——它还要验 capability、取角色白名单、过滤工具、记观测，任何一步都不能省。
 2. 在 CLI 侧做工具过滤——CLI 是不可信的，过滤必须在服务端（`allowed &= role_allowed` 在网关里）。
 3. 模型报错就抛 HTTP 500——流已开始，要在流内发 `stop_reason`，前端才有稳定处理。
-4. 把"模型客户端"当"Agent SDK"——本项目自研 Agent Core，模型客户端只管协议，不管循环和工具决策（第 32 课的 T27 门禁）。
+4. 把"模型客户端"当"Agent SDK"——本项目自研 Agent Core，模型客户端只管协议，不管循环和工具决策（第 32 课的模型边界）。
 5. 忘了 `ensure_ascii=False`——中文 tool_call 参数会被转义成 `\uXXXX`，虽能解析但日志难读。
 
 ## 第 4 块：只改一个变量
@@ -148,14 +148,14 @@ async def complete(payload: ModelRequest, session: Session, capability: Capabili
 ## 第 5 块：设计边界
 
 - 网关代码是源码事实；
-- "模型客户端不是 Agent SDK"是架构决策（ADR + T27 依赖门禁保证没有引入 Pi/OpenAI Agents SDK）。
+- "模型客户端不是 Agent SDK"是架构决策（ADR + 依赖门禁保证没有引入其他 Agent SDK）。
 
 ## 本课结论的依据
 
 | 档位 | 本课能给出的东西 | 依据 |
 | --- | --- | --- |
 | 源码事实 | 网关职责、工具过滤、provider 抽象 | `model.py`、`agent_internal.py` |
-| 架构事实 | 不用 Agent SDK | ADR、T27 门禁 |
+| 架构事实 | 不用 Agent SDK | ADR、依赖门禁 |
 
 ## 本篇产物 → 被谁用
 

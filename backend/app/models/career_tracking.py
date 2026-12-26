@@ -87,7 +87,7 @@ class JobApplication(Base):
 
 
 class CareerGoalPlan(Base):
-    """Confirmed goal-level plan snapshot (W06 G2, storage behind a flag).
+    """Confirmed goal-level plan snapshot (, storage behind a flag).
 
     Deliberately separate from LearningProgress: its `plan_id` still points at
     a JobAnalysis. One goal may have several versions; the request key makes

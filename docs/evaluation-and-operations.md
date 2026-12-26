@@ -110,7 +110,7 @@ GitHub Actions 配置在 [`.github/workflows/quality.yml`](../.github/workflows/
 
 ### 合成回归结果
 
-冻结开发集 `dev_benchmark_v3`（20 场景 / 80 Evidence / 40 检索问题，Recall@5）的回归输出保存在 [`eval/results/w12-synthetic.json`](../eval/results/w12-synthetic.json)；数据集或实现变化后可重新运行评测 CLI 生成新结果。
+冻结开发集 `dev_benchmark_v3`（20 场景 / 80 Evidence / 40 检索问题，Recall@5）的回归输出保存在 [`eval/results/dev_benchmark_v3-synthetic.json`](../eval/results/dev_benchmark_v3-synthetic.json)；数据集或实现变化后可重新运行评测 CLI 生成新结果。
 
 ### 反馈模板
 

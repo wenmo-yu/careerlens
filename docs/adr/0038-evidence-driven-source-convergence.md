@@ -8,7 +8,7 @@
 
 项目规范明确「文件行数或字节数不等于设计缺陷」，禁止为缩短文件拆事务、移除锁或改变 API。因此先核对实际重复与调用面，而不是按行数切文件：
 
-| 证据 | 实测 |
+| 证据 | 观测 |
 | --- | --- |
 | 重复构造 | `scheduler.py` 的 `_cli_env()` 与 `_sandbox_cli_env()` 各写一次 `PYTHONUNBUFFERED`、`PYTHONUTF8`、`AGENT_MAX_TURNS`、`AI_MAX_PROMPT_CHARS`；再加 已抽出的 6 个 `AGENT_CONTEXT_*`，共 **10 个共享键** |
 | 调用面 | 生产代码只有 2 处调用（`_spawn` 普通 CLI 与 `_spawn_in_container`），测试以模块属性 monkeypatch `_cli_env`；没有外部 import |
@@ -34,7 +34,7 @@
 
 ## 大热点评估
 
-| 热点 | 实测规模与耦合 | 结论 |
+| 热点 | 规模与耦合 | 结论 |
 | --- | --- | --- |
 | `scheduler.py` / `store.py` / `multi.py` | 1001 / 888 / 752 行；`store.py` 内直接 `session.commit()` 0 处，事务由业务入口控制；租约、fence、取消、任务树终态互相牵连 | 已抽共享 CLI 环境；不按行数拆事务/状态机 |
 | `career-workspace.tsx` / `lib/api.ts` | 853 / 1921 行；工作区面板有 17 处 `useState`，但单一状态所有者与路由恢复正常，API 文件是领域端点集合 | 无重复逻辑证据，不为减行拆分 |

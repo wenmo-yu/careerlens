@@ -50,7 +50,7 @@
 </head>
 <body>
   <main>
-    <a id="lesson-link" href="./#/tutorials/00-foundations/00-1-Agent是什么">← 返回正文</a>
+    <a id="lesson-link" href="./#/tutorials/C01-Agent到底是什么.md">← 返回正文</a>
     <nav aria-label="学概念练习">
       <a href="?lesson=agent" data-lesson="agent">00-1 Agent</a>
       <a href="?lesson=evidence" data-lesson="evidence">00-2 引用</a>
@@ -167,15 +167,15 @@
   <script>
     const byId = (id) => document.getElementById(id);
     const lessons = {
-      agent: '00-1-Agent是什么',
-      evidence: '00-2-提示词与证据',
-      retrieval: '00-3-RAG与检索',
-      data: '00-4-数据模型大白话',
+      agent: 'C01-Agent到底是什么.md',
+      evidence: 'C03-提示词怎样用证据.md',
+      retrieval: 'C04-RAG与检索.md',
+      data: 'C05-数据模型大白话.md',
     };
     const requested = new URLSearchParams(location.search).get('lesson');
     const active = Object.hasOwn(lessons, requested) ? requested : 'agent';
     byId(active).hidden = false;
-    byId('lesson-link').href = './#/tutorials/00-foundations/' + lessons[active];
+    byId('lesson-link').href = './#/tutorials/' + lessons[active];
     document.querySelector('[data-lesson="' + active + '"]').setAttribute('aria-current', 'page');
     document.title = byId(active + '-title').textContent + ' · CareerLens 练习';
 

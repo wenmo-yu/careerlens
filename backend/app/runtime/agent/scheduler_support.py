@@ -160,7 +160,7 @@ def _agent_context_env(settings) -> dict[str, str]:
 
 
 def _agent_env(settings) -> dict[str, str]:
-    """Pure shared environment for both CLI launch paths (W10 evidence-based split)."""
+    """Pure shared environment for both CLI launch paths ()."""
     return {
         "PYTHONUNBUFFERED": "1",
         "PYTHONUTF8": "1",

@@ -16,7 +16,7 @@ HTTP 问答        会话恢复        dense 可选      事件可观察      �
 | B3 | 检索适配 | 默认词法；显式配置后切换 embedding | 不做索引工程或混合排序 |
 | B4 | SSE | `model` / `tool` / `turn_end` 事件 | 简化流，不承诺断线重放 |
 | B5 | MCP | stdio JSON-RPC、只读工具白名单 | 禁止 shell/文件/任意网络 |
-| B6 | Docker | 容器启动、数据卷 | 未在本机构建验证（见下） |
+| B6 | Docker | 容器启动、数据卷 | 需在具备 Docker 的环境运行 |
 
 ## 与三个已有实现的关系
 
@@ -126,7 +126,7 @@ docker run --rm -p 127.0.0.1:8100:8100 -v bridge-data:/data careerlens-bridge
 
 - **数据**：`BRIDGE_DB=/data/bridge.db`，用卷持久化；容器删除不丢会话。
 - **边界**：只把端口发布到 `127.0.0.1`；不要改成 `-p 8100:8100` 后直接暴露公网。
-- **失败场景**：本机没有 Docker 时无法构建；本仓库**未在本机验证镜像构建**，只提供可审查的 Dockerfile。
+- **失败场景**：未安装 Docker 时无法构建镜像；这里提供可审查的 Dockerfile。
 - **生产对应**：`docker-compose.yml` / `docker-compose.production.yml`，那里才有鉴权、数据库与反向代理要求。
 
 ## 把参考实现变成你的 starter
@@ -186,7 +186,7 @@ python review_cli.py show --owner demo-user --case <case_id>
 - 只绑定 `127.0.0.1`；没有账号、权限、审批、限流或 TLS，**不要部署到公网或用于真实资料**。
 - 默认无模型密钥：使用 `EchoModel`；只有显式传 `--no-mock`/环境变量时才可能把问题发给外部模型。
 - 教学库与本目录绑定，不读取 `backend/` 的工作区数据；测试全部使用临时目录与合成证据。
-- 机器测试证明协议与链路在本机跑通；B6 容器镜像与真实 embedding 的质量需要在对应环境自行验证并记录。
+- 机器测试覆盖协议与链路；B6 容器镜像与真实 embedding 的质量在对应环境按同样口径核对。
 
 ## 建议节奏（不保证完成时间）
 

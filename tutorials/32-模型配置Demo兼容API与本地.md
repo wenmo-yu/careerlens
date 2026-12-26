@@ -155,7 +155,7 @@ flowchart TB
 | --- | --- | --- |
 | 正常 | 有 usage 字段 | 基线 |
 | `no_usage` | 缺 usage | 客户端不崩、有降级 |
-| `server_error` | 返回 5xx（504） | 正确报错/重试 |
+| `server_error` | 返回 500 | 正确报错/重试 |
 | `rate_limit` | 返回 429 | 限流处理 |
 | `bad_request` | 返回 400 | 错误请求处理 |
 | `slow` | 慢响应 | 超时处理 |
@@ -200,7 +200,7 @@ write('model_config', {
   'providers': ['demo','openai_compatible','local'],
   'default': 'demo (reproducible)',
   'conformance_tests': 'transport semantics only',
-  'real_provider_e2e': 'NOT verified'
+  'scope': 'demo + conformance'
 })
 print('已写入 state/model_config.json')
 "

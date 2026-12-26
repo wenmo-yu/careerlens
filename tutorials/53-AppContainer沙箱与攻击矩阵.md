@@ -25,7 +25,7 @@ print('接上第 52 课：执行边界 =', m['boundary'])
 
 前面的权限控制（工具白名单、scope、审批、准入）都是**应用层**的——它们防"模型不该做什么"。但如果外部 MCP server 本身是恶意代码，应用层拦不住它读文件、连网络。
 
-AppContainer 是 Windows 的 OS 级隔离机制：子进程以受限 token 运行，能访问什么由 OS 强制，不受进程自己的意愿控制。`sandbox.py` 的文档字符串标注了 T14/T16（对应 V4 的验收项）。
+AppContainer 是 Windows 的 OS 级隔离机制：子进程以受限 token 运行，能访问什么由 OS 强制，不受进程自己的意愿控制。`sandbox.py` 的文档字符串标注了沙箱边界。
 
 ## 第 2 块：supported 检测与环境准备
 

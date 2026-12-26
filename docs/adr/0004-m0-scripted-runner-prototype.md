@@ -5,11 +5,10 @@
 - 阶段：M0、M3
 - 相关规范：V4 §5.2、§5.4、§5.5、§9.1、§16.1、§18.3、§18.4
 - 相关实现：[`agent-runtime/`](../../agent-runtime/README.md)、[`runtime-jsonl-v1.schema.json`](../../contracts/runtime-jsonl-v1.schema.json)
-- 参考测试：T27、T28、T29、T32、T36
 
 ## 背景
 
-V4 要求自研 Agent Core，但不能过早接真实业务库、真实模型或 OS 沙箱。M0 需要先用确定性夹具证明：模型响应完整后才提交工具意图；审批可以形成屏障并能恢复；取消不会被长模型流阻塞；stdio 协议不会把日志混入事实通道。
+项目要求自研 Agent Core，但不能过早接真实业务库、真实模型或 OS 沙箱。M0 需要先用确定性夹具证明：模型响应完整后才提交工具意图；审批可以形成屏障并能恢复；取消不会被长模型流阻塞；stdio 协议不会把日志混入事实通道。
 
 ## 决定
 
@@ -31,11 +30,11 @@ node --test tests/*.test.ts
 
 引擎、协议与 CLI 共 **14 项测试通过**（引擎 8、协议 5、CLI 1）。覆盖：
 
-- T27：源码无 Pi / ACP / Agent SDK 依赖；独立 DTO 与端口。
-- T28：截断 JSON、`{"query": nope}`、未闭合 JSON 三种坏流均不触发工具；重复相同 delta 只生成一个意图。
-- T29：三个工具中间需审批时只执行第一个；批准后恢复只执行剩余两个，模型请求数仍为 2；拒绝时留下结构化 `denied` 结果且不会执行副作用。
-- T32：慢流中取消先返回，工具未执行；长 handler 等待期间 `run.cancel` 的响应先于 `run.start` 到达；`gateway.invoke` 通过 `c-` ID 正确配对。
-- T36：预算跨轮累计，`maxTurns=1` 在工具回灌后的下一轮以 `budget_exhausted` 停止，计数不重置。
+- 源码无 Pi / ACP / 其他 Agent SDK 依赖；独立 DTO 与端口。
+- 坏流处理：截断 JSON、`{"query": nope}`、未闭合 JSON 三种坏流均不触发工具；重复相同 delta 只生成一个意图。
+- 审批屏障：三个工具中间需审批时只执行第一个；批准后恢复只执行剩余两个，模型请求数仍为 2；拒绝时留下结构化 `denied` 结果且不会执行副作用。
+- 取消优先：慢流中取消先返回，工具未执行；长 handler 等待期间 `run.cancel` 的响应先于 `run.start` 到达；`gateway.invoke` 通过 `c-` ID 正确配对。
+- 预算跨轮累计，`maxTurns=1` 在工具回灌后的下一轮以 `budget_exhausted` 停止，计数不重置。
 - CLI 子进程 stdout 每行都可按 v1 schema 解码，确认日志未污染协议通道。
 
 ## 替代方案与取舍

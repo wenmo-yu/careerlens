@@ -1,4 +1,4 @@
-"""Controlled retrieval ablation for the offline evaluation layer (W05).
+"""Controlled retrieval ablation for the offline evaluation layer .
 
 The production retriever fuses three local signals (hash "dense", sparse IDF,
 literal phrase). This module reuses that exact implementation with signal

@@ -103,7 +103,7 @@ export AGENT_MODEL_NAME="qwen2.5:3b"
 python3 examples/tutorials/course/mini_agent/main.py --no-mock --question "查一下 Python 证据"
 ```
 
-Windows PowerShell 把 `export` 换成 `$env:变量名 = "值"`。运行后应能看到模型自己决定调用 `search_evidence`，再把检索结果回灌成带 `evidence_id` 的答复；不同模型写出工具参数的能力有差异，小模型偶尔会直接作答而不调用工具。更完整的后端与 Agent 接法见 [API 与配置](../../../../docs/api-and-configuration.md#对话模型api-与本地双路线)。
+Windows PowerShell 把 `export` 换成 `$env:变量名 = "值"`。运行后应能看到模型自己决定调用 `search_evidence`，再把检索结果回灌成带 `evidence_id` 的答复；不同模型写出工具参数的能力有差异，小模型偶尔会直接作答而不调用工具。更完整的后端与 Agent 接法见 [API 与配置](../../../../docs/api-and-configuration.md#对话模型：api-与本地双路线)。
 
 ## 与完整 CareerLens 的边界（别把教学实现当生产）
 

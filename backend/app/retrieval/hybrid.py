@@ -37,7 +37,7 @@ def hybrid_search(
 
     The default keeps production behaviour. `strategies` exists so the offline
     evaluation layer can run controlled ablations without a second implementation
-    (W05); it is not exposed as a request parameter.
+    ; it is not exposed as a request parameter.
     """
     query_tokens = Counter(tokenize(query))
     if not query_tokens:

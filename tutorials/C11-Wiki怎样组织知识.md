@@ -119,7 +119,7 @@ CareerLens 的守卫按「每行第一个非空单元格」做身份比对，格
 WikiPage 有 `version` 和一串 WikiRevision 快照。规则来自项目的写入层：
 
 - 只有用户可见内容或引用发生变化才递增版本；链接簿记变化不递增。
-- 每个被替换的版本留一份快照。快照的 `edit_source` 记录旧版是由流水线、后台 Agent、手动提交还是回滚写入。
+- 每个被替换的版本留一份快照。快照的 `edit_source` 记录该版本由流水线、后台 Agent、手动提交还是回滚写入。
 - 写入时带 `base_version`；如果不匹配，抛 `StaleWikiWriteError`，不让旧稿覆盖新稿。
 - 回滚是一次携带旧内容的普通编辑，不是删除历史。
 - 机器修订按较少的条数保留，人工/回滚修订保留更久。
@@ -146,11 +146,11 @@ WikiPage 有 `version` 和一串 WikiRevision 快照。规则来自项目的写�
 | `wiki` | 已发布的 WikiPage 正文 | `page_id`、`slug`，并带 `source_refs` | 要看整理过的主题解释 |
 | `hybrid` | 两路都查，再按名次一条隔一条取 | 每条标 `source_kind` | 既要主题概览，又要原文细节 |
 
-Wiki 检索对当前用户已发布页面的标题和正文做本地混合打分。命中后用 `slug` 打开页面，从 `chunk_refs` 看本页保留的引用，从 `source_refs` 看编译时选了哪些原文。两者都存稳定的 Evidence ID。 [wiki/search.py](../backend/app/wiki/search.py) · [16 查询与溯源](16-Wiki版本冲突与回滚.md)
+Wiki 检索对当前用户已发布页面的标题和正文做本地混合打分。命中后用 `slug` 打开页面，从 `chunk_refs` 看本页保留的引用，从 `source_refs` 看编译时选了哪些原文。两者都存稳定的 Evidence ID。 [wiki/search.py](../backend/app/wiki/search.py) · [16 Wiki 版本、冲突与回滚](16-Wiki版本冲突与回滚.md)
 
 ### `hybrid` 的交错不是第二种 RRF
 
-07 讲的是 Qdrant 内部把 Dense 与 Sparse 两榜用 RRF 融合；这里是已经得到的 Evidence 榜与 Wiki 榜按名次轮流取。两层都在「合并结果」，但位置和规则不同：
+C08 讲的是 Qdrant 内部把 Dense 与 Sparse 两榜用 RRF 融合；这里是已经得到的 Evidence 榜与 Wiki 榜按名次轮流取。两层都在「合并结果」，但位置和规则不同：
 
 | 层 | 合并什么 | 规则 |
 | --- | --- | --- |
@@ -172,7 +172,7 @@ Wiki 检索对当前用户已发布页面的标题和正文做本地混合打分
 <details>
 <summary>核对与边界</summary>
 
-第一题会被默认阈值为 0 的守卫拒绝。第二题因为旧版本不再匹配，需要重新读当前页。第三题要看最后返回了哪些候选。两路都有命中且至少取两条时，`source_kinds` 会包含两类。Wiki 还没编译时，可能只查到 `rag`。
+第一题会被默认阈值为 0 的守卫拒绝。第二题因为基线版本不再匹配，需要重新读当前页。第三题要看最后返回了哪些候选。两路都有命中且至少取两条时，`source_kinds` 会包含两类。Wiki 还没编译时，可能只查到 `rag`。
 
 编译成功只说明结构守卫通过。页里的每句话是否由原文支持，仍要沿引用打开原文判断。短句柄解析只挡未知 ID，不负责语义核验。
 

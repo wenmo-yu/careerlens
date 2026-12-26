@@ -16,7 +16,7 @@ class JobAnalysis(Base):
     user_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     jd_text: Mapped[str] = mapped_column(Text, nullable=False)
-    # Optional exact source link (W06 G1). Null for manual JD input and for
+    # Optional exact source link (). Null for manual JD input and for
     # analyses written before the link existed; those never auto-join a goal.
     saved_job_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     score: Mapped[float] = mapped_column(Float, nullable=False)

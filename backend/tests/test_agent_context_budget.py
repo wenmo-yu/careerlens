@@ -1,4 +1,4 @@
-"""W09: conservative prompt budget, atomic compaction and session memory bounds."""
+""": conservative prompt budget, atomic compaction and session memory bounds."""
 
 from types import SimpleNamespace
 

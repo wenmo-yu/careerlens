@@ -3,7 +3,7 @@
 - 状态：Accepted
 - 日期：2026-11-28
 - 相关契约：[`daemon-control-v1.json`](../../contracts/daemon-control-v1.json)
-- 相关代码：`desktop/src-tauri/src/autostart.rs`、`frontend/app/settings/page.tsx`、`backend/app/runtime/windows_tasks.py`
+- 相关代码：`desktop/src-tauri/src/autostart.rs`、`frontend/app/(product)/settings/page.tsx`、`backend/app/runtime/windows_tasks.py`
 
 ## 为什么要自启
 

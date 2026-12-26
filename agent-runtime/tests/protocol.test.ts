@@ -73,7 +73,7 @@ test("streaming decoder buffers half lines and rejects invalid UTF-8", () => {
   assert.throws(() => decoder.push(Buffer.from([0xff, 0xfe])), /fatal|encoded|UTF-8|invalid/i);
 });
 
-test("T32: reader handles cancel while start handler is still awaiting", async () => {
+test(": reader handles cancel while start handler is still awaiting", async () => {
   const input = new PassThrough();
   const output = new PassThrough();
   const frames = collectFrames(output);
@@ -105,7 +105,7 @@ test("T32: reader handles cancel while start handler is still awaiting", async (
   await running;
 });
 
-test("T32: CLI-originated gateway.invoke is paired by c- namespace", async () => {
+test(": CLI-originated gateway.invoke is paired by c- namespace", async () => {
   const input = new PassThrough();
   const output = new PassThrough();
   const frames = collectFrames(output);

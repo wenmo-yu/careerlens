@@ -1849,7 +1849,7 @@ export function deleteCareerGoal(userId: string, id: string) {
   );
 }
 
-// W06 G1: read-only goal aggregation across the goal's linked saved jobs.
+// : read-only goal aggregation across the goal's linked saved jobs.
 export type GoalRequirementStatus = "covered" | "partial" | "unknown" | "gap";
 
 export type GoalOverviewRequirement = {

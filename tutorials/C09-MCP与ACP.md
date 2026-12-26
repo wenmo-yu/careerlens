@@ -108,7 +108,7 @@ CareerLens 第三期沿用 Web 架构，仓库未实现 ACP 服务。工作台�
 
 ## 用 MCP 读取你刚生成的报告
 
-这组操作使用 [07](23-匹配分与缺口.md) 的 Compose 服务。API 在 8000，MCP 在 8001。带着同一个 `user_id` 和 **报告 ID** 继续，下面按 `learner-plan` 示范。使用练习副本的读者可以先做本页的合约测试；测试会在独立库中创建自己的报告。
+这组操作使用 [23 匹配分与缺口](23-匹配分与缺口.md) 的 Compose 服务。API 在 8000，MCP 在 8001。带着同一个 `user_id` 和 **报告 ID** 继续，下面按 `learner-plan` 示范。使用练习副本的读者可以先做本页的合约测试；测试会在独立库中创建自己的报告。
 
 1. 在 [8000 的 Swagger](http://localhost:8000/docs) 用 `GET /api/v1/reports/{report_id}` 打开 07 的报告。写下顶层的 `id`、`version` 与正文第一行。这三个值待会儿会从另一个入口再读一次。
 2. 用 `POST /api/v1/auth/register` 为同一账号取得教学拥有者令牌。请求体为 `{"user_id":"learner-plan","name":"tutorial-owner"}`。若返回 409，使用该账号现有的拥有者令牌，或选新账号按 07 生成一份报告。用 `POST /api/v1/auth/tokens` 签发本次只读令牌。在 `Authorization` 参数格填 `Bearer ` 加拥有者令牌，请求体为：

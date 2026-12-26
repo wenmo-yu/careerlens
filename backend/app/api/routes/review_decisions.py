@@ -1,4 +1,4 @@
-"""C2.2: user decisions on requirement-evidence candidates.
+""": user decisions on requirement-evidence candidates.
 
 The endpoints record a review decision only. They never assign a profile
 level, never modify the immutable analysis, and never treat a button click as

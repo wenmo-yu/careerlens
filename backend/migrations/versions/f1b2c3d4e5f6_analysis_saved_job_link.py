@@ -1,4 +1,4 @@
-"""Optional goal-link source id on job analyses (W06 G1).
+"""Optional goal-link source id on job analyses ().
 
 Nullable and additive: existing rows keep working as unlinked history and are
 never auto-attributed to a goal. No backfill is attempted.

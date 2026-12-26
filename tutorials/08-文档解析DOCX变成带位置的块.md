@@ -66,7 +66,7 @@ def parse_document(filename: str, content: bytes) -> ParsedDocument:
         raw_blocks = _docx_blocks(document)
 ```
 
-注意一个诚实细节：旧版 `.doc` 会返回明确错误"旧版 Word .doc 暂不支持，请另存为 .docx 或导出带文字层 PDF 后重试"。系统不假装支持所有格式——这跟教程一贯的"明确支持范围"一致。
+注意一个支持范围：早期 `.doc` 会返回明确错误"旧版 Word .doc 暂不支持，请另存为 .docx 或导出带文字层 PDF 后重试"。系统不假装支持所有格式——这与明确的格式支持范围一致。
 
 **保留顺序**（`_docx_blocks`）：
 

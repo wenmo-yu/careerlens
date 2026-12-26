@@ -4,7 +4,7 @@
 
 | 契约 | 当前版本 | 用途 |
 | --- | --- | --- |
-| [`openapi-v0.4.0.json`](openapi-v0.4.0.json) | OpenAPI 3.1.0 / API 0.4.0 | 从当前 FastAPI 应用直接导出的完整 API 快照 |
+| [`openapi-v0.4.0.json`](openapi-v0.4.0.json) | OpenAPI 3.1.0 / API 0.4.0 | v0.4.0 基线：从当时 FastAPI 应用导出的完整 API 快照 |
 | [`api-baseline-v0.4.0.json`](api-baseline-v0.4.0.json) | baseline schema 1 | 路径、方法、operationId、标签和兼容规则清单 |
 | [`runtime-jsonl-v1.schema.json`](runtime-jsonl-v1.schema.json) | Runtime JSONL v1 | Scheduler ↔ CLI 的双向 RPC 帧契约 |
 | [`runtime-jsonl-v1.examples.jsonl`](runtime-jsonl-v1.examples.jsonl) | Runtime JSONL v1 | request、response、event 的边界样例 |
@@ -22,8 +22,7 @@
 
 ## 当前基线事实
 
-- 生成提交：`adf54f29d973ab24ed358bfdbf32feebbf9bbc75`（M8 角色-计划联动 / 唤醒对账 / MCP 执行接线），树 `570452715d035c506f539e172d79b75a67104ea0`；OpenAPI 由该提交的 FastAPI 应用导出。
-- 与 V4 设计基线 `43c67d3b01540ba80c00c17efd483336a08c2426` 的子树相同这一性质只对最初基线成立（见 ADR 0002）；`backend/`、`frontend/`、`docs/` 已随 M3–M8 演进，不再等价。
+- 初始 OpenAPI 快照按 v0.4.0 基线导出（见 ADR 0002）；`backend/`、`frontend/`、`docs/` 已随后续迭代演进，不再与该基线等价。
 - M8 兼容基线记录 113 个路径、128 个操作和 112 个 schema。当前第六轮 OpenAPI 快照记录 129 个路径、148 个操作和 127 个 schema，原基线路径及方法仍可用。第六轮新增档案、产出、预览、面试故事和岗位收藏管理等操作。
 - Runtime JSONL 是 CareerLens 自定义协议：不兼容 ACP，不使用 Pi 的事件名、方法名或会话结构，也不把 JSONL 日志当作业务事实来源。
 

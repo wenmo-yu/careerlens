@@ -1,4 +1,4 @@
-"""W06 G1: read-only, user-scoped goal overview across linked saved jobs.
+""": read-only, user-scoped goal overview across linked saved jobs.
 
 The goal's own `saved_job_ids` are the authority: jobs are read by exact id,
 never from a paged list window. Analyses join a job only through the recorded
@@ -319,7 +319,7 @@ def _merge_action_rows(requirements: list[dict]) -> list[dict]:
 async def _progress_states(
     session: AsyncSession, user_id: str, analysis_ids: list[str],
 ) -> dict[str, dict[str, list[LearningProgress]]]:
-    """B1/T02: read existing single-job progress; never invent a goal task id."""
+    """: read existing single-job progress; never invent a goal task id."""
     result: dict[str, dict[str, list[LearningProgress]]] = {}
     if not analysis_ids:
         return result

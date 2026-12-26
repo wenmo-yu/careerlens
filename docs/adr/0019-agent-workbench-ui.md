@@ -2,7 +2,7 @@
 
 - 状态：Accepted
 - 日期：2026-11-28
-- 相关代码：`frontend/app/agent/page.tsx`、`frontend/lib/api.ts`、`frontend/components/site-sidebar.tsx`
+- 相关代码：`frontend/app/(product)/agent/page.tsx`、`frontend/lib/api.ts`、`frontend/components/site-sidebar.tsx`
 
 ## 决定
 

@@ -1,4 +1,4 @@
-"""W06 G2: confirmed goal-level plan snapshots (opt-in storage).
+""": confirmed goal-level plan snapshots (opt-in storage).
 
 The read-only budget preview comes from goal_overview; this module only writes
 an independent snapshot after explicit user confirmation. It never changes
@@ -57,7 +57,7 @@ def _out(row: CareerGoalPlan, *, dedup: bool = False,
 
 
 def snapshot_analysis_ids(snapshot: Any) -> set[str]:
-    """T04: one dependency extractor for every known snapshot source field."""
+    """: one dependency extractor for every known snapshot source field."""
     if not isinstance(snapshot, dict):
         return set()
     ids: set[str] = set()

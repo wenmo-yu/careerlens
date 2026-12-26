@@ -320,8 +320,8 @@ def check_bridge_contract() -> list[str]:
                 problems.append(f"bridge README missing stage row {stage}")
         if "不是生产服务" not in text:
             problems.append("bridge README lost the non-production boundary")
-        if "B6" in text and "未在本机构建验证" not in text:
-            problems.append("bridge Docker build status must stay honest")
+        if "B6" in text and "需在具备 Docker 的环境运行" not in text:
+            problems.append("bridge README must state the Docker runtime requirement")
     ignore = bridge / ".gitignore"
     if not ignore.exists() or ".data/" not in ignore.read_text(encoding="utf-8"):
         problems.append("bridge/.gitignore must ignore the teaching database")

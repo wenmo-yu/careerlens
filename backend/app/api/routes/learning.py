@@ -66,7 +66,7 @@ class SavedJobFields(BaseModel):
 
 class SavedJobCreate(SavedJobFields):
     user_id: str = Field(min_length=1, max_length=128)
-    # A1/R05: saving a JD after analysing it can establish the exact link.
+    # : saving a JD after analysing it can establish the exact link.
     analysis_id: str | None = Field(default=None, max_length=36)
 
 
@@ -305,7 +305,7 @@ async def get_saved_job(
     job_id: str, user_id: str, session: Session,
     authorization: Annotated[str | None, Header()] = None,
 ) -> SavedJobRead:
-    """T01: exact, user-scoped read for deep links; never search by title."""
+    """: exact, user-scoped read for deep links; never search by title."""
     await authorize_user(
         session, user_id=user_id, authorization=authorization, required_scope="read",
     )

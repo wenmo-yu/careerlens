@@ -1,4 +1,4 @@
-"""W06 G1: goal-level read-only aggregation across linked saved jobs (ADR 0035)."""
+""": goal-level read-only aggregation across linked saved jobs (ADR 0035)."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -405,7 +405,7 @@ async def test_saved_job_link_requires_owned_matching_job(session_factory):
 
 
 async def test_shared_budget_preview_uses_one_budget_and_no_persistence(session_factory):
-    """W06 G2 default: shared weekly budget preview, no goal-plan table/writes."""
+    """ default: shared weekly budget preview, no goal-plan table/writes."""
     await _seed(session_factory)
     gaps = {"confirmed_gaps": ["Docker", "Redis"], "education": None}
     async with session_factory() as session:

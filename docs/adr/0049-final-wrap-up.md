@@ -2,26 +2,25 @@
 
 - 状态：Accepted
 - 日期：2026-12-17
-- 基线：`b0430a4`（与远端 main 一致）
 - 关联：最终收尾整改规范 F01–F28、[ADR 0048](0048-final-gap-closure.md)
 
-## T01 首页决策与深链接
+## 首页决策与深链接
 
 首页只保留一个主要推荐：有关注目标且聚合成功时使用服务端 `decision.primary`；无目标/加载中/失败时才显示通用降级推荐。`workspaceRecord()` 现在解析 `savedJob/requirement/application/goal/action`，`use-workspace.ts` 按 ID 精确读取收藏、投递与分析；`career-workspace` 分别为 ScoreBreakdown 和 ApplicationPanel 提供聚焦对象，WorkspaceHome 由 `focusedGoalId` 派生当前目标。聚合 key 不再被冒充成真实 requirement ID：决策目标携带真实 `requirement_id` 与 `analysis_id`。旧 `analysis/report/proposal` URL 保持不变，新增路由契约测试已注册进 `npm test`。
 
-## T02 行动与工时
+## 行动与工时
 
 `_merge_action_rows()` 改为深拷贝生成独立行动对象，不修改 requirement 层；可复用技能按规范能力去重，不再按 priority 拆成两次，严格等级、最高优先级、每岗位 priority 与全部来源对均保留。学习决策读取 `LearningProgress` 的已核对/暂停/待提交作品状态：已核对不再重复排课，暂停不自动恢复，证据不足转为核实成果；有效排期 30h 优先于原始 18h，未保存 override 只标 `pending_override_hours`，`actual_hours` 不当作预计工时。要求层与预算 stage 的字段均向后兼容。
 
-## T03 候选核实
+## 候选核实
 
 `record_decision()` 在用户级事务锁内验证 `user → JobAnalysis → requirement → candidate → live Evidence`，伪造 requirement 或跨要求证据返回 422，过期分析返回 409；更新必须带 `expected_revision`，缺失 422、旧版本 409，撤回后重新核实使用当前 revision。核实 UI 显示具体选择、版本与撤回入口，无关和反证是不同动作，"可能支持"只引导用户到现有画像核对入口，不自动写 `ProfileItem`。引文标签显式区分 quote / normalized_match / reference_only；0 预算、关闭、未检查、局部覆盖与全局超时均显示诊断，不把未检查说成无候选。删除 Evidence 时清空草稿 note，已撤回记录不重复递增 revision，关联分析红删时同分析其他决定也失效。
 
-## T04 快照生命周期与幂等
+## 快照生命周期与幂等
 
 GoalPlan 前端类型改为联合视图：正常、旧版缺字段、红删分别渲染；红删只显示最小审计元数据，不虚构 stages 或来源按钮。新增统一 `snapshot_analysis_ids()` 覆盖 stages / unestimated / needs_attention / 顶层来源；未知形状按保守策略清理。`archive_plan()` 拒绝 redacted 终态，归档同版本幂等。旧请求无 fingerprint 明确 409，归档 key 不再重放，红删不可通过旧 key 恢复内容。保存/归档响应按 workspace/user/goal 资源身份判定，迟到写入不污染当前目标。
 
-## T05 可用性、历史与缓存
+## 可用性、历史与缓存
 
 `POST /jobs/analyze` 现在和详情/列表共用 `analysis_availability()`；前端区分保存的分析、当前可用分析与表单草稿，historical 记录仍显示原分数与失效原因，但不能驱动当前报告/目标。先分析后收藏会刷新当前分析与来源；已属于其他岗位的分析不会被新收藏夺走。Evidence 删除后立即清空本地敏感派生视图，再按 generation 更新刷新结果；EvidenceReference 的证据身份变化重置缓存。新增投递精确读取端点供深链接使用。
 

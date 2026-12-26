@@ -254,7 +254,7 @@ async def get_goal_overview(
     goal_id: str, user_id: str, session: Session,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict:
-    """Read-only aggregate over the goal's linked jobs (W06 G1). Never runs a model."""
+    """Read-only aggregate over the goal's linked jobs (). Never runs a model."""
     await authorize_user(
         session, user_id=user_id, authorization=authorization, required_scope="read",
     )
@@ -499,7 +499,7 @@ async def get_application(
     app_id: str, user_id: str, session: Session,
     authorization: Annotated[str | None, Header()] = None,
 ) -> dict:
-    """T01: exact user-scoped read for application deep links."""
+    """: exact user-scoped read for application deep links."""
     await authorize_user(
         session, user_id=user_id, authorization=authorization, required_scope="read",
     )

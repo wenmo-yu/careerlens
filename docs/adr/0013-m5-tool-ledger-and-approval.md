@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-28
-- Scope: CareerLens agent plane, M5 safety slice (T11/T12/T13/T30/T34)
+- Scope: CareerLens agent plane, tool ledger and approval boundary
 
 ## Context
 

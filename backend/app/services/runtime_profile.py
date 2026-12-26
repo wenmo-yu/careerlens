@@ -15,7 +15,7 @@ model responses. `key_present` is a boolean, never the value.
 from app.core.config import Settings
 from app.retrieval.providers import embedding_fingerprint
 
-# Providers that run without any remote credential (ADR/W05 profile table).
+# Providers that run without any remote credential ( profile table).
 OFFLINE_MODEL_PROVIDERS = frozenset({"demo", "scripted"})
 
 PROFILE_LABELS = {

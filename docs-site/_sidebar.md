@@ -107,6 +107,7 @@
 
 - **跟做时查阅**
   - [术语表](tutorials/附/术语表.md)
+  - [附：面试问答参考](tutorials/附/面试问答参考.md)
   - [常见问题](tutorials/附/常见问题.md)
   - [结课模板](tutorials/附/结课模板.md)
 
@@ -125,7 +126,6 @@
   - [模板：个人贡献与证据清单](tutorials/个人作品/模板/个人贡献与证据清单.md)
   - [模板：测试验收记录](tutorials/个人作品/模板/测试验收记录.md)
   - [模板：个人项目 README](tutorials/个人作品/模板/个人项目README模板.md)
-  - [附：面试问答参考](tutorials/附/面试问答参考.md)
 
 - **项目文档**
   - [技术文档首页](docs/README.md)
@@ -143,6 +143,8 @@
   - [测评题库与许可](docs/assessments.md)
   - [GitHub 仓库导入](docs/github-token-import.md)
   - [评测与运维](docs/evaluation-and-operations.md)
+  - [评测实验](docs/evaluation-experiments.md)
+  - [源码精读索引](docs/source-reading-guide.md)
   - [API 与配置参考](docs/api-and-configuration.md)
   - [版本对应与体验路径](docs/version-and-access.md)
   - [社区作品展示](docs/community-projects.md)

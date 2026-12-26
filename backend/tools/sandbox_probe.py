@@ -1,4 +1,4 @@
-"""T14/T16 AppContainer attack matrix.
+""" AppContainer attack matrix.
 
 Runs a child process inside an AppContainer with no capabilities and checks that
 the OS — not our application code — blocks the escapes we care about:

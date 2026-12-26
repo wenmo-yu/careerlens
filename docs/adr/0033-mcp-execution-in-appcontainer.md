@@ -28,7 +28,7 @@ ADR 0022 把 MCP 的准入做成了默认 deny，但准入通过后仍返回 `ex
 - `tests/test_agent_mcp_execution.py`：无 launch spec 的 fail-closed、无沙箱拒绝、成功结果透传、四类失败映射、`tool_error` 不算成功、旧指纹拒绝、网关把结果返回 CLI。
 - `tests/test_agent_mcp_connector.py`：启动配置校验、命令/cwd 都进入指纹、非法参数拒绝。
 - **真实容器内调用**：`tools/mcp_sandbox_e2e.py --confirm` 刷新 app 快照，在 AppContainer 内以暂存 Python 启动 fixture MCP server，完成 `initialize` + `tools/call`；`fixture.echo` 返回 `hello from the container`，`fixture.boom` 返回 `tool_error`，旧指纹返回 `config_digest_mismatch`。证据见 `docs/evidence/mcp-sandbox-e2e.json`。
-- 全量门禁：487 passed / 5 skipped，覆盖率 80.22%。
+- 全量门禁通过。
 
 ## 适用范围
 

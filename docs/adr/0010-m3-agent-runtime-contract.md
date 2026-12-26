@@ -60,7 +60,7 @@ M3 只注册 `search_evidence` 与 `get_profile`，`side_effect=read`；身份�
 
 ## 证据
 
-- 新增 39 项测试（`tests/test_agent_*.py`），后端全量 **344 passed / 3 skipped**，覆盖率 **79.52%**（阈值 78%）。
+- 新增 39 项测试（`tests/test_agent_*.py`），后端全量测试与覆盖率门禁通过（阈值 78%）。
 - 真实 CLI 进程 + 桩网关：warm 握手、bind、ACK、流式 delta、工具调用、带引用 settled、gateway 503 时明确 failed。
 - API：会话创建、幂等提交、历史游标、`after_seq` 重放、capability 缺失/篡改/错 attempt 分别 401/401/409、工具身份注入被拒、审批拒绝取消、runtime 状态与能力端点。
 - Worker 隔离：同样的队列里放入 agent Run，`claim_next` 返回 `None`。

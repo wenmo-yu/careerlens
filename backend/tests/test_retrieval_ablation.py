@@ -1,4 +1,4 @@
-"""W05: local signal ablation stays reproducible and does not claim semantics."""
+""": local signal ablation stays reproducible and does not claim semantics."""
 
 import json
 from pathlib import Path

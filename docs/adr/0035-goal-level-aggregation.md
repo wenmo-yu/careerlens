@@ -6,7 +6,7 @@
 
 ## 背景：当前工作台靠分页窗口和 JD 文本判断关联
 
-`workspace-home.tsx` 原实现只取 `listSavedJobs(userId, "", 0, 50)` 的第一页，再用 `goal.saved_job_ids` 过滤；`relevantAnalysis` 与 `career-tracking.tsx` 的预算按钮都以 `jd_text.trim()` 相等来判断「这份分析属于这个目标」。用 SQLite 反例（`tools/repro_w06.py`，仓库外）实测：
+`workspace-home.tsx` 原实现只取 `listSavedJobs(userId, "", 0, 50)` 的第一页，再用 `goal.saved_job_ids` 过滤；`relevantAnalysis` 与 `career-tracking.tsx` 的预算按钮都以 `jd_text.trim()` 相等来判断「这份分析属于这个目标」。由仓库内回归测试复现：
 
 - 51 个收藏中，目标关联最早的第 51 个岗位时，第一页 50 条里没有它，首页看到的目标岗位数为 0；
 - 两家公司 JD 文本完全相同、分析各自对应时，按文本匹配会把较新的分析同时套到两份岗位上（`B 公司` 的分析被当成 `A 公司` 岗位的分析）。

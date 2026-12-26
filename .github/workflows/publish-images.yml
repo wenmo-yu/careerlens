@@ -1,6 +1,6 @@
 name: Publish images (GHCR)
 
-# W11 preparation only. Publishing requires explicit manual dispatch and a
+#  preparation only. Publishing requires explicit manual dispatch and a
 # token with packages:write; no image has been published by adding this file.
 
 on:

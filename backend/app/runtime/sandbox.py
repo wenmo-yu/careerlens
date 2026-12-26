@@ -1,4 +1,4 @@
-"""Windows AppContainer sandbox for the agent CLI / MCP executor (T14/T16).
+"""Windows AppContainer sandbox for the agent CLI / MCP executor ().
 
 The agent CLI is a local process, but "local" is not a security boundary: a
 prompt-injected tool call must not be able to read the user's SSH keys, rewrite

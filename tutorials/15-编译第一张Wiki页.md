@@ -46,7 +46,7 @@ Wiki 是**沉淀**，RAG 是**即时问答**。第 13 课说的"Wiki 命中"和"
 POST /api/v1/wiki/compile   → 201 Created
 ```
 
-它接收请求体，产出一张 `WikiPageRead`（含 `page` 和 `diagnostics`）。按当前 `schemas/wiki.py`，请求体 `WikiCompileRequest` 有六个字段：
+它接收请求体，产出一张 `WikiCompileRead`（含 `page` 和 `diagnostics`）。按当前 `schemas/wiki.py`，请求体 `WikiCompileRequest` 有六个字段：
 
 | 字段 | 作用 | 约束 |
 | --- | --- | --- |
@@ -78,10 +78,10 @@ POST /api/v1/wiki/compile   → 201 Created
 
 ## 第 3 块：跑一次编译
 
-用你建的证据库编译一张"Python 项目经验"主题页。具体请求体以当前 API schema 为准（参考 `WikiCompile` schema）。用标准库或 Swagger UI 调 `POST /api/v1/wiki/compile`，然后：
+用你建的证据库编译一张"Python 项目经验"主题页。具体请求体以当前 API schema 为准（参考 `WikiCompileRequest` schema）。用标准库或 Swagger UI 调 `POST /api/v1/wiki/compile`，然后：
 
 ```bash
-curl http://localhost:8000/api/v1/wiki/
+curl "http://localhost:8000/api/v1/wiki?user_id=..."
 ```
 
 预期返回 Wiki 页列表，含你刚编译的主题。

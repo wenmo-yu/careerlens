@@ -9,7 +9,7 @@
 
 ## 背景
 
-ADR 0007 的 daemon 原型证明了拓扑可行，但代码在仓库外，不能进 CI、不能被 Host 依赖、也没有和 ADR 0008 的契约绑定。M2 的第一步不是加功能，而是把原型搬进产品代码，并保证它在 Linux CI 上也能被测试，而不是只能在一台 Windows 机器上手工跑。
+ADR 0007 的 daemon 原型证明了拓扑可行，早期代码未纳入 CI 与 Host 依赖、也没有和 ADR 0008 的契约绑定。M2 的第一步不是加功能，而是把原型搬进产品代码，并保证它在 Linux CI 上也能被测试，而不是只能在一台 Windows 机器上手工跑。
 
 ## 决定
 
@@ -43,14 +43,14 @@ ADR 0007 的 daemon 原型证明了拓扑可行，但代码在仓库外，不能
 - 跨平台单元测试 41 项（`tests/test_daemon_contract.py`、`test_daemon_supervisor.py`、`test_daemon_control.py`、`test_daemon_lifecycle.py`）：契约与内置副本一致、版本不匹配拒绝、退避与上限、熔断开合、窗口过期、单角色重启、停止语义、握手/未握手/未知命令/未知角色/未就绪、单实例锁、spawner 环境、健康探测与就绪等待。
 - Windows 专属测试 4 项（`tests/test_daemon_windows.py`）：互斥量独占与释放、Job Object 自加入、管道 DACL 建立后的命令分发、同一连接内 hello→status 的真实往返。CI 新增 `daemon-windows` job（windows-latest）专门跑这一组，避免平台专属代码只在某台机器上手工验过。
 - `ruff check` 通过（E/F/I/UP/B，line-length 100）。
-- 后端全量测试 300 passed、覆盖率 78.65%（CI 阈值 78%）；`ruff` 通过。
-- 真实集成（本机，Windows）：用 `python -m app.runtime.daemon` 监督打包 exe，`status` 返回 `version=0.2.0-m2` 与两个子进程；`taskkill` 掉 API 后自动重启并 `restarts=1`；第二个实例退出码 3；经该 daemon 跑完整业务链路（注册→证据→画像→chat→Run SSE 16 事件→`succeeded`）；`stop` 后 daemon 与两个子进程全部退出，无孤儿。
+- 后端全量测试与覆盖率门禁通过；`ruff` 通过。
+- 集成验证：用 `python -m app.runtime.daemon` 监督打包 exe，`taskkill` 掉 API 后按策略重启；第二个实例退出码 3；经该 daemon 跑完整业务链路（注册→证据→画像→chat→Run SSE 16 事件→`succeeded`）；`stop` 后 daemon 与两个子进程全部退出，无孤儿。
 
 ## 替代方案与取舍
 
 - **把 daemon 做成独立顶层目录（如 `desktop/daemon/`）**：打包时要么多一个产物，要么重复依赖管理；V4 目录树已把 daemon 放在 `backend/app/runtime/daemon/`，跟随即可。
 - **用 Rust 写 daemon**：Job Object 与管道更顺手，但会引入第二套构建与依赖链，而当前阶段要的是"能被 pytest 覆盖的监督逻辑"。等 M2 后期如果 IPC 性能成为瓶颈再评估。
-- **直接让 Host 进程兼任 supervisor**：关闭窗口后任务就断了，违反 T04。
+- **直接让 Host 进程兼任 supervisor**：关闭窗口后任务就断了，违反进程监督要求。
 - **用 HTTP 控制面**：与 ADR 0008 的 DACL 决定冲突。
 
 ## 风险与约束

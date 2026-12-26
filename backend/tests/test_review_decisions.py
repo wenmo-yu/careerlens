@@ -1,4 +1,4 @@
-"""T03: review decisions must bind to real requirement/candidate pairs."""
+""": review decisions must bind to real requirement/candidate pairs."""
 
 import pytest
 from fastapi import HTTPException

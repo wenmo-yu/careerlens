@@ -181,7 +181,7 @@ class LexicalReranker:
 ### 沿真实代码查错
 
 1. **导入先标注。** [`classify_claim_strength`](../backend/app/ingestion/claim_strength.py#L17-L36) 保留来源已给的标记。对粘贴文本逐个分句查找行为。收藏分句里的动作词按标题内容处理，分开的明确操作仍可以留下自述记录。
-2. **Demo 抽取前过滤。** [`extract_profile_items`](../backend/app/profile/extractor.py#L20-L47) 会跳过兴趣来源。旧版保存的纯收藏自述可重建画像，抽取器会再次检查其原文。旧数据上的标签作为当时的导入记录保留。
+2. **Demo 抽取前过滤。** [`extract_profile_items`](../backend/app/profile/extractor.py#L20-L47) 会跳过兴趣来源。此前保存的纯收藏自述可重建画像，抽取器会再次检查其原文。旧数据上的标签作为当时的导入记录保留。
 3. **模型侧再检查引用。** [`extract_profile_with_fallback`](../backend/app/profile/llm_extractor.py#L49-L90) 允许兴趣条目引用收藏资料，但会把兴趣 ID 从技能、经历和目标岗位的支持证据中去掉。
 
 如果结果不同，先看运行的源码版本、是否是空教学账号，再看返回的标记。启发式标注仍需核对原句，尤其是一段自述同时混有几种活动时。试着把收藏和真实操作分成两次导入，再看每条证据的归属。

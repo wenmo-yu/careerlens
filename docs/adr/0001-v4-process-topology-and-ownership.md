@@ -4,7 +4,6 @@
 - 日期：2026-11-27
 - 阶段：M0–M9
 - 相关规范：V4 §0、§2、§3、§4、§18.1
-- 参考测试：T02、T04、T05、T06、T08、T09、T10、T16、T27
 
 ## 背景
 
@@ -63,9 +62,9 @@ Desktop WebView ──Tauri IPC──> Tauri Host ──HTTP + SSE──> 本机
 
 | 参考资料（仅记文档名称） | 设计原则 | CareerLens 模块 | 测试 ID | 事实边界 |
 | --- | --- | --- | --- | --- |
-| WorkBuddy 端到端学习走查、CLI 与 Daemon 架构设计 | 宿主协调、daemon 常驻服务、每会话独立 CLI | Tauri Host、daemon、Session CLI | T04、T05 | 参考事实；V4 daemon 管调度是设计决定 |
-| 运行时生命周期与预热池、专题 5 | 预热壳无用户状态；绑定一次后销毁 | Runtime Manager、warm pool | T06、T07 | 参考事实 |
-| agent_harness 架构讲解 | 以“谁持有状态、谁发问题和收事件”判断所有权 | ADR、Runtime Manager | T08、T09 | 参考事实 |
+| 宿主协调与 daemon 架构设计 | daemon 常驻服务、每会话独立 CLI | Tauri Host、daemon、Session CLI | 设计决定 |
+| 运行时生命周期与预热池 | 预热壳无用户状态；绑定一次后销毁 | Runtime Manager、warm pool | 设计决定 |
+| Agent Harness 架构 | 以“谁持有状态、谁发问题和收事件”判断所有权 | ADR、Runtime Manager | 设计决定 |
 
 ## 验证与回滚
 

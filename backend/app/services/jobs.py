@@ -27,7 +27,7 @@ from app.services.requirement_review import (
 )
 
 MATCH_METHOD = "weighted_requirements_v4"
-# Report structure version, not the scoring version. 1 = before W03a.
+# Report structure version, not the scoring version. 1 = before .
 ANALYSIS_SCHEMA_VERSION = 2
 STATUS_ORDER = {"gap": 0, "unknown": 1, "partial": 2, "strong": 3}
 # Inputs that can change the deterministic match result. Retrieval config and
@@ -291,7 +291,7 @@ async def analyze_job(
 
 
 def saved_job_digest(jd_text: str) -> str:
-    """Content digest used to bind an analysis to a saved job (W06 G1).
+    """Content digest used to bind an analysis to a saved job ().
 
     Normalizes line endings and outer whitespace so a trimmed JD analyzed from
     the workspace still matches its saved record. Different from `jd_digest`
@@ -363,7 +363,7 @@ async def input_snapshot(
     }
     if saved_job is not None:
         # Source link only: it is not a freshness input, so editing the saved
-        # job never silently rewrites a stored analysis (W06 G1).
+        # job never silently rewrites a stored analysis ().
         snapshot["saved_job"] = {
             "id": saved_job.id,
             "jd_digest": saved_job_digest(saved_job.jd_text),

@@ -2,7 +2,7 @@
 
 - 状态：Accepted
 - 日期：2026-12-16
-- 关联：用户体验与全链路一致性整改规范 D1–D3、[ADR 0045](0045-consistency-c1-to-c5.md)
+- 关联：[ADR 0045](0045-consistency-c1-to-c5.md)
 
 ## D1：资源身份与错误反馈
 
@@ -16,7 +16,7 @@
 ## 浏览器验收约束
 
 - 当前沙箱的 `safe-delete` 保护在批量删除阈值 50 时拒绝 Next.js 清理 `.next/trace-build` 和 Playwright `test-results`，`npm run build:static` 与默认 `npm run test:static` 因此失败。
-- 复用旧 `out/` 的第一次静态 E2E 出现 12 个失败，`/workspace/growth` 返回 404；根因是导出目录只剩 `_next` / `_not-found`，并非业务路由代码。为避免把陈旧导出误判成业务 bug，`scripts/prepare-static-e2e.mjs` 现在先检查 `index.html`、growth、materials、demo/guide 四个导出文件，缺失时明确要求先运行 `npm run build:static`。
+- 复用旧 `out/` 的第一次静态 E2E 出现 12 个失败，`/workspace/growth` 返回 404；根因是导出目录只剩 `_next` / `_not-found`，并非业务路由代码。为避免把陈旧导出误判成业务 bug，`frontend/scripts/prepare-static-e2e.mjs` 现在先检查 `index.html`、growth、materials、demo/guide 四个导出文件，缺失时明确要求先运行 `npm run build:static`。
 - 不提前做批量 overview 或无限缓存优化。
 
 ## 范围说明

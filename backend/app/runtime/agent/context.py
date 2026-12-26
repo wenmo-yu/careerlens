@@ -46,7 +46,7 @@ _PENDING_STATE_KEYS = (
 
 
 def input_budget(settings: Any = None, *, hard_cap: int = MAX_PROMPT_BYTES) -> dict[str, Any]:
-    """Conservative byte budget for one model input (W09).
+    """Conservative byte budget for one model input ().
 
     Token counts are estimated from UTF-8 bytes (~2 bytes/token); no precise
     tokenizer or real provider window is assumed. System, tool schemas,

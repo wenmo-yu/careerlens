@@ -67,7 +67,7 @@ source = ["app"]
 # sandbox.py is Windows-only (ctypes Win32/AppContainer): on Linux nearly every
 # branch is unreachable, so counting it would only drag the aggregate floor down.
 # It is exercised by tests/test_sandbox.py in the Windows agent-runtime-windows
-# job and the T14/T16 probe; this Linux-only omission is the sole exception.
+# job and the  probe; this Linux-only omission is the sole exception.
 # app/evaluation/cli.py is now measured (regression gate tests cover it).
 omit = ["app/runtime/sandbox.py"]
 

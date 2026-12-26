@@ -35,4 +35,4 @@ M5 的模型网关此前只有 `httpx.MockTransport` 测试。MockTransport 直�
 
 ## 回滚
 
-删除 `tools/openai_conformance_server.py` 与对应测试即可；生产代码零改动。
+删除 `backend/tools/openai_conformance_server.py` 与对应测试即可；生产代码零改动。

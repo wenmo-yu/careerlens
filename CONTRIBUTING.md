@@ -77,15 +77,15 @@ any tests that still require a live model in the PR.
 
 CareerLens follows [Semantic Versioning](https://semver.org/) while in `0.x` (no stable public API guaranteed yet):
 
-- **Patch** (`0.2.1`): bug fixes that do not change behavior contracts.
-- **Minor** (`0.3.0`): planned iteration milestones and backward-compatible features (e.g. the LLM Wiki iteration).
+- **Patch** (`0.6.1`): bug fixes that do not change behavior contracts.
+- **Minor** (`0.7.0`): planned iteration milestones and backward-compatible features (e.g. the LLM Wiki iteration).
 - **Major** (`1.0.0`): reserved for the first stable release with a documented compatibility promise.
 
 Each iteration milestone is published as an annotated tag:
 
 ```bash
-git tag -a v0.3.0 -m "CareerLens 0.3.0"
-git push origin v0.3.0
+git tag -a v0.7.0 -m "CareerLens 0.7.0"
+git push origin v0.7.0
 ```
 
 Create the tag from the validated remote `main` commit. If a local tag with that name already

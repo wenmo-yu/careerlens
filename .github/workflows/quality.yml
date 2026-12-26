@@ -78,7 +78,7 @@ jobs:
           uv lock --check
       - run: pip install -e ".[dev]"
       - run: ruff check --config pyproject.toml . ../examples/tutorials
-      - name: Verify self-developed runtime dependency policy (T27)
+      - name: Verify self-developed runtime dependency policy
         working-directory: .
         run: python3 scripts/verify_agent_runtime_dependencies.py
       - name: Run the test suite with a coverage floor

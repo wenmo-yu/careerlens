@@ -203,7 +203,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
   const availabilityUnknown = Boolean(analysis && !analysis.availability);
   const currentAnalysis = analysisChanged || serverAnalysisHistorical || availabilityUnknown
     ? null : analysis;
-  // T05: a saved analysis remains readable as history; only current actions are gated.
+  // : a saved analysis remains readable as history; only current actions are gated.
   const historyAnalysis = serverAnalysisHistorical || availabilityUnknown ? analysis : null;
   const planWeeks = Math.max(1, ...(learningPlan?.effective_schedule?.stages ?? currentAnalysis?.learning_path ?? []).map(
     (step) => (step.start_week ?? 1) + step.weeks - 1,

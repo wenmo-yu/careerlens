@@ -1,4 +1,4 @@
-"""P4 concurrency and fairness: pending seats and per-user scheduling."""
+""" concurrency and fairness: pending seats and per-user scheduling."""
 
 import asyncio
 

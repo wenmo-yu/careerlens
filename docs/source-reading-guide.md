@@ -305,4 +305,4 @@ Tauri Host(窗口/文件) ─IPC─ daemon(进程监督) ─JSONL RPC─ Agent C
 
 - 本索引是阅读顺序建议，**不代替逐课学习**；每个专题的"最小实验"需要你自己跑。
 - 源码走读与实验只证明你核对过实现；写简历或面试时，按实际跑过的范围说明验证程度。
-- Desktop/V4 的公开 ADR 在 `docs/adr/`、契约在 `contracts/`；本机 `app.asar.extracted` 的资料路径、反编译产物与私人研究正文不在公开仓库，阅读时不要引用。
+- Desktop/V4 的公开 ADR 在 `docs/adr/`、契约在 `contracts/`。

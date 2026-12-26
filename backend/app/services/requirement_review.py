@@ -1,12 +1,12 @@
-"""Bounded requirement-level evidence review (W03a).
+"""Bounded requirement-level evidence review .
 
 This module answers one question for a job analysis: "the profile does not
 support this requirement — does the user's own material mention it at all?"
 
 It never changes a match status, a score or a learning plan. It only returns
 candidate references that a user can inspect, and diagnostics that say whether
-the check actually ran. Semantic support is deliberately left `not_reviewed`
-until W04 lands a real review pass.
+the check actually ran. The review returns candidate references rather than
+asserting semantic support.
 """
 
 import asyncio
@@ -40,7 +40,7 @@ class ReviewBudget:
     top_k: int = 3
     max_candidates: int = 12
     timeout_seconds: float = 6.0
-    # C2.1: per-requirement timeout is not a task-level budget.
+    # : per-requirement timeout is not a task-level budget.
     max_total_requests: int = 12
     total_timeout_seconds: float = 25.0
 
@@ -164,7 +164,7 @@ def pending_requirements(
 
 
 def prioritized_pending(pending: list[dict]) -> list[dict]:
-    """C2.1: required/unknown first, then stable by original order and id."""
+    """: required/unknown first, then stable by original order and id."""
     return [
         row for _, row in sorted(
             enumerate(pending),

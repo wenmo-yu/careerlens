@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T27 gate: verify the public repo did not acquire a forbidden Agent SDK.
+""" gate: verify the public repo did not acquire a forbidden Agent SDK.
 
 CareerLens uses a self-developed Agent Core. This check is intentionally
 mechanical so it can run in CI: dependency manifests must not contain Pi
@@ -83,12 +83,12 @@ def main() -> int:
     if not any((ROOT / "agent-runtime/src/engine").glob("*.ts")):
         failures.append("agent-runtime/src/engine: self-developed engine source is missing")
 
-    print(f"[T27] checked dependency files: {', '.join(checked) or 'none'}")
+    print(f"[agent-runtime-deps] checked dependency files: {', '.join(checked) or 'none'}")
     if failures:
         for failure in failures:
-            print(f"[T27] FAIL {failure}")
+            print(f"[agent-runtime-deps] FAIL {failure}")
         return 1
-    print("[T27] PASS no Pi/OpenAI Agents SDK dependency or vendored copy found")
+    print("[agent-runtime-deps] PASS no Pi/OpenAI Agents SDK dependency or vendored copy found")
     return 0
 
 

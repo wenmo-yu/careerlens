@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     retrieval_query_instruction: str = (
         "Retrieve personal career evidence that supports the user's claim or job requirement."
     )
-    # W03a requirement-level evidence review. Off by default: it adds retrieval
+    #  requirement-level evidence review. Off by default: it adds retrieval
     # calls to job analysis, and the privacy regression for the new reference
     # fields must be signed off before real users get it (see ADR 0034).
     requirement_review_enabled: bool = False
@@ -100,7 +100,7 @@ class Settings(BaseSettings):
     # Agent plane (M3/M4). Disabled by default so existing deployments keep
     # running only the workflow worker until the scheduler is started.
     agent_runtime_enabled: bool = False
-    # W06 G2: confirmed goal-level plan snapshots are opt-in. The read-only
+    # : confirmed goal-level plan snapshots are opt-in. The read-only
     # budget preview is always available; storage requires explicit approval.
     goal_plan_storage_enabled: bool = False
     agent_max_running: int = Field(default=2, ge=1, le=8)
@@ -119,7 +119,7 @@ class Settings(BaseSettings):
     agent_run_model_calls: int = Field(default=0, ge=0, le=64)
     agent_run_input_bytes: int = Field(default=500_000, ge=2000, le=3_000_000)
     agent_run_tool_calls: int = Field(default=64, ge=1, le=200)
-    # W09: conservative prompt budget (bytes are a proxy for tokens). The real
+    # : conservative prompt budget (bytes are a proxy for tokens). The real
     # provider window cannot be verified offline, so keep a hard cap and
     # reserve space for system/tools/citations/output/serialization explicitly.
     agent_context_input_budget_bytes: int = Field(default=48_000, ge=8_000, le=60_000)

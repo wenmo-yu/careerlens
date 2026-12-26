@@ -2,7 +2,7 @@
 
 - 状态：Accepted
 - 日期：2026-11-28
-- 相关代码：`frontend/app/agent/page.tsx`、`frontend/lib/api.ts`
+- 相关代码：`frontend/app/(product)/agent/page.tsx`、`frontend/lib/api.ts`
 
 当前实时面板在连接中断后从最后已收到的序号重连，通过 Run 详情核对终态。运行时未启用或 scheduler 心跳过期时，工作台暂停提交新消息。 [持久 Agent 使用指南](../desktop-and-agent.md)
 

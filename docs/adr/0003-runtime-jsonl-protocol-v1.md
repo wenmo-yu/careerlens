@@ -3,9 +3,8 @@
 - 状态：Proposed（待 M0 原型验证）
 - 日期：2026-11-27
 - 阶段：M0、M3、M4
-- 相关规范：V4 §5.1、§5.4、§9.1、§9.3、§18
+- 相关规范：Runtime JSONL 协议要求
 - 相关契约：[`runtime-jsonl-v1.schema.json`](../../contracts/runtime-jsonl-v1.schema.json)、[`runtime-jsonl-v1.examples.jsonl`](../../contracts/runtime-jsonl-v1.examples.jsonl)
-- 参考测试：T09、T10、T27、T28、T32
 
 ## 背景
 
@@ -46,11 +45,11 @@ V4 自定义三阶段，不复用 Pi 或 ACP 的完成语义：
 
 ## 风险与约束
 
-- 双向 reader/writer 若共用单线程等待，可能在长模型流中无法处理取消；M0 原型必须验证读写并发、取消优先和背压（T32）。
-- 工具 intent 提交后，模型流中断不能重新请求该轮；ScriptedModel 必须覆盖截断 JSON、重复 delta、非法参数与取消（T28）。
-- 旧 `attempt` 或 `runtime_generation` 的事件必须被拒绝，但已提交的历史事件仍可回放（T09）。
+- 双向 reader/writer 若共用单线程等待，可能在长模型流中无法处理取消；M0 原型必须验证读写并发、取消优先和背压。
+- 工具 intent 提交后，模型流中断不能重新请求该轮；ScriptedModel 必须覆盖截断 JSON、重复 delta、非法参数与取消。
+- 旧 `attempt` 或 `runtime_generation` 的事件必须被拒绝，但已提交的历史事件仍可回放。
 - 方法注册表与错误码已在 [ADR 0006](0006-runtime-jsonl-v1-method-registry.md) 冻结；能力协商、心跳节奏与背压参数仍属 M3，不得在实现中临时私有化。
-- 本协议不提供 OS 隔离；工具实际执行仍必须经过 Tool Gateway 与沙箱（T16）。
+- 本协议不提供 OS 隔离；工具实际执行仍必须经过 Tool Gateway 与沙箱。
 
 ## 验证与回滚
 

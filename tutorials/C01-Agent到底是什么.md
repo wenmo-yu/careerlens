@@ -221,7 +221,7 @@ CareerLens 的对话图有几条明确路线。问「为什么认为我会 Pytho
 | 条件边 | `route_intent` 选择确认指引或检索。`route_answer` 选择普通答复或岗位缺口答复 |
 | 工具 | 检索节点由程序调用，不让模型自由提议工具名 |
 | 停止 | 每个答复分支都连到 `END`；没有「无限再查一轮」 |
-| 续跑 | `thread_id` 与 checkpointer 保存线程状态，详见 [05](C06-工作流与LangGraph.md) |
+| 续跑 | `thread_id` 与 checkpointer 保存线程状态，详见 [C06 工作流与 LangGraph](C06-工作流与LangGraph.md) |
 
 checkpoint 保存图的执行状态，多轮对话的历史消息另存数据库。用户提出的画像修正要经过独立的草案确认。 [C06 状态与续跑](C06-工作流与LangGraph.md) · [30 长期画像与确认](30-两轮会话与画像确认.md)
 

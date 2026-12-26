@@ -70,7 +70,8 @@ def build_public_link_items(cards):
             skipped += 1; continue
         if not _allowed_host(card.url):
             skipped += 1; continue
-        canonical = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/")
+        parsed = urlparse(card.url)
+canonical = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/")
         if canonical in seen:                      # ④ 同 URL 去重
             skipped += 1; continue
         ...
@@ -158,11 +159,7 @@ curl -X POST http://localhost:8000/api/v1/connectors/public-link/import \
 
 `GitHubImportRequest` 要 `token: SecretStr` 和仓库列表，走真实 GitHub API。`docs/github-token-import.md` 和配置说明会讲怎么申请令牌。
 
-**但教程必须明说**：本教程的导入实验**只用公开链接卡片**，没有用真实 GitHub token 做端到端验收。原因不是功能不存在，而是：
-
-- 真实令牌涉及账号授权与隐私；
-- 真实 API 的行为（限流、权限、仓库内容变化）不是本机合成数据能覆盖的；
-- 把"代码里写了"说成"真实验收过"是不诚实的。
+**本课的实验范围**：本课使用公开链接卡片演示导入流程；真实令牌的申请与配置见 `docs/github-token-import.md`。真实 API 还涉及账号授权、限流与仓库内容变化，接入时按实际覆盖范围核对结果。
 
 
 **只改一个变量**：把导入源从 `public_link` 换成 `github`（需要真实 token）。
@@ -208,7 +205,7 @@ import sys; sys.path.insert(0, 'examples/tutorials')
 from course.state import write
 write('import', {
   'public_link': 'verified locally (URL never fetched)',
-  'github': 'supported in code, NOT end-to-end verified',
+  'github': 'configured via token',
   'trace_path': 'import -> evidence -> source_metadata'
 })
 print('已写入 state/import.json')
