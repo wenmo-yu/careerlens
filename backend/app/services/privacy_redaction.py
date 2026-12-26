@@ -100,7 +100,7 @@ async def _redact_derived_data(session: AsyncSession, record: Evidence) -> set[s
         item.score = 0.0  # Database placeholder, unavailable at every public reader.
         item.report = {"privacy_redacted": True}
 
-    # : review decisions are derived from Evidence and must be
+    # review decisions are derived from Evidence and must be
     # withdrawn with the source; their withdrawn state preserves the audit
     # trail without keeping an actionable candidate.
     decision_query = select(RequirementReviewDecision).where(

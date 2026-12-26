@@ -1,6 +1,6 @@
 # CareerLens Agent Core — M0 原型
 
-这是 V4 §16.1 / §18.3 的 **M0-04 技术门禁原型**（与生产运行时的职责对照见[执行路径与责任](../docs/architecture.md#执行路径与责任)）：用 ScriptedModel 和内存端口验证自研 Agent Core 的模型→工具→回灌主循环、审批屏障、取消、安全断点恢复和 Runtime JSONL v1 双向 RPC。
+这是自研 Agent Core 的 **M0 技术门禁原型**（与生产运行时的职责对照见[执行路径与责任](../docs/architecture.md#执行路径与责任)）：用 ScriptedModel 和内存端口验证自研 Agent Core 的模型→工具→回灌主循环、审批屏障、取消、安全断点恢复和 Runtime JSONL v1 双向 RPC。
 
 **它不是生产运行时**：没有真实模型、真实业务库、真实文件/网络权限、OS 沙箱、持久化事件游标或 HTTP 鉴权。不要把它接入用户数据，也不要把脚本化结果说成模型推理结果。
 
@@ -21,9 +21,9 @@ CLI 只向 stdout 写 JSONL 协议帧；诊断写 stderr。Scheduler → CLI 请
 | 行为 | 测试 |
 | --- | --- |
 | 零工具正常结束；工具参数分片、重复 delta 幂等、结果回灌后再进入模型 | `tests/engine.test.ts` |
-| 截断/非法 JSON 不产生工具意图；慢速流取消后不执行工具 | `tests/engine.test.ts`（） |
-| 三个工具中间需审批：后续工具不越过屏障；批准后只执行剩余项；拒绝生成结构化结果 | `tests/engine.test.ts`（） |
-| 预算跨轮累计后停止；断点 JSON 往返与旧版本拒绝 | `tests/engine.test.ts`（） |
+| 截断/非法 JSON 不产生工具意图；慢速流取消后不执行工具 | `tests/engine.test.ts` |
+| 三个工具中间需审批：后续工具不越过屏障；批准后只执行剩余项；拒绝生成结构化结果 | `tests/engine.test.ts` |
+| 预算跨轮累计后停止；断点 JSON 往返与旧版本拒绝 | `tests/engine.test.ts` |
 | 半行缓冲、CRLF/巨帧/非法 UTF-8 拒绝；取消请求不与长任务互相阻塞 | `tests/protocol.test.ts` |
 | `gateway.invoke` 双向配对；CLI 子进程 stdout 全是合法帧 | `tests/cli.test.ts` |
 | 未知方法、缺必填参、重复请求 id、活动 Run 冲突、旧代 `runtime_generation` 都有确定错误码；`runtime.ping` 返回绑定状态 | `tests/methods.test.ts` |

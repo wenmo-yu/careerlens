@@ -3,7 +3,6 @@
 - 状态：Accepted
 - 日期：2026-11-27
 - 阶段：M0、M3
-- 相关规范：V4 §5.2、§5.4、§5.5、§9.1、§16.1、§18.3、§18.4
 - 相关实现：[`agent-runtime/`](../../agent-runtime/README.md)、[`runtime-jsonl-v1.schema.json`](../../contracts/runtime-jsonl-v1.schema.json)
 
 ## 背景

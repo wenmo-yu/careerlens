@@ -20,4 +20,4 @@
 
 ## 约束保持
 
-用户级事务锁、Run fencing、审批 digest、历史报告不可变、A3 隐私删除代次与账号导出/删除登记均未削弱。新增字段与 API 为 additive；旧报告、旧快照与旧 URL 继续可读。功能开关 `GOAL_PLAN_STORAGE_ENABLED` 与 `requirement_review_enabled` 仍默认关闭。
+用户级事务锁、Run fencing、审批 digest、历史报告不可变、隐私删除代次与账号导出/删除登记均未削弱。新增字段与 API 为 additive；旧报告、旧快照与旧 URL 继续可读。功能开关 `GOAL_PLAN_STORAGE_ENABLED` 与 `requirement_review_enabled` 仍默认关闭。

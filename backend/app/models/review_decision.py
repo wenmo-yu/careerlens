@@ -1,4 +1,4 @@
-"""User decisions on requirement-evidence candidates ().
+"""User decisions on requirement-evidence candidates.
 
 A decision is a user-owned, withdrawable record. It never writes a profile
 level directly: possible support only creates a draft for the existing review

@@ -2,7 +2,7 @@
 
 - 状态：Accepted
 - 日期：2026-12-17
-- 关联：最终收尾整改规范 F01–F28、[ADR 0048](0048-final-gap-closure.md)
+- 关联：[ADR 0048](0048-final-gap-closure.md)
 
 ## 首页决策与深链接
 

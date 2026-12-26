@@ -96,7 +96,7 @@ test("zero-tool run settles completed without any tool intent", async () => {
   assert.deepEqual(calls, []);
 });
 
-test(": truncated / invalid argument JSON never executes a tool", async () => {
+test("truncated / invalid argument JSON never executes a tool", async () => {
   for (const badChunk of ['{"query":', '{"query": nope}', '{"query": "x"'] ) {
     const model = new ScriptedModel([
       {
@@ -128,7 +128,7 @@ test(": truncated / invalid argument JSON never executes a tool", async () => {
   }
 });
 
-test(": replayed identical delta produces one intent; full tool round trip", async () => {
+test("replayed identical delta produces one intent; full tool round trip", async () => {
   const model = new ScriptedModel([
     {
       deltas: [
@@ -162,7 +162,7 @@ test(": replayed identical delta produces one intent; full tool round trip", asy
   assert.equal(model.requests.length, 2);
 });
 
-test(": approval barrier stops later tools and resume executes only the remainder", async () => {
+test("approval barrier stops later tools and resume executes only the remainder", async () => {
   const definitions: ToolDefinition[] = [
     { name: "read_one", version: "1", sideEffectClass: "read_only", approvalPolicy: "allow", description: "" },
     { name: "write_two", version: "1", sideEffectClass: "write", approvalPolicy: "ask", description: "" },
@@ -222,7 +222,7 @@ test(": approval barrier stops later tools and resume executes only the remainde
   assert.equal(approvals.consume(approvalId), false, "approval is consumed exactly once");
 });
 
-test(": denied approval yields a structured tool result and still completes", async () => {
+test("denied approval yields a structured tool result and still completes", async () => {
   const definitions: ToolDefinition[] = [
     { name: "send_external", version: "1", sideEffectClass: "external", approvalPolicy: "ask", description: "" },
   ];
@@ -254,7 +254,7 @@ test(": denied approval yields a structured tool result and still completes", as
   assert.equal(store.getResult("run-1:turn-1:0")?.status, "denied");
 });
 
-test(": cancellation during a slow model stream stops before tool execution", async () => {
+test("cancellation during a slow model stream stops before tool execution", async () => {
   const deltas = Array.from({ length: 12 }, () => ({ kind: "text_delta" as const, text: "x" }));
   deltas.push({ kind: "finish", reason: "stop" });
   const model = new ScriptedModel([{ deltas, delayMs: 15 }]);
@@ -273,7 +273,7 @@ test(": cancellation during a slow model stream stops before tool execution", as
   assert.equal(store.messages().length, 0);
 });
 
-test(": budget survives a second turn and stops with budget_exhausted", async () => {
+test("budget survives a second turn and stops with budget_exhausted", async () => {
   const model = new ScriptedModel([
     {
       deltas: [

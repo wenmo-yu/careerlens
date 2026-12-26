@@ -1,4 +1,4 @@
-""": goal-level read-only aggregation across linked saved jobs (ADR 0035)."""
+"""goal-level read-only aggregation across linked saved jobs (ADR 0035)."""
 
 from datetime import UTC, datetime, timedelta
 

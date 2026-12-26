@@ -3,7 +3,6 @@
 - 状态：Accepted
 - 日期：2026-11-27
 - 阶段：M0–M3
-- 相关规范：V4 §9.2、§9.3、§18.1
 - 相关契约：[`api-baseline-v0.4.0.json`](../../contracts/api-baseline-v0.4.0.json)、[`openapi-v0.4.0.json`](../../contracts/openapi-v0.4.0.json)
 
 ## 背景

@@ -1,4 +1,4 @@
-""": the runtime profile must not let "configured" read as "actually running"."""
+"""the runtime profile must not let "configured" read as "actually running"."""
 
 from types import SimpleNamespace
 

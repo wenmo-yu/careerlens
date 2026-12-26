@@ -1,6 +1,6 @@
 # ADR 0003：Runtime JSONL v1 自定义协议
 
-- 状态：Proposed（待 M0 原型验证）
+- 状态：Accepted
 - 日期：2026-11-27
 - 阶段：M0、M3、M4
 - 相关规范：Runtime JSONL 协议要求

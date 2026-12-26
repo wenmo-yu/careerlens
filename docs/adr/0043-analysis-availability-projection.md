@@ -2,7 +2,7 @@
 
 - 状态：Accepted
 - 日期：2026-12-16
-- 关联：用户体验与全链路一致性整改规范 A2（F03）、[ADR 0042](0042-saved-job-link-authority.md)
+- 关联：[ADR 0042](0042-saved-job-link-authority.md)
 
 ## 背景
 
@@ -12,7 +12,7 @@
 
 1. `services/jobs.py::analysis_availability()` 复用 `job_analysis_is_current()` 与 `snapshot_disagreements()`，输出 `freshness(current|historical)`、`freshness_reasons`、`source_status`、`capabilities(view_history/generate_current_report/use_as_current_job)` 与 `analysis_schema_version`。这是读取投影，不另算规则分，也不因候选检索配置变化修改分数。
 2. `services/job_links.py::source_status()` 给出 `linked_current / linked_edited / linked_deleted / unlinked`；JD 编辑只改变来源状态，不删除或修改历史分析。旧 `freshness: stale` 字段在比较接口保留兼容，另加 `availability` 投影。
-3. 分析列表、详情、岗位比较与新增的 `JobAnalysisRead.availability` 共用该投影；Agent `_analysis_result()` 沿用 A1 的来源字段。批量读取只查一次 profile / build status / live evidence IDs，不逐条全库扫描。
+3. 分析列表、详情、岗位比较与新增的 `JobAnalysisRead.availability` 共用该投影；Agent `_analysis_result()` 沿用同一来源字段。批量读取只查一次 profile / build status / live evidence IDs，不逐条全库扫描。
 4. 前端把「表单草稿是否变化」和「服务端分析是否当前」分开：`analysisChanged` 仅描述未保存输入；`analysis.availability.freshness === "historical"` 时保留历史查看，但不再把该分析用于当前报告/岗位建议，并给出重新分析提示。没有在前端复制判断算法。
 5. 资格-only 分析仍按自身输入与来源判断，不因没有画像被误标为无效；历史报告、进度与投递引用原 analysis ID，不自动重写。
 

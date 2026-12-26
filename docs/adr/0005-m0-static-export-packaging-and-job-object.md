@@ -3,7 +3,6 @@
 - 状态：Accepted
 - 日期：2026-11-27
 - 阶段：M0
-- 相关规范：V4 §16.1、§18.1、§18.3
 - 相关决策：[0001](0001-v4-process-topology-and-ownership.md)、[0004](0004-m0-scripted-runner-prototype.md)
 
 ## 背景

@@ -2,7 +2,7 @@
 
 - 状态：Accepted
 - 日期：2026-12-16
-- 关联：用户体验与全链路一致性整改规范 C1–C5、[ADR 0039](0039-shared-budget-preview-only.md)、[ADR 0043](0043-analysis-availability-projection.md)
+- 关联：[ADR 0039](0039-shared-budget-preview-only.md)、[ADR 0043](0043-analysis-availability-projection.md)
 
 ## C1：下一步决策与浏览焦点分离
 

@@ -1,4 +1,4 @@
-""": requirement-level evidence review, snapshots and freshness (ADR 0034)."""
+"""requirement-level evidence review, snapshots and freshness (ADR 0034)."""
 
 from app.models.evidence import Evidence
 from app.models.job_analysis import JobAnalysis

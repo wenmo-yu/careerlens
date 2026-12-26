@@ -2,7 +2,7 @@
 
 - 状态：Accepted
 - 日期：2026-12-15
-- 关联：[`examples/tutorials/course/bridge/README.md`](../../examples/tutorials/course/bridge/README.md)、[`tutorials/个人作品/改造任务库.md`](../../tutorials/个人作品/改造任务库.md) A5、[ADR 0035](0035-goal-level-aggregation.md)
+- 关联：[`examples/tutorials/course/bridge/README.md`](../../examples/tutorials/course/bridge/README.md)、[`tutorials/个人作品/改造任务库.md`](../../tutorials/个人作品/改造任务库.md)[ADR 0035](0035-goal-level-aggregation.md)
 
 ## 背景与边界
 

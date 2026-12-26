@@ -1,4 +1,4 @@
-""": deterministic citation review — verbatim spans, never semantic claims."""
+"""deterministic citation review — verbatim spans, never semantic claims."""
 
 import pytest
 

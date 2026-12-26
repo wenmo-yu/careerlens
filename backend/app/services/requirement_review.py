@@ -40,7 +40,7 @@ class ReviewBudget:
     top_k: int = 3
     max_candidates: int = 12
     timeout_seconds: float = 6.0
-    # : per-requirement timeout is not a task-level budget.
+    # per-requirement timeout is not a task-level budget.
     max_total_requests: int = 12
     total_timeout_seconds: float = 25.0
 
@@ -164,7 +164,7 @@ def pending_requirements(
 
 
 def prioritized_pending(pending: list[dict]) -> list[dict]:
-    """: required/unknown first, then stable by original order and id."""
+    """required/unknown first, then stable by original order and id."""
     return [
         row for _, row in sorted(
             enumerate(pending),

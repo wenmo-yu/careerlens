@@ -1,4 +1,4 @@
-""": confirmed goal-plan snapshots, default-off and non-destructive."""
+"""confirmed goal-plan snapshots, default-off and non-destructive."""
 
 from types import SimpleNamespace
 

@@ -3,7 +3,6 @@
 - 状态：Accepted
 - 日期：2026-11-27
 - 阶段：M2
-- 相关规范：V4 §9、§18.1、T04、T05
 - 相关决策：[0001](0001-v4-process-topology-and-ownership.md)、[0007](0007-m1-daemon-supervision-prototype.md)、[0008](0008-daemon-control-protocol-v1.md)
 - 相关契约：[`daemon-control-v1.json`](../../contracts/daemon-control-v1.json)
 

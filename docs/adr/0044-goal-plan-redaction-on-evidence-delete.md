@@ -2,7 +2,7 @@
 
 - 状态：Accepted
 - 日期：2026-12-16
-- 关联：用户体验与全链路一致性整改规范 A3（F15/F23）、[ADR 0041](0041-goal-plan-storage-off-by-default.md)
+- 关联：[ADR 0041](0041-goal-plan-storage-off-by-default.md)
 
 ## 背景
 
@@ -13,7 +13,7 @@
 1. 在现有 `_redact_derived_data()` 内、同一删除事务和用户 `scope()`/DELETION epoch 保护下处理 `CareerGoalPlan`，不新建旁路清理服务。
 2. 若快照 `stages[].source_analysis_ids` / `unestimated[].source_analysis_ids` 命中本次被红删的 `JobAnalysis`，或序列化快照中出现待删除的 `evidence_id`，则整份快照替换为最小元数据 `{redacted, reason=source_evidence_deleted, source_schema=redacted-v1}`，`status=redacted`，清空 `source_digest` 与 `source_goal_revision`。
 3. 「无法安全确定受影响范围时清整份快照」是保守策略；不受影响的快照保持 `confirmed` 与原有内容。一般画像修订仍只标记 stale，不触发隐私红删。
-4. 保留目标删除 FK CASCADE 与账号导出/删除登记；不把已删除内容通过幂等 request key 或旧 digest 恢复。前端 EvidenceReference 缓存的跨窗口即时同步仍属 D1，不在本工作包承诺。
+4. 保留目标删除 FK CASCADE 与账号导出/删除登记；不把已删除内容通过幂等 request key 或旧 digest 恢复。前端 EvidenceReference 缓存的跨窗口即时同步不在本决策覆盖范围，需单独评估。
 
 ## 验证
 
