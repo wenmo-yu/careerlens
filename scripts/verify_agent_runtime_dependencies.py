@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-""" gate: verify the public repo did not acquire a forbidden Agent SDK.
+"""Verify the public repo did not acquire a forbidden Agent SDK.
 
 CareerLens uses a self-developed Agent Core. This check is intentionally
 mechanical so it can run in CI: dependency manifests must not contain Pi

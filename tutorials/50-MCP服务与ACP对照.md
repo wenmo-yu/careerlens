@@ -81,12 +81,12 @@ async def _authorized_principal(user_id: str, required_scope: str) -> Principal:
 
 ## 第 3 块：MCP 与 ACP 对照
 
-ACP（Agent Communication Protocol）是另一个协议方向，关注 Agent 之间的通信。MCP 关注工具/资源接入。
+ACP（Agent Client Protocol）关注编辑器、IDE 或桌面客户端与 Agent 之间的会话管理、进度更新与权限请求；MCP 关注工具与资源接入。
 
 |  | MCP | ACP |
 | --- | --- | --- |
-| 解决什么 | Agent 怎么调用外部工具/资源 | Agent 之间怎么通信 |
-| 本项目定位 | 职业库工具对外暴露 + connector 受控接入 | 对照参考，非主路径 |
+| 解决什么 | Agent 怎么调用外部工具/资源 | 客户端与 Agent 管理会话、收更新和处理权限请求 |
+| 本项目定位 | 职业库工具对外暴露 + connector 受控接入 | 对照参考；工作台使用自己的 Web Run 接口 |
 | 借鉴边界 | 只借鉴协议思想，不照搬实现 | 同上 |
 
 教程要讲清"两个协议各接哪一段"，避免读者以为它们能互换。
@@ -125,7 +125,7 @@ ACP（Agent Communication Protocol）是另一个协议方向，关注 Agent 之
 1. 混淆两个方向——"CareerLens 作 MCP Server"（对外暴露职业库）和"Agent 接入外部 connector"（调别人的工具）是两码事，权限隔离。
 2. 以为接了外部 connector 就自动获得 `manage` 权限——不会，两条路权限完全隔离。
 3. 把工具参数里的 `user_id` 当权限来源——它只是"要访问谁"的声明，必须和 token subject 一致才算数。
-4. 以为 ACP 是 MCP 的替代品——MCP 管工具/资源接入，ACP 管 Agent 间通信，解决不同问题。
+4. 以为 ACP 是 MCP 的替代品——MCP 管工具/资源接入，ACP 管客户端与 Agent 的会话，解决不同问题。
 5. 把 stdio 免 token 当生产可用——那只在本地、非生产、auth 全禁用时才放行，生产没有这条短路。
 
 ## 第 5 块：设计边界

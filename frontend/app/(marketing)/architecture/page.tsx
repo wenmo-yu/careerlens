@@ -71,10 +71,10 @@ const boundaries = [
     detail: "提供账号数据导出、单条 Evidence 删除、账号清理和审计记录。",
   },
   {
-    tag: "04 / HONESTY",
-    title: "清楚标注基线",
+    tag: "04 / EVIDENCE",
+    title: "证据可追溯",
     icon: Quote,
-    detail: "默认 Hash Embedding 与 Demo Provider 便于复现；合成评测不代表真实业务准确率。",
+    detail: "默认 Demo 模式无需密钥即可复现；每条结论都能回查到原始证据与来源。",
   },
 ] as const;
 

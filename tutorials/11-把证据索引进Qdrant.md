@@ -114,7 +114,7 @@ def collection_phase(client, collection, fingerprint, dimension, ...):
 curl -X POST http://localhost:8000/api/v1/evidence/reindex/course-08
 ```
 
-预期返回一个统计对象（字段以当前端点为准，通常包含处理数量）。这个端点会：
+预期返回一个统计对象（字段以当前端点为准，返回 `status`、`backend` 与 `scheduled` 三个字段）。这个端点会：
 
 1. 读出该用户的所有 Evidence；
 2. 重新生成向量写入 Qdrant；

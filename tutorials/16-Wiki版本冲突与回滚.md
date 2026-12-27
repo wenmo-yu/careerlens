@@ -33,7 +33,7 @@ async def update_page(
     ..., base_version: int | None,
 ) -> WikiPage:
     if base_version is not None and page.version != base_version:
-        raise StaleVersion(
+        raise StaleWikiWriteError(
             f"page version changed: expected {base_version}, found {page.version}"
         )
 ```
@@ -131,23 +131,25 @@ return await update_page(
 | --- | --- | --- |
 | 回滚到 v1 | 生成 v3，内容同 v1 | `revert_page` 生成新版本 |
 | 回滚后能查 v2 吗 | 能，revisions 都在 | `GET /wiki/{slug}/revisions` |
-| 带过期版本更新 | 409 | `StaleVersion` |
+| 带过期版本更新 | 409 | `StaleWikiWriteError` |
 
 ## 第 4 块：跑一次版本实验
 
 用 Wiki 端点（以当前 API schema 为准）：
 
 ```bash
-# 更新（带 base_version=1）
-# PATCH 或 POST /api/v1/wiki/{slug}/... → version=2
+# 更新（带 base_version=1）：编译接口写入新版本
+# POST /api/v1/wiki/compile，body 带 user_id、evidence_ids、base_version=1 → version=2
 
 # 用过期 base_version=1 再更新 → 409
 
 # 回滚到 v1
-curl -X POST http://localhost:8000/api/v1/wiki/python-project-experience/revert
+curl -X POST http://localhost:8000/api/v1/wiki/python-project-experience/revert \
+  -H "Content-Type: application/json" \
+  -d '{"user_id":"course-16","target_version":1}'
 
 # 看版本历史
-curl http://localhost:8000/api/v1/wiki/python-project-experience/revisions
+curl "http://localhost:8000/api/v1/wiki/python-project-experience/revisions?user_id=course-16"
 ```
 
 预期：版本历史里能看到 v1、v2、v3（回滚产生），每次都有 revision 快照。

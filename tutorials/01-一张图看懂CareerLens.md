@@ -13,7 +13,7 @@
 
 ## 先看成品：系统长什么样
 
-CareerLens 是一个**个人职业画像与求职决策应用**，不是自主执行的多智能体平台。它把你授权的材料变成可追溯的 Evidence，再分别服务于画像、岗位匹配、报告和对话。官网也有一页专门讲这件事：[系统设计](https://wenmo-yu.github.io/careerlens/#/architecture)。
+CareerLens 是一个**个人职业画像与求职决策应用**，不是自主执行的多智能体平台。它把你授权的材料变成可追溯的 Evidence，再分别服务于画像、岗位匹配、报告和对话。官网也有一页专门讲这件事：[系统设计](https://wenmo-yu.github.io/careerlens/#/docs/architecture)。
 
 <details>
 <summary>看一眼系统设计页面</summary>

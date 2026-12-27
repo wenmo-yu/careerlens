@@ -66,7 +66,7 @@ print('接上第 51 课：admit 纯判定 =', c['admit_is_pure'])
 
 **为什么要细分**：每个码对应不同的处理——超时可能重试，协议错误说明版本不兼容，`tool_error` 要读工具给的错误消息，`sandbox_unavailable` 是环境问题而不是工具问题。笼统的"调用失败"让诊断无从下手。
 
-**注意两个容易记混的码**（这也是旧教程讲错的地方）：
+**注意两个容易记混的码**：
 
 - `execution_unavailable` 不是"无沙箱"，而是"connector 没有审核过的 launch_command"——注册了但没配启动命令，准入能过但执行不了。
 - `sandbox_unavailable` 才是环境不支持（非 Windows 或 AppContainer 不可用）。工具主动返回错误是 `tool_error`，OS 级异常才是 `tool_failed`——两者来源不同。

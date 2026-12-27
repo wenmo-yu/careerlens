@@ -14,7 +14,7 @@ Desktop 与 Web 必须复用同一业务 API。V4 新增 `/runtime/capabilities`
 ### 基线事实
 
 - 初始快照的 `backend/`、`frontend/`、`docs/` 子树与设计基线一致。
-- FastAPI 应用版本随发行标签确定；OpenAPI `3.1.0`；79 个路径、88 个操作、78 个 schema。
+- FastAPI 应用版本随发行标签确定；OpenAPI `3.1.0`。路径、操作与 schema 数量以 `contracts/` 下机器可读快照为准。
 - 现有路径包含 `/health/live`、`/health/ready`、`/api/v1/auth/me`、`/api/v1/chat`、`/api/v1/runs*`、Evidence、画像、岗位、报告、Wiki、隐私、评测与 MCP 相关接口。完整清单以机器可读快照为准，不在 ADR 中手抄。
 - 2026-11-29 增量：`ConnectorCreate` 新增可选 `launch_command`/`launch_cwd`，`ConnectorRead` 回显这两个字段。没有新增或更改路径、必填字段、状态码与 SSE 语义；快照已重新导出，清单见 `contracts/agent-api-additions-v1.json` 的 `schema_additions`。
 - 2026-12-01 第六轮候选：OpenAPI 从当前应用重新导出，逐项核对了历史 JSON 清单的路径与方法。新增档案和产出、GitHub 预览、报告修订、文件副作用核查和面试故事草稿。面试故事写入仅新增可选 `task`，已存岗位对比兼容保留 `count`、`jobs`、`note`，在岗位条目中增加当次分析摘要和新鲜度。

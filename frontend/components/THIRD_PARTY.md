@@ -20,7 +20,7 @@ in `package.json` / `pnpm-lock.yaml` under their own licenses).
 
 | Component | Upstream | License | Notes |
 | --- | --- | --- | --- |
-| _(none yet in P0)_ | — | — | P0 ships original primitives plus MIT npm dependencies only. |
+| _(none yet)_ | — | — | This version ships original primitives plus MIT npm dependencies only. |
 
 ## npm dependencies used by the UI foundation
 

@@ -6,7 +6,7 @@
 **对应源码**：`backend/app/runtime/agent/model.py::stream_provider`、`backend/app/api/routes/agent_internal.py::complete`、`backend/app/llm/provider.py`。
 **前置**：M5 + 第 32 课的模型配置。
 **本篇产出**：`state/gateway.json`——网关职责与调用链。
-**概念回链**：网关是 C17「MCP 与 ACP」和 C10「真实模型与兼容 API」两课概念的代码汇合点——协议在服务端收口，CLI 只说内部语言。
+**概念回链**：网关是 C09「MCP 与 ACP」和 C10「真实模型与兼容 API」两课概念的代码汇合点——协议在服务端收口，CLI 只说内部语言。
 
 > **零基础提示**：把网关想成"公司前台"。CLI（员工）不自己打电话给供应商（外部），而是把请求交前台；前台核对工牌（capability）、决定能转哪些分机（工具白名单）、记录来访（观测），再把外部回复逐字传回。
 

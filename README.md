@@ -159,7 +159,7 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 ### 作者示范：两个能直接跑的改造案例
 
-维护者提供两个真实跑过的教学示范（**不是学习者投稿，也不算你的个人贡献**）：[面试复盘闭环](examples/tutorials/course/bridge/cases/interview_review/README.md) 与 [RAG 查询改写对照](examples/tutorials/course/bridge/cases/rag_query_rewrite/README.md)。前者一条命令打印「复盘 → 确认 → 成果 → 画像提案草稿」；后者在固定合成集上实测 Recall@1 从 0.60 到 0.80，并保留一个「基线对、改造错」的失败例。
+维护者提供两个真实跑过的教学示范（**不是学习者投稿，也不算你的个人贡献**）：[面试复盘闭环](examples/tutorials/course/bridge/cases/interview_review/README.md) 与 [RAG 查询改写对照](examples/tutorials/course/bridge/cases/rag_query_rewrite/README.md)。前者一条命令打印「复盘 → 确认 → 成果 → 画像提案草稿」；后者在固定 5 条合成查询上做单变量对照，聚合 Recall@1 0.80 → 0.80（q4 修好、q5 改写误伤相互抵消），并保留这个「基线对、改造错」的失败例。
 
 ```bash
 cd examples/tutorials/course/bridge

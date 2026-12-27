@@ -21,7 +21,7 @@
 ## 反例与验证
 
 - 新增 `tests/test_job_links.py::test_identical_jd_only_linked_job_is_current`：A/B 同 JD，仅 A 有链接分析；修复前 B 显示 `current`，修复后 B 为 `missing`。
-- 既有 `test_saved_job_comparison_uses_owned_current_analysis` 改为显式带 `saved_job_id` 分析，反映新契约；`test_goal_overview.py` 10 项候选/归属测试、`test_career_tracking.py` 通过；相关 28 项通过。前端 TypeScript / ESLint / 31 单测通过。
+- 既有 `test_saved_job_comparison_uses_owned_current_analysis` 改为显式带 `saved_job_id` 分析，反映新契约；`test_goal_overview.py` 10 项候选/归属测试、`test_career_tracking.py` 通过；相关 28 项通过。前端 TypeScript / ESLint / 36 单测通过。
 
 ## 范围说明
 

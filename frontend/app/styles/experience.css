@@ -2,7 +2,7 @@
    product shell inherits the single Warm Obsidian token source (:root). */
 
 /* Product shell shares the single Warm Obsidian token source (:root).
-   The legacy light-blue scope was removed in the P2 shell migration. */
+   The legacy light-blue scope was removed in the shell migration. */
 .product-shell {
   --rail: 264px; --shell: 1280px;
   min-height: 100dvh; color: var(--ink); background: var(--bg);

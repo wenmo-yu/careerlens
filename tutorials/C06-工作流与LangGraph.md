@@ -9,14 +9,14 @@
 
 函数里的 `if` 已经能表达分支。流程拉长后，暂停等人、失败重试和跨请求续接还需要各自的状态。LangGraph 用一张图描述这些步骤。你定义状态、节点和边，运行时沿图执行。接入 checkpointer 后，图还可以保存并恢复执行状态。
 
-CareerLens 的对话图是绝佳标本：它不大（五个节点），却把「按意图分支」「检索后按结果再分支」「不偷偷写库」都放进图里。学完这章，你能读懂这张图，也能自己画一张。
+CareerLens 的对话图是绝佳标本：它不大（七个节点），却把「按意图分支」「检索后按结果再分支」「不偷偷写库」都放进图里。学完这章，你能读懂这张图，也能自己画一张。
 
 ## 一张地图：一张图由什么组成
 
 | 零件 | 官方定义 | 课堂里的说法 | CareerLens 里去看什么 |
 | --- | --- | --- | --- |
 | State（状态） | 应用状态的共享快照，通常是带类型的 schema | 当前任务带着走的记事本 | `CareerState`，见 `backend/app/graph/career.py` |
-| Node（节点） | 读取状态、做工作、返回更新的函数 | 一个明确的工作步骤 | `understand_intent`、`retrieve_evidence` 等五个节点 |
+| Node（节点） | 读取状态、做工作、返回更新的函数 | 一个明确的工作步骤 | `understand_intent`、`retrieve_evidence`、`scope_guard` 等七个节点 |
 | Edge（边） | 固定或条件的转移，决定下一个节点 | 下一步走哪条路 | `START` 入口、`route_intent`、`route_answer`、`END` |
 | Checkpointer | 按 thread 保存图执行状态的组件 | 负责存档的组件 | `InMemorySaver` / `AsyncPostgresSaver` |
 | Thread | 用一个编号串起的一组执行与快照 | 带固定编号的存档 | `thread_id` |

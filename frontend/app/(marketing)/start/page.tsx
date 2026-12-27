@@ -68,7 +68,7 @@ export default function StartPage() {
         <div className="flex items-start gap-2.5 rounded-[14px] border border-brand-line bg-brand-soft px-4 py-3">
           <Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
           <p className="m-0 text-[13px] leading-relaxed text-ink-2">
-            如果你已经能打开 CareerLens 页面，说明服务已经启动；本页只在你想自己从零部署时才需要。
+            本页用于本地部署后的自检；只想先体验功能，可以直接打开免安装公开案例。
           </p>
         </div>
       </div>
@@ -288,7 +288,7 @@ export default function StartPage() {
         <p className="m-0 mt-6 text-sm text-muted">
           更完整的环境变量、模型接入与生产鉴权说明见{" "}
           <a
-            href="https://github.com/wenmo-yu/careerlens#快速启动"
+            href="https://github.com/wenmo-yu/careerlens#本地部署"
             target="_blank"
             rel="noreferrer"
             className="font-medium text-brand underline-offset-4 hover:text-brand-hover hover:underline"

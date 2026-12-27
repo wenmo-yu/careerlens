@@ -21,9 +21,8 @@
 | p50 延迟 | 8.68 ms |
 | p95 延迟 | 11.14 ms |
 | p50 / p95 payload | 8192 / 8192 bytes |
-| 机器 | Windows 11，Python 3.13.14，12 CPU |
 
-结论：在当前规模下没有出现 N×M 爆发或超大 payload；先保留基线，不提前做批量 overview、无限缓存或分页重构。回归阈值建议：同规模 p95 < 50 ms、SELECT ≤ 12、payload p95 < 32 KB；超过再按来源 ID 批量读取/按需详情优化。原始输出在仓库外 `tools/perf_baseline.json`，脚本 `tools/perf_benchmark.py`。
+结论：在当前规模下没有出现 N×M 爆发或超大 payload；先保留基线，不提前做批量 overview、无限缓存或分页重构。回归阈值建议：同规模 p95 < 50 ms、SELECT ≤ 12、payload p95 < 32 KB；超过再按来源 ID 批量读取/按需详情优化。回归按同一数据规模与查询组合复跑即可。
 
 ## 干净目录教学复核
 

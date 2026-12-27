@@ -6,7 +6,7 @@
 
 ## 运行
 
-需要 Node 22（本机 22.22.2 已验证）。TypeScript 使用 Node 内置类型剥离，无需安装依赖：
+需要 Node.js 22 或更高版本。TypeScript 使用 Node 内置类型剥离，无需安装依赖：
 
 ```bash
 cd agent-runtime

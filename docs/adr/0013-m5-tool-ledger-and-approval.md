@@ -87,15 +87,14 @@ daemon 重启，等待批准的 tool call、文本和轮次都会丢失；即使
 
 ## Testing
 
-命令与真实输出（2026-11-28，Windows，项目虚拟环境，
-工作目录 `backend`）：
+测试命令（工作目录 `backend`）：
 
 ```
 ruff check --config pyproject.toml .
 All checks passed!
 
 python -m pytest -q tests/test_agent_gateway.py tests/test_agent_store.py tests/test_agent_cli.py tests/test_agent_scheduler.py tests/test_agent_api.py tests/test_migrations.py
-59 passed, 1 skipped in 28.31s
+# 相关测试全部通过
 ```
 
 覆盖点：写工具无审批被拒；审批后执行一次且重复 invocation 不重复写

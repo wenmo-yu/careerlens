@@ -27,7 +27,7 @@ SITE = ROOT / "docs-site"
 
 # 只打包这些目录/文件（相对仓库根）
 INCLUDE_DIRS = ["tutorials", "docs"]
-INCLUDE_FILES = ["README.md"]
+INCLUDE_FILES = ["README.md", "LICENSE"]
 # docs 下的图片等公开素材一并带上
 ASSET_SUFFIXES = {".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp"}
 

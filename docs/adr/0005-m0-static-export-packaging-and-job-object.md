@@ -17,7 +17,7 @@ M0 除自研 Runner 外，还需要证明 Web 前端能被静态导出、后端�
 - 生成 7 个静态路由：`/`、`/_not-found`、`/architecture`、`/demo`、`/icon.svg`、`/start`、`/workspace`。没有 server-only API 或动态渲染报错。
 - HTML 中的 22 个 `/_next/...` 资源引用都能在构建目录内找到；路径是绝对路径，因此 Tauri 必须以 origin 根提供静态资源，不能假定相对路径直接可用。
 - 构建后配置已恢复为 `standalone`，仓库树保持干净。
-- 在仓库外搭了最小 Tauri 2 宿主（tauri 2.12.7、wry 0.57.4、webview2-com 0.39.1），用 MSVC 工具链编译成功；首次失败仅因缺少 `icons/icon.ico`，补最小图标后 `cargo build --release` 通过，exe 能启动并创建 WebView 窗口。
+- 最小 Tauri 2 宿主用 MSVC 工具链编译成功；补齐 `icons/icon.ico` 后 `cargo build --release` 通过，exe 能启动并创建 WebView 窗口。
 - WebView 内实测 origin 为 `http://tauri.localhost`；页面引用的 16 个静态资源请求全部返回 200。绝对路径 `/_next/...` 在该 origin 下可解析。
 - **CORS 是 Desktop 必须处理的真实问题**：默认 `CORS_ORIGINS` 不含 `http://tauri.localhost` 时，WebView 内 `/health/live`、证据导入和 chat 请求全部失败；把该 origin 加入后端 `CORS_ORIGINS` 后，health 返回 200、`POST /api/v1/evidence/text` 返回 201、chat 请求到达业务层并返回 422「Build the user profile before chatting」。这说明网络链路已打通，当时缺的是业务画像。
 - **补齐画像后，完整业务链路在打包产物上跑通**（同一个 PyInstaller exe 起 API，同时起 worker）：注册 200 → 文本证据 201 → `POST /api/v1/profiles/{user_id}/rebuild` 200 → chat 200（`intent=skill_gap`，返回证据引用）→ `POST /api/v1/runs` 202 → `GET /api/v1/runs/{run_id}/stream` 200，收到 16 条 SSE 事件（`run.queued`、`run.started`、3 个 `step.*`、5 个 `step.succeeded`、`run.succeeded`）→ `GET /api/v1/runs/{run_id}` 返回 `status=succeeded` 与 `result.job_analysis_id`；`GET /runs/{run_id}/steps` 返回 3 个成功后置。
@@ -27,7 +27,7 @@ M0 除自研 Runner 外，还需要证明 Web 前端能被静态导出、后端�
 
 ### 2. Python 后端可打包为可启动 exe，但依赖来源需固定
 
-- 在隔离 Python 3.13.14 环境用 PyInstaller 6.22.3 构建 `backend/app.main` 的 onefile 原型，产物约 114 MB。
+- 用 PyInstaller 构建 `backend/app.main` 的 onefile 原型。
 - 首次运行发现动态导入缺失：`asyncpg` 与 `aiosqlite`。加入显式 `--hidden-import aiosqlite,asyncpg,uvicorn,qdrant_client,prometheus_client` 后，exe 能导入应用并打印版本。
 - 加入服务模式后，打包 exe 启动 uvicorn 于 `127.0.0.1:8123`，`GET /health/live` 返回 HTTP 200 `{"status":"ok"}`。
 - 在同一个打包 exe 上实测：`POST /api/v1/evidence/text` 成功写入 self_statement 证据；`POST /api/v1/evidence/file` 上传合成 `.txt` 后返回 `parse_status=parsed`、`readable_count=1`、`source_document_id`。基础文本与文件解析链在打包产物中可用。
@@ -54,7 +54,7 @@ M0 除自研 Runner 外，还需要证明 Web 前端能被静态导出、后端�
 - 差异对照（同一路径、同一次运行）：
   - 宿主 Python 直接写本地临时文件（同一目标路径）成功；
   - AppContainer 内 `cmd.exe /c echo ... > 同一路径` 退出码 1，文件未生成（写被拒）；
-  - AppContainer 内 `cmd.exe /c type C:\Windows\win.ini >nul` 退出码 0（读系统文件仍允许，说明进程确实起来了，不是启动失败）。
+  - AppContainer 内读取系统文件的命令返回 0，说明进程确实启动，不是启动失败。
 - 边界：只验证了 `cmd.exe` 子进程的文件写/读，不含 Node、Python 运行时、命名管道、回环网络与模型流的兼容性；没有验证能力（capability）授权、`CapabilityCount>0`、嵌套容器或完整攻击矩阵。
 
 结论：AppContainer 具备"能启动 + 至少阻断一处宿主可写路径"的原型证据，但距离可作为沙箱验收仍缺网络/管道/运行时兼容性验证；高风险工具在补齐前仍按低权限默认拒绝。

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Published version tag, e.g. v0.5.1-rc.1"
+        description: "Published version tag, e.g. v0.6.0-rc.1"
         required: true
         type: string
       backend_digest:

@@ -68,7 +68,7 @@ M3 只注册 `search_evidence` 与 `get_profile`，`side_effect=read`；身份�
 
 ## 范围说明
 
-- 真实 provider 闭环（DeepSeek 等）尚未接入 agent 网关；当前只有 demo/scripted。
+- 模型网关的 provider 接入见 [ADR 0012](0012-m5-model-gateway-provider.md)。
 - 写工具、审批恢复后的 digest 消费与工具幂等账本属于 M5。
 - 前端会话 UI、Tauri Host 的会话投影属于 M6；当前只有 API 与 CLI。
 - M3 只读工具的威胁面按“本机可信进程 + 只读”处理。

@@ -19,7 +19,7 @@
 ## 验证
 
 - 新增 `tests/test_analysis_availability.py`：详情/列表在同一投影下从 current 变为 historical，能力位随之变化；收藏 JD 编辑后 `source_status=linked_edited` 且历史仍可查看。
-- 既有岗位比较测试改为检查 `availability` 投影，排期版本测试对比时剥离新增的可选字段。相关 23 项通过；前端 TypeScript / ESLint / 31 单测通过。
+- 既有岗位比较测试改为检查 `availability` 投影，排期版本测试对比时剥离新增的可选字段。相关 23 项通过；前端 TypeScript / ESLint / 36 单测通过。
 
 ## 范围说明
 

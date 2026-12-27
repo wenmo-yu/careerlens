@@ -150,7 +150,7 @@ docker run --rm -p 127.0.0.1:8100:8100 -v bridge-data:/data careerlens-bridge
 # 只有标准库：app 测试自动跳过
 python -m unittest discover -s examples/tutorials/course/bridge/tests -v
 
-# 装了 requirements.txt：19 项全跑
+# 装了 requirements.txt：35 项全跑（仅标准库时跳过 FastAPI 相关 5 项）
 python -m unittest discover -s examples/tutorials/course/bridge/tests -v
 ```
 

@@ -86,7 +86,7 @@ python eval/compare_runs.py `
   --output eval/results/comparison.md
 ```
 
-输入 JSON 的 `environment` 字段请补齐 `git_sha`、`dataset_version`、`model_config`、`dependency_versions` 等；脚本负责对照与校验。报告顶部会标注对照状态：数据集 SHA256 与受控参数全部齐全且一致时为「有效对照」；缺指纹或参数不一致时标记为「未验证对照」并返回退出码 `1`。旧版结果若没有 `dataset_sha256`，需用更新后的评测 CLI 重跑。
+输入 JSON 的 `environment` 字段请补齐 `git_sha`、`dataset_version`、`model_config`、`dependency_versions` 等；脚本负责对照与校验。报告顶部会标注对照状态：数据集 SHA256 与受控参数全部齐全且一致时为「有效对照」；缺指纹或参数不一致时标记为「指纹缺失对照」并返回退出码 `1`。旧版结果若没有 `dataset_sha256`，需用更新后的评测 CLI 重跑。
 
 ## 结果模板（写进你的改造仓库）
 

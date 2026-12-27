@@ -50,13 +50,13 @@ M0 原型已经证明 Next.js 静态导出、Tauri WebView origin 与本机 CORS
 
 ## 构建证据
 
-在本地 Windows（Rust 1.100.0 + MSVC、Node 22.22.2、Tauri CLI 2.12.6）执行：
+在 Windows 构建环境执行：
 
 | 命令 | 结果 |
 | --- | --- |
 | `pnpm --dir frontend build:desktop`（经 `build:desktop` 脚本） | Next.js 16.4.6 静态导出成功；路由 7 个：`/`、`/_not-found`、`/architecture`、`/demo`、`/icon.svg`、`/start`、`/workspace` |
 | `cargo check --offline --manifest-path desktop/src-tauri/Cargo.toml` | `Finished dev profile` |
-| `tauri build --ci`（在 `desktop/src-tauri`） | `Finished release profile`；产出 `careerlens-desktop.exe` 与 NSIS `CareerLens_0.4.0_x64-setup.exe`（2.21 MiB，SHA256 `b6c9d3e74d40b918f96c4bda90a5f88a88fca67d7ed5e6a0dc9b00c4930cc8bc`；字体改本地 CSS 栈后体积下降） |
+| `tauri build --ci`（在 `desktop/src-tauri`） | `Finished release profile`；产出 `careerlens-desktop.exe` 与 NSIS 安装包，字体改本地 CSS 栈后体积下降 |
 
 
 ## 替代方案与取舍

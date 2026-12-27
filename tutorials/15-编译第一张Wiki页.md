@@ -81,7 +81,7 @@ POST /api/v1/wiki/compile   → 201 Created
 用你建的证据库编译一张"Python 项目经验"主题页。具体请求体以当前 API schema 为准（参考 `WikiCompileRequest` schema）。用标准库或 Swagger UI 调 `POST /api/v1/wiki/compile`，然后：
 
 ```bash
-curl "http://localhost:8000/api/v1/wiki?user_id=..."
+curl "http://localhost:8000/api/v1/wiki?user_id=course-15"
 ```
 
 预期返回 Wiki 页列表，含你刚编译的主题。

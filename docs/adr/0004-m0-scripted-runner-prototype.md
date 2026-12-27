@@ -51,4 +51,4 @@ node --test tests/*.test.ts
 
 ## 下一门禁
 
-M0-02（Tauri 静态导出 + 真实登录/上传/SSE）与 M0-03（Python 打包、Windows Job Object / AppContainer）仍未通过；它们需要原生链接器或干净 Windows 环境，不能由本原型的通过代替。
+Tauri 静态导出与 Python 打包门槛由后续 [ADR 0005](0005-m0-static-export-packaging-and-job-object.md) 与 [ADR 0014](0014-tauri-host-and-daemon-control.md) 承接。

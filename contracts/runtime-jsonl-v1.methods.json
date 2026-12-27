@@ -13,6 +13,7 @@
   "transport": {
     "framing": "每行一条 JSON，LF 分帧，禁止 CR",
     "max_frame_bytes": 65536,
+    "production_cli_exception": "生产 agent CLI 的 MAX_FRAME 为 1048576 字节，超限帧返回 frame_too_large 响应后退出；本契约的 64 KiB 与整行丢弃规则适用于 agent-runtime M0 原型。",
     "stdout": "只允许协议帧",
     "stderr": "只允许诊断日志，不参与协议"
   },
