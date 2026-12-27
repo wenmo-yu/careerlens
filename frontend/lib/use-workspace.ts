@@ -158,7 +158,11 @@ export function useWorkspace(
   const selectedReport = !reportId || storedReport?.id === reportId || reportId === "demo-report-latest" && resolvedReportKey === reportId;
   const recordFailure = recordError?.key === recordKey ? recordError.text : null;
   const recordAvailable = !recordKey || Boolean(recordFailure)
-    || (reportId ? selectedReport : analysisId ? storedAnalysis?.id === analysisId : storedProposal?.id === proposalId);
+    || (reportId ? selectedReport
+      : analysisId ? storedAnalysis?.id === analysisId
+      : savedJob ? Boolean(savedJobSource)
+      : application ? Boolean(focusedApplication)
+      : storedProposal?.id === proposalId);
   const analysis = (analysisId && storedAnalysis?.id !== analysisId || !selectedReport || recordFailure && !proposalId)
     ? null : storedAnalysis;
   const report = !selectedReport || recordFailure && !proposalId || analysisId && storedReport?.job_analysis_id !== analysisId

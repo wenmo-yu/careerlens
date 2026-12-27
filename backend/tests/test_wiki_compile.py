@@ -153,7 +153,7 @@ async def test_compile_rejects_dropped_table_rows(compile_db, monkeypatch):
 def test_table_guard_ignores_formatting_and_case_changes():
     """A model re-emitting a table with cosmetic changes must not be rejected.
 
-    Port of WeKnora normalizeWikiWriteCell: full-width spaces, emphasis/code
+    Wiki table cell normalization: full-width spaces, emphasis/code
     markers and case are formatting, not lost rows.
     """
     original = (

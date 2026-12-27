@@ -36,8 +36,8 @@ def hybrid_search(
     """Rank evidence with a chosen subset of the three local signals.
 
     The default keeps production behaviour. `strategies` exists so the offline
-    evaluation layer can run controlled ablations without a second implementation
-    ; it is not exposed as a request parameter.
+    evaluation layer can run controlled ablations without a second
+    implementation; it is not exposed as a request parameter.
     """
     query_tokens = Counter(tokenize(query))
     if not query_tokens:

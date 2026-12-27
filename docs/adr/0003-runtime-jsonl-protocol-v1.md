@@ -8,7 +8,7 @@
 
 ## 背景
 
-Scheduler 与每个会话 CLI 之间需要双向请求、事件推送和取消。WorkBuddy ACP 与 Pi RPC 可作为职责边界的学习资料，但 V4 明确要求自研 Agent Core、独立实现 Harness，不兼容 ACP，不复用 Pi 的方法名、事件名、会话格式或类型。
+Scheduler 与每个会话 CLI 之间需要双向请求、事件推送和取消。协议设计只借鉴职责边界，坚持自研 Agent Core 与独立 Harness，不兼容 ACP，不复用上游的方法名、事件名、会话格式或类型。
 
 ## 决定
 
@@ -29,7 +29,7 @@ Scheduler 与每个会话 CLI 之间需要双向请求、事件推送和取消�
 
 ### 结算语义
 
-V4 自定义三阶段，不复用 Pi 或 ACP 的完成语义：
+自定义三阶段结算语义：
 
 1. `accepted`：CLI 已验证 Run、代际和输入引用，可开始执行。
 2. `settled`：Core 给出候选结果或明确停止原因。

@@ -23,7 +23,7 @@ print('接上第 50 课：两个方向 =', p['two_directions'])
 
 ## 第 1 块：默认禁用
 
-`register` 创建的 connector 状态是 `disabled`。要真正启用，必须显式调用状态变更接口。这是"默认 deny"原则：**新接入的外部工具默认不工作，直到有人审核并启用**。
+`register` 创建的 connector 状态是 `registered`（未启用）。要真正启用，必须显式调用状态变更接口把它设为 `enabled`。这是"默认 deny"原则：**新接入的外部工具默认不工作，直到有人审核并启用**。
 
 为什么这样设计：外部 MCP server 可能来自第三方，代码不受控。默认禁用保证"装上不等于跑起来"——不会因为配置了一个 connector 就自动获得执行权限。
 
@@ -62,7 +62,7 @@ MAX_TOOLS = 50                                          # 每个connector最多5
 
 | 情形 | 结果 |
 | --- | --- |
-| 新注册 connector | 默认 disabled，admit 拒绝 |
+| 新注册 connector | 默认 registered（未启用），admit 拒绝 |
 | 启用 + 工具在白名单 + scope 够 | admit 通过 |
 | 改启动命令 | 指纹变，旧审批失效 |
 | 撤销 | 状态 disabled，且永久禁（不能重新启用） |
@@ -79,7 +79,7 @@ MAX_TOOLS = 50                                          # 每个connector最多5
 
 **常见错误**：
 
-1. 以为"注册了就能用"——register 出来是 disabled，必须显式启用，admit 才放行。
+1. 以为"注册了就能用"——register 出来是 registered（未启用），必须显式启用，admit 才放行。
 2. 改了启动命令但忘了重新审核——指纹里含 launch_command 和 launch_cwd，一改全失效，旧审批不再认。
 3. 以为 admit 会去连 server 验证——它纯判定、零 I/O；连不连得上是执行层（第 52 课）的事。
 4. 把 `manage` 当普通 scope——它是通配，持有者跳过 required_scope 检查，权限最高，发放要谨慎。
@@ -91,7 +91,7 @@ MAX_TOOLS = 50                                          # 每个connector最多5
 
 > answers one question deterministically: given a trusted caller scope and the exact reviewed digest, is a fully-qualified tool name admitted? Execution lives elsewhere.
 
-`admit()` 只判定，不执行、不联网、不加载第三方代码。这符合 V4 的红线："不得把任意第三方代码加载进 daemon"。真正执行在 `mcp_execution.py`（第 52 课），且受沙箱约束。
+`admit()` 只判定，不执行、不联网、不加载第三方代码。这符合本项目的设计边界："不得把任意第三方代码加载进 daemon"。真正执行在 `mcp_execution.py`（第 52 课），且受沙箱约束。
 
 **代码走读：`admit()` 的五个拒绝码**。这个函数短小但把默认拒绝写得极清楚：
 
@@ -117,31 +117,33 @@ def admit(record, *, qualified_name, caller_scopes, config_digest_supplied=None)
 五个拒绝码对应五道检查，顺序固定、无 I/O、无副作用——给定同样的输入永远得到同样的判定（docstring 的 "deterministic" 就是这个意思）。注意第⑤道的 `manage` 通配：持有 `manage` scope 的调用方跳过 required_scope 检查，和 MCP server 的鉴权逻辑一致。返回 `(bool, reason)` 而不只是 bool，是为了让调用方知道**为什么拒**——排查时不用猜。
 
 <details>
-<summary>一张图（准入的四道检查）</summary>
+<summary>一张图（准入的五道检查）</summary>
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, sans-serif","fontSize":"14px","lineColor":"#55746c","edgeLabelBackground":"#f4f8f6"},"flowchart":{"nodeSpacing":20,"rankSpacing":26,"curve":"basis"}}}%%
 flowchart TB
-    accTitle: MCP 连接器 admit 的四道检查
-    accDescr: 全限定工具名先查 connector 是否存在，再查是否启用且未撤销，再核对调用方 scope 与 required_scope，最后核对配置指纹与审核时一致，四道全过才准入。
+    accTitle: MCP 连接器 admit 的五道检查
+    accDescr: 全限定工具名先查 namespace 对应的 connector 是否存在、再查是否启用且未撤销、再查工具名是否在 allowed_tools、再核对调用方 scope 与 required_scope，最后核对配置指纹与审核时一致，五道全过才准入。
     T["namespace.tool 全限定名"] --> E{"connector 存在？"}
     E -->|否| D["deny"]
     E -->|是| S{"enabled 且未撤销？"}
     S -->|否| D
-    S -->|是| SC{"scope 够？"}
+    S -->|是| TL{"工具在 allowed_tools？"}
+    TL -->|否| D
+    TL -->|是| SC{"scope 够？"}
     SC -->|否| D
     SC -->|是| DG{"配置指纹匹配？"}
     DG -->|否| D
     DG -->|是| OK["admit"]
 ```
 
-**文字版**：存在、启用、scope、指纹四道检查，缺一 deny——默认拒绝，不因为"名字对"就放行。
+**文字版**：存在、启用、工具白名单、scope、指纹五道检查，缺一 deny——默认拒绝，不因为"名字对"就放行。
 
 </details>
 
 ## 第 5 块：只改一个变量
 
-**只改的变量**：connector 状态从 disabled 改成 enabled。
+**只改的变量**：connector 状态从 registered 改成 enabled。
 
 | 状态 | admit |
 | --- | --- |

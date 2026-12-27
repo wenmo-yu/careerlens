@@ -76,7 +76,7 @@ export function CommandPalette() {
             </Command.Empty>
 
             <Command.Group heading="跳转到工作区" className={groupClass}>
-              {workspaceAreas.flatMap((area) => area.entries.map((entry) => (
+              {workspaceAreas.flatMap((area) => area.entries.filter((entry) => !(demo && entry.id === "settings")).map((entry) => (
                 <Command.Item
                   key={entry.id}
                   value={`${area.label} ${entry.label} ${entry.id}`}

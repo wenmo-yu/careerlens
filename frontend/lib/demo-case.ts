@@ -402,9 +402,9 @@ function createStore(userId: string) {
   const assessmentResults = [
     { id: "assess-01", instrument: "riasec", version: "1.0", taken_at: EARLIER, source: "case", result: {
       scoring_type: "interest", code: "IR", code_label: "研究型 + 现实型", scores: [
-        { key: "R", label: "现实型", score: 0.82, strength: 0.82, description: "偏好动手实现与工具构建。" },
-        { key: "I", label: "研究型", score: 0.91, strength: 0.91, description: "偏好分析与问题拆解。" },
-        { key: "A", label: "艺术型", score: 0.45, strength: 0.45 },
+        { key: "R", label: "现实型", score: 82, strength: 0.82, description: "偏好动手实现与工具构建。" },
+        { key: "I", label: "研究型", score: 91, strength: 0.91, description: "偏好分析与问题拆解。" },
+        { key: "A", label: "艺术型", score: 45, strength: 0.45 },
       ], hints: ["适合技术实践与检索分析类任务。"], completeness: 1, answered_count: 12, item_count: 12,
       methodology: "这是林澈案例附带的示例记录。", disclaimer: "不写入事实画像，不用于岗位匹配排序。",
       license: { items: "兴趣倾向自陈", license: "教学用途", attribution: "CareerLens", not_used: [] },
@@ -498,9 +498,10 @@ export function activeDemoUserId(): string {
   if (PUBLIC_DEMO) return "public-case";
   try {
     // 拦截层按“当前工作区用户”匹配即可；案例模式的数据自洽，不依赖临时账号是否已生成。
-    return window.sessionStorage.getItem("careerlens-demo-user")
-      ?? window.sessionStorage.getItem("careerlens-local-workspace")
-      ?? "demo-user";
+    if (demoCaseActive()) {
+      return window.sessionStorage.getItem("careerlens-demo-user") ?? "demo-user";
+    }
+    return window.sessionStorage.getItem("careerlens-local-workspace") ?? "demo-user";
   } catch {
     return "demo-user";
   }
@@ -519,6 +520,11 @@ export function publicDemoForced(): boolean {
 export function demoCaseActive(): boolean {
   if (PUBLIC_DEMO) return true;
   if (typeof window === "undefined") return false;
+  try {
+    if (window.sessionStorage.getItem("careerlens-demo-exited") === "1") return false;
+  } catch {
+    // ignore storage access failures
+  }
   if (new URLSearchParams(window.location.search).get("demo") === "1") return true;
   try {
     return window.sessionStorage.getItem("careerlens-demo-mode") === "1";
@@ -833,8 +839,15 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
   if (runMatch) {
     const id = decodeURIComponent(runMatch[1]);
     const run = s.runs.find((item) => item.id === id) ?? s.runs[0];
-    if (path.includes("/cancel")) return { ...run, cancel_outcome: "already_terminal" };
-    if (path.includes("/decision")) return { ...run, status: "succeeded" };
+    const terminal = run.status === "succeeded" || run.status === "failed" || run.status === "cancelled";
+    if (path.includes("/cancel")) {
+      return terminal ? { ...run, cancel_outcome: "already_terminal" }
+        : { ...run, status: "cancelled", cancel_outcome: "cancelled" };
+    }
+    if (path.includes("/decision")) {
+      const decision = body ? JSON.parse(body) as { approve?: boolean } : {};
+      return { ...run, status: decision.approve === false ? "cancelled" : "succeeded" };
+    }
     return run;
   }
 

@@ -27,7 +27,7 @@ from app.services.requirement_review import (
 )
 
 MATCH_METHOD = "weighted_requirements_v4"
-# Report structure version, not the scoring version. 1 = before .
+# Report structure version, not the scoring version. 1 = before requirement-level review.
 ANALYSIS_SCHEMA_VERSION = 2
 STATUS_ORDER = {"gap": 0, "unknown": 1, "partial": 2, "strong": 3}
 # Inputs that can change the deterministic match result. Retrieval config and

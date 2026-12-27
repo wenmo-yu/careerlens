@@ -50,11 +50,11 @@ Desktop WebView ──Tauri IPC──> Tauri Host ──HTTP + SSE──> 本机
 - **Electron**：可更快复用 Web 能力，但增加运行时体积与权限模型差异；V4 先验证 Tauri。仅当静态导出无法满足且拆分共享 UI + Vite 桌面入口仍失败时，才另写 ADR 重选。
 - **把 Agent Loop 放进 daemon / WebView / API**：进程少，但会话状态、权限与崩溃边界混杂，无法满足一次绑定、旧代拒写和独立会话恢复。
 - **fork/vendor Pi 或引入其他 Agent SDK**：可能减少初期代码量，但与自研 Core 目标冲突；本方案不采用，实际复用第三方代码必须先取得用户同意并核对许可证。
-- **照搬 WorkBuddy ACP 与私有结构**：WorkBuddy 的 daemon 角色是本项目自己的设计决定；只保留进程隔离、生命周期、事件重放、一次绑定预热与权限分层等原则。
+- **照搬外部 ACP 实现**：只保留进程隔离、生命周期、事件重放、一次绑定预热与权限分层等原则，协议与会话格式由本项目独立定义。
 
 ## 风险与约束
 
-- 静态 Next.js export、WebView origin、上传和 SSE 尚未在 Tauri 中验证；Web standalone build 必须保持可回归。
+- 静态 Next.js export、WebView origin、上传和 SSE 与 Tauri 宿主保持可回归。
 - 每 OS 用户一套 daemon、一份 SQLite 业务库；多个职业工作区是逻辑隔离，不是一个 API/Worker 同时路由多份数据库。
 
 ## 落地映射

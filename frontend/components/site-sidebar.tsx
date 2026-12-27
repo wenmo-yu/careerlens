@@ -47,9 +47,11 @@ function subscribeNav(listener: () => void) {
 }
 
 export function setNavigationCollapsed(value: boolean) {
-  if (value) document.getElementById("nav-reveal")?.focus();
   window.localStorage.setItem(NAV_STATE_KEY, value ? "1" : "0");
   document.documentElement.dataset.nav = value ? "collapsed" : "expanded";
+  if (value) {
+    requestAnimationFrame(() => document.getElementById("nav-reveal")?.focus());
+  }
 }
 
 export function useNavigationCollapsed() {

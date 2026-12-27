@@ -416,7 +416,7 @@ function Workbench({ userId }: { userId: string }) {
   }, [teamId, userId]);
 
   useEffect(() => {
-    if (dnd) return;
+    if (dnd || caseActive) return;
     const key = "careerlens-toast-seen:" + (desktopServer() ?? "default") + ":" + userId;
     for (const value of JSON.parse(window.localStorage.getItem(key) ?? "[]") as string[]) {
       seen.current.add(value);
@@ -428,7 +428,7 @@ function Workbench({ userId }: { userId: string }) {
       void notify(item.title, item.detail);
       break;
     }
-  }, [notifications, dnd, userId]);
+  }, [notifications, dnd, userId, caseActive]);
 
   function select(id: string) {
     if (id === selected) return;

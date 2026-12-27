@@ -1,4 +1,4 @@
-"""Wiki page writes with WeKnora-style version invariants.
+"""Wiki page writes with version invariants.
 
 The write path is the single choke point for all page mutations (pipeline
 compiler, agent, human edits, rollback), so the invariants hold everywhere:

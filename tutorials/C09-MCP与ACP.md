@@ -1,7 +1,7 @@
 # C09 · MCP 服务与 ACP：两个协议各接哪一段
 > **概念预备篇 · 工作流与工具**。概念篇第二组。主线 [50 MCP 服务与 ACP](50-MCP服务与ACP对照.md) 与 [51 MCP 连接器准入](51-MCP连接器准入.md) 接着讲协议与安全边界。
 
-**阅读约 15–18 分钟，练习约 10 分钟。** 先读过[工具调用](28-工具调用把检索函数变成工具.md)与[后台运行时](34-为什么需要Run长任务不可靠.md)。纸面可以完成接线判断。跑测试需要[后端开发依赖](../CONTRIBUTING.md)，使用合成数据。
+**阅读约 15–18 分钟，练习约 10 分钟。** 可选回链[工具调用](28-工具调用把检索函数变成工具.md)与[后台运行时](34-为什么需要Run长任务不可靠.md)。纸面可以完成接线判断。跑测试需要[后端开发依赖](../CONTRIBUTING.md)，使用合成数据。
 
 假设你已经跑出了林澈的报告，想让桌面助手读取它。再加一项需求：想在编辑器里控制另一个 Agent 会话，看它有没有开始工作，并批准它的一次操作。这两个需求都谈到「接入」，通信的两端却不同——这正是本课要分清的。
 
@@ -71,7 +71,7 @@ Resource 委托给对应的 tool，所以读 resource 也会产生 `mcp.profile.
 
 上述工具成功执行时都会走 `_commit_audit`，写一条 `AuditEvent`，action 前缀统一是 `mcp.`。完整清单：`mcp.evidence.list/read/import/search`、`mcp.profile.read`、`mcp.job.list/analyze`、`mcp.report.generate/list/read`。审计记录包含 principal、resource_type、resource_id 和 details。
 
-用工具读报告后，可以在审计里找到 `mcp.report.read`。调用报告资源模板也会委托给工具，因此两次读取可以对应两条同类型的审计事件。 [审计实现](../backend/app/mcp/server.py#L144-L161)
+用工具读报告后，可以在审计里找到 `mcp.report.read`。调用报告资源模板也会委托给工具，因此两次读取可以对应两条同类型的审计事件。 [审计实现](../backend/app/mcp/server.py#L159-L180)
 
 ## ACP 在桌面 Agent 会话中的位置
 

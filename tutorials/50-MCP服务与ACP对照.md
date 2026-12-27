@@ -43,7 +43,7 @@ print('接上 M6：功能完整，开始讲受控执行')
 | 画像与岗位 | `get_user_profile`、`list_job_analyses`、`analyze_job_description` | 读画像、列岗位、分析 JD |
 | 报告 | `generate_career_report`、`list_career_reports`、`get_career_report` | 生成/列/读报告 |
 
-（不同工具要求不同 scope：读类要 `read`，导入类要 `write`，生成报告要更高权限。）每个工具第一件事都是：
+（不同工具要求不同 scope：读类要 `read`，导入类要 `write`，生成报告同样需要 `write` 权限。）每个工具第一件事都是：
 
 ```python
 principal = await _authorized_principal(user_id, "read")

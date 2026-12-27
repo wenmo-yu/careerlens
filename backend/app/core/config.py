@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     retrieval_query_instruction: str = (
         "Retrieve personal career evidence that supports the user's claim or job requirement."
     )
-    #  requirement-level evidence review. Off by default: it adds retrieval
+    # Requirement-level evidence review. Off by default: it adds retrieval
     # calls to job analysis, and the privacy regression for the new reference
     # fields must be signed off before real users get it (see ADR 0034).
     requirement_review_enabled: bool = False

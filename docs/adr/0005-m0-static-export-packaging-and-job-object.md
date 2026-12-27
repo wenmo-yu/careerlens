@@ -41,7 +41,7 @@ M0 除自研 Runner 外，还需要证明 Web 前端能被静态导出、后端�
 
 ### 3. Windows Job Object 只证明两项进程约束
 
-本地一次性 ctypes 原型（含机器相关路径，未进入公开仓库）验证：
+一次性 ctypes 原型验证：
 
 - `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`：关闭 job 句柄后，受管子进程被终止。
 - `JOB_OBJECT_LIMIT_ACTIVE_PROCESS=1`：受管子进程尝试再生子进程时，观察到 CreateProcess 失败，判定为 `spawn_blocked`。
@@ -63,7 +63,7 @@ M0 除自研 Runner 外，还需要证明 Web 前端能被静态导出、后端�
 
 ## 替代方案与取舍
 
-- **为此把核心换成 OpenAI Agents SDK**：WorkBuddy 使用了该 SDK 作为循环底座，但同时维护 ACP 外壳、AgentService、ToolManager 与产品补丁；CareerLens 的状态权威、自定义 JSONL v1 和证据/审批事务与 SDK 内部状态不同。本轮继续自研，SDK 只作设计学习材料，见本地计划的判断记录。
+- **为此把核心换成现成 Agent SDK**：外部 SDK 的内部状态与本项目以业务库为唯一事实源、自定义 JSONL v1 和证据/审批事务的模型不同。继续自研 Agent Core，SDK 只作设计参考。
 - **先做完整 Tauri 安装包**：最小宿主与 WebView 基础链路已验证，但安装包签名、自动更新、真实登录画像和 Run SSE 未完成；先固定可复现的原型证据，避免把构建失败误判为前端问题。
 - **把 Job Object 结果写成沙箱完成**：拒绝。Job Object 只约束进程生命周期，不等同于文件与网络隔离。
 

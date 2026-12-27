@@ -2,7 +2,7 @@
 
 A WikiPage is a user-visible, source-grounded topic page compiled from
 evidence. A WikiRevision is an immutable snapshot of the version that a write
-replaced — mirroring WeKnora's wiki_page.go semantics:
+replaced — following the project's version invariants:
 
 - ``version`` bumps when content, status, or citations change; link bookkeeping
   does not bump it.
@@ -79,7 +79,7 @@ class WikiRevision(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False)
     source_refs: Mapped[list | None] = mapped_column(JSON, nullable=True)
     chunk_refs: Mapped[list | None] = mapped_column(JSON, nullable=True)
-    # Author of the version this snapshot replaces (WeKnora wiki_page.go:351).
+    # Author of the version this snapshot replaces.
     edit_source: Mapped[str] = mapped_column(String(20), nullable=False)
     edited_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

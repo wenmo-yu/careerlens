@@ -34,10 +34,11 @@ class Capability:
     run_id: str
     attempt: int
     runtime_generation: int
+    fencing_token: int
     expires_at: int
 ```
 
-scheduler 绑定会话与代次后签发令牌。五个字段把一次执行锁死在：
+scheduler 绑定会话与代次后签发令牌。六个字段把一次执行锁死在：
 
 | 字段 | 锁住什么 |
 | --- | --- |
@@ -46,13 +47,14 @@ scheduler 绑定会话与代次后签发令牌。五个字段把一次执行锁�
 | `run_id` | 只能对应这一次 Run |
 | `attempt` | 只能是第几次尝试（重试后旧的失效） |
 | `runtime_generation` | 只能是当前代次（换代后旧的失效） |
+| `fencing_token` | 只能是当前 Worker 代次（旧租约写回被数据库条件更新挡住） |
 
 `expires_at` 加时间上限。
 
-**代码走读：令牌里实际装的是什么**。`issue()` 把五个字段压成短键名再签名，不是直接塞 dataclass：
+**代码走读：令牌里实际装的是什么**。`issue()` 把六个字段压成短键名再签名，不是直接塞 dataclass：
 
 ```python
-def issue(*, user_id, session_id, run_id, attempt, runtime_generation, ttl_seconds=None):
+def issue(*, user_id, session_id, run_id, attempt, runtime_generation, fencing_token, ttl_seconds=None):
     ttl = ttl_seconds or get_settings().agent_capability_ttl_seconds
     payload = {
         "v": VERSION,        # 令牌格式版本
@@ -61,6 +63,7 @@ def issue(*, user_id, session_id, run_id, attempt, runtime_generation, ttl_secon
         "rid": run_id,       # Run
         "att": attempt,      # 第几次尝试
         "gen": runtime_generation,  # 运行时代次
+        "fence": fencing_token,     # Worker 租约代次
         "exp": int(time.time()) + ttl,  # 过期时间戳
     }
     body = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()
@@ -131,7 +134,7 @@ def verify(token: str) -> Capability:
 
 ## 第 4 块：角色快照也在 payload 里
 
-第 44 课会讲角色：`run.payload["role"]` 冻结了角色配置与工具白名单。网关从 capability 定位到 Run，读 payload 里的角色快照做工具收窄——模型不能靠改提示词提权，因为白名单是服务端在触发时冻结的。
+第 43 课会讲角色：`run.payload["role"]` 冻结了角色配置与工具白名单。网关从 capability 定位到 Run，读 payload 里的角色快照做工具收窄——模型不能靠改提示词提权，因为白名单是服务端在触发时冻结的。
 
 ## 第 5 块：跑一次校验实验
 

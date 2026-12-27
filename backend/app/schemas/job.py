@@ -64,7 +64,7 @@ class JobAnalysisRead(BaseModel):
     @computed_field
     @property
     def review_status(self) -> str:
-        """`not_checked` for records written before ."""
+        """`not_checked` for records written before requirement-level review."""
         diagnostics = self.report.get("review_diagnostics") or {}
         return str(diagnostics.get("status") or "not_checked")
 

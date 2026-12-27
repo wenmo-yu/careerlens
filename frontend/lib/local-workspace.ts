@@ -65,6 +65,7 @@ export function useDemoMode() {
 
 export function enterDemoCase() {
   if (currentDemo()) return;
+  window.sessionStorage.removeItem("careerlens-demo-exited");
   window.sessionStorage.setItem("careerlens-user-before-demo", current());
   const user = `demo-${crypto.randomUUID().slice(0, 8)}`;
   window.sessionStorage.setItem("careerlens-demo-user", user);
@@ -97,6 +98,7 @@ export function exitDemoCase(pane = "profile") {
   window.sessionStorage.removeItem("careerlens-demo-user");
   window.sessionStorage.removeItem(DEMO_INTRO_KEY);
   window.sessionStorage.removeItem("careerlens-user-before-demo");
+  window.sessionStorage.setItem("careerlens-demo-exited", "1");
   window.sessionStorage.setItem("careerlens-exit-notice", "1");
   setLocalWorkspaceUser(previous || initialUser);
   setDemoMode(false);

@@ -44,8 +44,8 @@ _NS_MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _NS_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 
 # A page whose image coverage exceeds this ratio is treated as scanned: its
-# embedded OCR text layer (if any) is not trusted. Mirrors WeKnora's
-# SCAN_IMAGE_AREA_RATIO heuristic (pdf_parser.py:82).
+# embedded OCR text layer (if any) is not trusted. The scan image-area
+# ratio heuristic below is applied to flag scanned pages.
 SCAN_IMAGE_AREA_RATIO = 0.5
 LOW_TEXT_IMAGE_RATIO = 0.1
 SCAN_MIN_CHARS_PER_PAGE = 10

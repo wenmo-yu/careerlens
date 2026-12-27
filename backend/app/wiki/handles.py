@@ -1,7 +1,6 @@
 """Invocation-local short-handle table for Wiki citation mapping.
 
-Adapted from WeKnora's modelcontext.HandleTable (wiki_ingest_cite.go:179,
-NewHandleTable("c", 3, 0)). Models receive short handles like ``c000`` instead
+Models receive short handles like ``c000`` instead
 of long UUIDs: fewer tokens, and far less opportunity to fabricate an ID. Before
 anything reaches application state, handles are resolved back to stable
 evidence_ids; unknown handles are dropped, never trusted.
@@ -51,7 +50,7 @@ class HandleTable:
     def strip_inline_citations(self, markdown: str) -> str:
         """Remove inline ``[c000, c001]`` markers from final page content.
 
-        Mirrors WeKnora's wikiInlineChunkCitationRegex (wiki_page.go:25-41):
+        Inline short-handle citation pattern:
         stable references live in chunk_refs, not in the rendered Markdown.
         """
         return re.sub(r"[ \t]*\[c\d{3,}(?:[,;]\s*c\d{3,})*\]", "", markdown).strip()

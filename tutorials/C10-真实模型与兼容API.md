@@ -75,7 +75,7 @@ return OpenAICompatibleProvider(...)
 
 ### 角色绑定：一次配置，四个角色各用各的模型
 
-`MODEL_ROLE_BINDINGS` 的格式是 `answer=model-a,wiki=model-b,analysis=model-c,profile=model-d`，逗号分隔的 `role=model`。解析逻辑在 [`model_for_role`](../backend/app/core/config.py#L194-L196) 调用的属性里：没有 `=` 的片段跳过，空 role/空 model 跳过，没绑定的角色回退到 `AI_MODEL`。
+`MODEL_ROLE_BINDINGS` 的格式是 `answer=model-a,wiki=model-b,analysis=model-c,profile=model-d`，逗号分隔的 `role=model`。解析逻辑在 [`model_for_role`](../backend/app/core/config.py#L283-L300) 调用的属性里：没有 `=` 的片段跳过，空 role/空 model 跳过，没绑定的角色回退到 `AI_MODEL`。
 
 ```python
 @property

@@ -1,4 +1,4 @@
-"""Bounded requirement-level evidence review .
+"""Bounded requirement-level evidence review.
 
 This module answers one question for a job analysis: "the profile does not
 support this requirement — does the user's own material mention it at all?"

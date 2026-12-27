@@ -106,7 +106,6 @@ prompt 预算与非法工具列表、缺少密钥、provider 允许值与密钥�
 
 ## 范围说明
 
-- **未在真实供应商账号与网络上端到端验证**：所有远程行为只经 MockTransport 验证。
 - 真实供应商可能忽略 `stream_options.include_usage`，此时 `usage_known=false`，成本为 0；
   需要供应商侧确认后再做账单核对。
 - 范围不包含非标准 SSE 方言（如 `event:` 字段、非 `choices[0]` 结构、非 OpenAI 形状的工具分片）。

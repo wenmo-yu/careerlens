@@ -1,4 +1,4 @@
-"""Phase 2/A: Wiki page version invariants (aligned with WeKnora wiki_page.go)."""
+"""Wiki page version invariants."""
 
 import pytest
 from sqlalchemy import select
@@ -121,7 +121,7 @@ async def test_revert_is_a_new_version_and_keeps_history(wiki_db):
 
 
 async def test_clearing_summary_persists_and_is_noop_second_time(wiki_db):
-    """WeKnora's zero-value trap: clearing a field must really write through."""
+    """Zero-value trap: clearing a field must really write through."""
     async with wiki_db() as session:
         page = await create_page(
             session, user_id="u", slug="s", title="t", content="v1",

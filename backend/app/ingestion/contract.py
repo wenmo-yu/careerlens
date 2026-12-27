@@ -7,7 +7,7 @@ anchor on ``evidence_id``. Defining the contract here first — before any parse
 is upgraded — is deliberate: an inconsistent contract would force a rewrite of
 both later phases.
 
-Field semantics mirror WeKnora's source_blocks (start/end/locator):
+Field semantics for source spans (start/end/locator):
 - ``evidence_id`` is stable for the block's lifetime (never regenerated).
 - ``content_hash`` is sha256 of the normalized content and, together with
   ``user_id``, is the evidence-level dedup key.

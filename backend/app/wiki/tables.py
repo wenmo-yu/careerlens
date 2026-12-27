@@ -1,6 +1,6 @@
 """Table row-identity guard for Wiki writes.
 
-WeKnora's wiki_page.go:143-227 caught a real production failure: an agent
+A real production failure motivates this guard: an agent
 rewriting a whole page would silently drop rows from a 100-row table down to
 30, returning finish_reason=stop with no error. Because a no-op-looking write
 does not bump version, callers could not tell the write had lost data. The guard
@@ -20,7 +20,7 @@ _EMPHASIS = str.maketrans("", "", "*_`")
 def _normalize_cell(cell: str) -> str:
     """Normalise a cell so cosmetic edits read as the same identity.
 
-    Port of WeKnora's ``normalizeWikiWriteCell`` (wiki_write_row_guard.go:53):
+    Normalizes ``_normalize_cell`` inputs for identity comparison:
     full-width spaces become ordinary spaces, emphasis/code markers are
     dropped, whitespace runs collapse, and the result is lower-cased. Formatting
     and case are exactly what a model changes freely while re-emitting a page,
@@ -117,11 +117,10 @@ def row_identity_loss_ratio(
 ) -> float:
     """Fraction of original table-row identities missing from the rewrite.
 
-    Cell identities are normalized by ``_normalize_cell`` (WeKnora's rule), but
-    the ratio intentionally uses a multiset denominator rather than WeKnora's
-    distinct-identity count: dropping one of two identical rows is a real data
-    loss and must not be diluted by the duplicate. This keeps the guard a
-    stricter safety net than the upstream variant.
+    Cell identities are normalized by ``_normalize_cell``, and the ratio
+    uses a multiset denominator rather than a distinct-identity count:
+    dropping one of two identical rows is a real data loss and must not be
+    diluted by the duplicate.
     """
     original_ids = list(_row_keys(original, include_heading=include_heading))
     if not original_ids:
@@ -145,7 +144,7 @@ def assert_rows_preserved(
     """Reject a rewrite that dropped table rows beyond the tolerance.
 
     ``source_tables`` lets a compiler check each original source table against
-    the rewritten page (WeKnora checks all tables on the page). When omitted,
+    the rewritten page (all tables on the page are checked). When omitted,
     the original page content is used.
     """
     sources = source_tables if source_tables is not None else [original]

@@ -191,8 +191,8 @@ def slugify_heading(text: str) -> str:
     （`：？（）｜，`）——slugify 库只处理 ASCII punctuation。
     例：「观察 3：用两份合成 DOCX，亲手验证两级去重」→
     `观察-3：用两份合成-docx，亲手验证两级去重`；
-    「与 WeKnora / WorkBuddy 的实现对照」→
-    `与-weknora-workbuddy-的实现对照`（ASCII `/` 被删）。
+    「检索与后端对照」→
+    `检索与后端对照`（ASCII `/` 被删）。
     """
     text = re.sub(r"`|\*", "", text).strip().lower()
     punctuation = set(string.punctuation) - {"-", "_"}

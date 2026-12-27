@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - "backend/pyproject.toml"
+      - "backend/uv.lock"
       - "frontend/pnpm-lock.yaml"
       - ".github/workflows/security.yml"
 

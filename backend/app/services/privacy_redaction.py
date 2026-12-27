@@ -61,7 +61,7 @@ def _report_depends_on(content, evidence_id: str) -> bool:
 
 
 def _analysis_depends_on(report, evidence_id: str) -> bool:
-    """ reference fields that the legacy `matches` scan does not cover."""
+    """Reference fields that the legacy `matches` scan does not cover."""
     if not isinstance(report, dict):
         return True
     reviews = report.get("requirement_reviews")

@@ -28,14 +28,14 @@ python3 examples/tutorials/course/smoke.py       # 环境自检
 | `evidence_dedup.json` | 07 | 去重后的证据库 | 08/10 |
 | `blocks.json` | 08 | 带位置的解析块 | 10 |
 | `ranking.json` | 10 | 手算融合排名结果 | 12 |
-| `search.json` | 13 | 三种检索模式对照 | 14/15 |
+| `search_modes.json` | 13 | 三种检索模式对照 | 14/15 |
 | `wiki.json` | 15 | 编译出的 Wiki 页 | 16 |
 | `profile.json` | 18 | 带 evidence_ids 的画像 | 19/22 |
 | `jd.json` | 22 | 结构化岗位要求 | 23 |
 | `match.json` | 23（`step23_match.py`） | 真实算出的匹配分与四档结果 | 24 |
 | `plan.json` | 24（`step24_plan.py`） | 由 match.json 生成的真实排期 | 25 |
 | `session.json` | 30 | 两轮会话记录 | 31 |
-| `run.json` | 36 | 一次可重放的 Run | 38/39 |
+| `idempotency.json` | 36 | 一次可重放的 Run | 38/39 |
 | `approval.json` | 39 | 审批与 digest | 40 |
 | `workbench.json` | 48 | 完整工作台演示结果 | 49 |
 | `connector.json` | 51 | 准入演示结果 | 52 |

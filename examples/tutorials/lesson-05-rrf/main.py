@@ -1,6 +1,6 @@
 """练习 05：手算排名融合（RRF），理解「榜首不一定支持结论」。
 
-对应课程：tutorials/04-检索Agent.md（样板课）。
+对应课程：tutorials/12-混合检索DenseSparse与RRF.md。
 使用 Python 标准库。在装好 Python 的终端运行即可。
 
 内置算例：

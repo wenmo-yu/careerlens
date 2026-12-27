@@ -21,7 +21,7 @@
 
 | 编号 | 决策 | 状态 | 对应阶段 |
 | --- | --- | --- | --- |
-| [0003](0003-runtime-jsonl-protocol-v1.md) | Runtime JSONL v1 自定义协议 | Proposed | M0、M3、M4 |
+| [0003](0003-runtime-jsonl-protocol-v1.md) | Runtime JSONL v1 自定义协议 | Accepted | M0、M3、M4 |
 | [0004](0004-m0-scripted-runner-prototype.md) |  M0 自研 Runner 原型与验证边界 | Accepted | M0、M3 |
 | [0005](0005-m0-static-export-packaging-and-job-object.md) |  M0 静态导出、Python 打包与 Job Object 原型边界 | Accepted | M0 |
 | [0006](0006-runtime-jsonl-v1-method-registry.md) | Runtime JSONL v1 方法注册表与错误码 | Accepted | M0、M3 |
@@ -88,7 +88,7 @@
 
 ## 优先级
 
-1. V4 规范中的明确决定；
+1. 项目架构与协议设计中的明确决定；
 2. 当前仓库的实际契约与测试；两者冲突时先提新 ADR，不能私下改范围；
 3. 学习资料中的架构原则；
 4. 上游实现细节。

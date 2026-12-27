@@ -2,7 +2,7 @@
 
 This is the common contract for the three-phase plan: phase one produces these
 blocks, phase two's Wiki references and phase three's event sourcing anchor on
-``evidence_id``. Fields mirror WeKnora's source_blocks (start/end/locator) and
+``evidence_id``. Fields carry source spans (start/end/locator) and
 document-revision idioms.
 
 Key invariants:
