@@ -521,7 +521,7 @@ export function demoCaseActive(): boolean {
   if (PUBLIC_DEMO) return true;
   if (typeof window === "undefined") return false;
   try {
-    if (window.sessionStorage.getItem("careerlens-demo-exited") === "1") return false;
+    if (window.sessionStorage.getItem("careerlens-exit-case-lock") === "1") return false;
   } catch {
     // ignore storage access failures
   }
