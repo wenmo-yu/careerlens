@@ -123,21 +123,21 @@ def admit(record, *, qualified_name, caller_scopes, config_digest_supplied=None)
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"system-ui, sans-serif","fontSize":"14px","lineColor":"#55746c","edgeLabelBackground":"#f4f8f6"},"flowchart":{"nodeSpacing":20,"rankSpacing":26,"curve":"basis"}}}%%
 flowchart TB
     accTitle: MCP 连接器 admit 的五道检查
-    accDescr: 全限定工具名先查 namespace 对应的 connector 是否存在、再查是否启用且未撤销、再查工具名是否在 allowed_tools、再核对调用方 scope 与 required_scope，最后核对配置指纹与审核时一致，五道全过才准入。
-    T["namespace.tool 全限定名"] --> E{"connector 存在？"}
-    E -->|否| D["deny"]
-    E -->|是| S{"enabled 且未撤销？"}
-    S -->|否| D
-    S -->|是| TL{"工具在 allowed_tools？"}
+    accDescr: 先查 connector 是否启用且未撤销，再核对配置指纹、命名空间、工具白名单与调用方 scope，五道全过才准入。
+    T["namespace.tool 全限定名"] --> S{"enabled 且未撤销？"}
+    S -->|否| D["deny"]
+    S -->|是| DG{"配置指纹匹配？"}
+    DG -->|否| D
+    DG -->|是| NS{"命名空间匹配？"}
+    NS -->|否| D
+    NS -->|是| TL{"工具在 allowed_tools？"}
     TL -->|否| D
     TL -->|是| SC{"scope 够？"}
     SC -->|否| D
-    SC -->|是| DG{"配置指纹匹配？"}
-    DG -->|否| D
-    DG -->|是| OK["admit"]
+    SC -->|是| OK["admit"]
 ```
 
-**文字版**：存在、启用、工具白名单、scope、指纹五道检查，缺一 deny——默认拒绝，不因为"名字对"就放行。
+**文字版**：启用、指纹、命名空间、工具白名单、scope 五道检查，缺一 deny——默认拒绝；connector 是否存在由调用方按 namespace 先查。
 
 </details>
 
@@ -148,7 +148,7 @@ flowchart TB
 | 状态 | admit |
 | --- | --- |
 | disabled | deny |
-| enabled | 继续检查 scope/指纹/白名单 |
+| enabled | 继续检查指纹、命名空间、工具白名单与 scope |
 
 ## 第 6 块：设计边界
 

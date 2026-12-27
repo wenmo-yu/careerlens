@@ -70,7 +70,7 @@
 | [0048](0048-final-gap-closure.md) | 规范终审缺口收口 | Accepted | 一致性/隐私 |
 | [0049](0049-final-wrap-up.md) |  业务闭环与门槛契约 | Accepted | 终验 |
 | [0050](0050-residual-acceptance.md) |  残余验收：三视口浏览器、规模基线与干净目录教学复核 | Accepted | 一致性/浏览器 |
-| [0051](0051-goal-level-execution-deferred.md) | B3b 目标级执行系统范围 | Accepted | 产品范围 |
+| [0051](0051-goal-level-execution-deferred.md) | 目标级执行系统范围 | Accepted | 产品范围 |
 
 ## 模型、评测与发布
 
