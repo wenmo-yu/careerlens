@@ -79,3 +79,13 @@
 
 - [个人作品路线](../tutorials/个人作品/README.md) · [改造任务库](../tutorials/个人作品/改造任务库.md) · [把实际贡献写进简历](../tutorials/个人作品/06-把实际贡献写进简历.md)
 - [贡献指南](../CONTRIBUTING.md) · [行为准则](../CODE_OF_CONDUCT.md) · [安全说明](../SECURITY.md)
+
+## 继续深入
+
+想动手验证或继续学习，按对应课程往下走：
+
+- [在线教程 · 个人作品路线](../tutorials/个人作品/README.md)
+- [在线教程 · 改造任务库 A1–A8](../tutorials/个人作品/改造任务库.md)
+- [在线教程 · A4 RAG 查询改写对照](../examples/tutorials/course/bridge/cases/rag_query_rewrite/README.md)
+
+**下一技术主题**：[评测与运维](evaluation-and-operations.md) · [返回核心技术架构总览](../README.md#核心技术架构)

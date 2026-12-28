@@ -69,3 +69,15 @@ flowchart LR
 - Qdrant 索引是派生状态；变更 Embedding 维度或模型后，应使用新 collection 或重建索引，避免混合不同向量空间。
 - `ConversationMessage` 是对话历史的来源。LangGraph 在本次请求中运行，旧版保存的 checkpoint 由隐私清理任务处理。
 - 想检查某项岗位结论，按 `JobAnalysis → ProfileItem → evidence_ids → Evidence` 路径验证。想检查对话答案，则直接展开回答中引用的 Evidence 并查看检索诊断。
+
+## 继续深入
+
+想动手验证或继续学习，按对应课程往下走：
+
+- [在线教程 · 04 为什么收藏教程不能证明部署过](../tutorials/04-为什么收藏教程不能证明部署过.md)
+- [在线教程 · 05 数据模型](../tutorials/05-数据模型一条经历为什么有好几个ID.md)
+- [在线教程 · 06 写入第一条证据](../tutorials/06-写入第一条证据.md)
+- [在线教程 · 07 去重与来源合并](../tutorials/07-去重与来源合并.md)
+- [在线教程 · 08 文档解析](../tutorials/08-文档解析DOCX变成带位置的块.md)
+
+**下一技术主题**：[自陈测评与画像](assessments.md) · [返回核心技术架构总览](../README.md#核心技术架构)

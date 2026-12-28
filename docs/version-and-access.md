@@ -31,3 +31,12 @@
 2. 发版前把 `CHANGELOG.md` 的 `Unreleased` 归入新版本小节，并同步 `backend/pyproject.toml`、`backend/uv.lock`、`frontend/package.json` 的版本号。
 3. 桌面预览另用 `desktop-v*` 标签，正文写清 SHA256、签名状态、第三方清单与已知限制。
 4. 文档只写仓库中确实存在的版本与入口；候选构建不写进读者文档。
+
+## 继续深入
+
+想动手验证或继续学习，按对应课程往下走：
+
+- [在线教程 · 从这里开始 · 本机启动步骤](../tutorials/从这里开始.md#本机启动步骤)
+- [在线教程 · 学习路线选择](../tutorials/学习路线选择.md)
+
+**下一技术主题**：[系统架构](architecture.md) · [返回核心技术架构总览](../README.md#核心技术架构)

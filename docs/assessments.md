@@ -75,3 +75,12 @@
 - OEJTS 1.2 与 CC BY-NC-SA 4.0：<https://openpsychometrics.org/tests/OEJTS/>
 - 霍兰德 RIASEC 模型：Holland, J. L. (1959). A theory of vocational choice.
 - 大五与工作行为：McCrae & Costa (1987); Roberts et al. (2007) 的元分析综述。
+
+## 继续深入
+
+想动手验证或继续学习，按对应课程往下走：
+
+- [在线教程 · 20 自陈测评与约束](../tutorials/20-自陈测评与约束.md)
+- [在线教程 · 18 从证据重建画像](../tutorials/18-从证据重建画像.md)
+
+**下一技术主题**：[岗位匹配与学习排期](job-matching-and-planning.md) · [返回核心技术架构总览](../README.md#核心技术架构)

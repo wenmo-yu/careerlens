@@ -59,29 +59,29 @@
   <path d="M1312.80,211.43 A112,112 0 1 1 1157.20,211.43" fill="none" stroke="url(#accent)" stroke-width="30" stroke-linecap="round" opacity="1.0"/><circle cx="1235" cy="292" r="51.52" fill="none" stroke="url(#accent)" stroke-width="6.6" opacity="0.42"/>
   <circle cx="1138.2888580661065" cy="110.11279587106105" r="4.5" fill="#FF6A3D" stroke="none" stroke-width="1"/>
   <circle cx="1361.8262639170857" cy="454.33021524298476" r="4.5" fill="#FF6A3D" stroke="none" stroke-width="1"/>
-  <text x="96" y="104" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="17" font-weight="600" fill="#FF6A3D" text-anchor="start" letter-spacing="3.2">OPEN SOURCE  ·  AI AGENT ENGINEERING</text>
+  <text x="96" y="104" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="22.5" font-weight="600" fill="#FF6A3D" text-anchor="start" letter-spacing="3.2">OPEN SOURCE  ·  AI AGENT ENGINEERING</text>
   <text x="96" y="212" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="98" font-weight="800" fill="#F2ECDF" text-anchor="start" letter-spacing="-1">CareerLens</text>
-  <text x="96" y="272" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="36" font-weight="600" fill="#D3CBBA" text-anchor="start">从零构建你的 AI Agent 项目</text>
+  <text x="96" y="272" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="36" font-weight="600" fill="#E3DCCC" text-anchor="start">从零构建你的 AI Agent 项目</text>
   <rect x="96" y="302" width="65.2" height="36" rx="18" fill="#1A1512" stroke="#3A2F24" stroke-width="1"/>
-  <text x="128.6" y="326" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="15" font-weight="400" fill="#A79E8E" text-anchor="middle">RAG</text>
+  <text x="128.6" y="326" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="20" font-weight="600" fill="#D4CCC0" text-anchor="middle">RAG</text>
   <rect x="173.2" y="302" width="127.60000000000001" height="36" rx="18" fill="#1A1512" stroke="#3A2F24" stroke-width="1"/>
-  <text x="237.0" y="326" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="15" font-weight="400" fill="#A79E8E" text-anchor="middle">LangGraph</text>
+  <text x="237.0" y="326" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="20" font-weight="600" fill="#D4CCC0" text-anchor="middle">LangGraph</text>
   <rect x="312.8" y="302" width="65.2" height="36" rx="18" fill="#1A1512" stroke="#3A2F24" stroke-width="1"/>
-  <text x="345.40000000000003" y="326" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="15" font-weight="400" fill="#A79E8E" text-anchor="middle">MCP</text>
+  <text x="345.40000000000003" y="326" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="20" font-weight="600" fill="#D4CCC0" text-anchor="middle">MCP</text>
   <rect x="390.0" y="302" width="169.20000000000002" height="36" rx="18" fill="#1A1512" stroke="#3A2F24" stroke-width="1"/>
-  <text x="474.6" y="326" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="15" font-weight="400" fill="#A79E8E" text-anchor="middle">Agent Harness</text>
+  <text x="474.6" y="326" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="20" font-weight="600" fill="#D4CCC0" text-anchor="middle">Agent Harness</text>
   <text x="96" y="430" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="42" font-weight="700" fill="#FF6A3D" text-anchor="start">18+58</text>
-  <text x="96" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#948B7C" text-anchor="start" letter-spacing="1.2">系统课程</text>
+  <text x="96" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="21" font-weight="600" fill="#BDB3A3" text-anchor="start" letter-spacing="1.2">系统课程</text>
   <text x="268" y="430" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="42" font-weight="700" fill="#C9F27A" text-anchor="start">10</text>
-  <text x="268" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#948B7C" text-anchor="start" letter-spacing="1.2">源码专题</text>
+  <text x="268" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="21" font-weight="600" fill="#BDB3A3" text-anchor="start" letter-spacing="1.2">源码专题</text>
   <line x1="234" y1="398" x2="234" y2="452" stroke="#32291F" stroke-width="1"/>
   <text x="440" y="430" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="42" font-weight="700" fill="#FF6A3D" text-anchor="start">8</text>
-  <text x="440" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#948B7C" text-anchor="start" letter-spacing="1.2">改造方向</text>
+  <text x="440" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="21" font-weight="600" fill="#BDB3A3" text-anchor="start" letter-spacing="1.2">改造方向</text>
   <line x1="406" y1="398" x2="406" y2="452" stroke="#32291F" stroke-width="1"/>
   <text x="612" y="430" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="42" font-weight="700" fill="#C9F27A" text-anchor="start">39</text>
-  <text x="612" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="400" fill="#948B7C" text-anchor="start" letter-spacing="1.2">可跑测试</text>
+  <text x="612" y="458" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="21" font-weight="600" fill="#BDB3A3" text-anchor="start" letter-spacing="1.2">可跑测试</text>
   <line x1="578" y1="398" x2="578" y2="452" stroke="#32291F" stroke-width="1"/>
   <line x1="96" y1="496" x2="1504" y2="496" stroke="#241F1A" stroke-width="1"/>
-  <text x="96" y="536" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="19" font-weight="400" fill="#A79E8E" text-anchor="start">面向 AI Agent 实习与校招的开源工程实战项目</text>
-  <text x="96" y="570" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="15" font-weight="400" fill="#948B7C" text-anchor="start">MIT · github.com/wenmo-yu/careerlens</text>
+  <text x="96" y="536" font-family="'PingFang SC','Microsoft YaHei','Noto Sans SC','Source Han Sans SC',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="25" font-weight="400" fill="#D4CCC0" text-anchor="start">面向 AI Agent 实习与校招的开源工程实战项目</text>
+  <text x="96" y="570" font-family="'JetBrains Mono','Cascadia Code',Consolas,monospace" font-size="20" font-weight="600" fill="#BDB3A3" text-anchor="start">MIT · github.com/wenmo-yu/careerlens</text>
 </svg>

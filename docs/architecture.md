@@ -179,3 +179,13 @@ Evidence 原文、画像、分析、报告、已确认档案、文档版本、�
 2. 默认 Hash Embedding 与词法 Reranker 重视可复现和易启动，不能替代真实语义检索质量评估。
 3. 生产 Compose 覆盖必要的密钥与鉴权校验；对公网使用还需由部署方提供 HTTPS 反向代理、数据库/向量库网络隔离、备份恢复与告警。
 4. 合成回归集证明的是代码基线稳定性，不代表招聘场景的真实准确率。见[评测与运维](evaluation-and-operations.md)。
+
+## 继续深入
+
+想动手验证上面这些内容，按对应课程继续：
+
+- [在线教程 · 01 一张图看懂 CareerLens](../tutorials/01-一张图看懂CareerLens.md)
+- [在线教程 · 49 里程碑 M6 完整产品演示](../tutorials/49-里程碑M6完整产品演示.md)
+- [在线教程 · 54 里程碑 M7 与 daemon 托盘](../tutorials/54-里程碑M7与daemon托盘.md)
+
+**下一技术主题**：[Agent Loop：从 5 个文件开始](../examples/tutorials/course/mini_agent/README.md) · [返回核心技术架构总览](../README.md#核心技术架构)

@@ -33,3 +33,14 @@
 - 默认每用户 1 个执行槽、12 个未完成任务，集群 4 个执行槽、每 Worker 2 个并行；每次尝试 300 秒，租约 30 秒，排队或待确认期限 24 小时。见环境模板中的 `RUN_*` 参数。上传大小还受原 API 单文件上限和反向代理限制。
 - Worker 默认内存上限 2 GiB，无公开端口。启用真实 Qwen/OCR/ASR 时使用对应 Compose overlay，按设备和模型提高 `RUN_WORKER_MEMORY`；扫描 PDF 仍按待 OCR 页处理，真实 OCR/ASR 质量取决于目标环境与模型配置。
 - `pytest tests/test_run_runtime.py` 验证双领取、断线重放、用户隔离、取消竞态、过期代次、提交中断恢复、outbox 和账号删除；`docker-smoke.ps1` 在 Quality Gate 中通过两个 Worker 实例验证真实 PostgreSQL 上的后台报告、Wiki 审批、取消和 SSE。
+
+## 继续深入
+
+想动手验证上面这些内容，按对应课程继续：
+
+- [在线教程 · 34 为什么需要 Run](../tutorials/34-为什么需要Run长任务不可靠.md)
+- [在线教程 · 36 幂等同键返回同任务](../tutorials/36-幂等同键返回同任务.md)
+- [在线教程 · 37 Worker 租约与 fencing](../tutorials/37-Worker租约与fencing.md)
+- [在线教程 · 31 Coordinator 与子 Agent](../tutorials/31-Coordinator与子Agent.md)
+
+**下一技术主题**：[MCP 与权限边界](../docs/integrations-and-security.md) · [返回核心技术架构总览](../README.md#核心技术架构)

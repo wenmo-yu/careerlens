@@ -86,6 +86,8 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 ![CareerLens 学习路线：概念预备、项目主线、源码精读、独立改造](docs/assets/learning-roadmap.svg)
 
+> 需要放大查看时可用[高清 PNG（2×）](docs/assets/learning-roadmap-2x.png)。
+
 | 你的情况 | 从哪进 | 建议节奏 |
 | --- | --- | --- |
 | 零基础、时间充裕 | [概念篇 C00–C18](tutorials/C00-概念篇导读.md) → [58 课主线](tutorials/README.md) → 结课作品 | 按课号顺序，每编交一个里程碑 |
@@ -99,21 +101,25 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 ![CareerLens 核心工程架构：Web 与桌面共享业务 API，三条执行路径共用业务库](docs/assets/architecture-overview.svg)
 
-同一份业务库之上有三条执行路径：同步 Copilot 问答、结构化后台任务（Run/Step/Event + Worker）、持久 Agent（Scheduler + 每会话 CLI）。生产持久 Agent 在 `backend/app/runtime/agent/`；`agent-runtime/` 是 M0 协议原型，`mini_agent` 是最小教学回路。责任对照见[执行路径与责任](docs/architecture.md#执行路径与责任)。下面这些技术各有实现、教程与源码入口：
+> 需要放大查看时可用[高清 PNG（2×）](docs/assets/architecture-overview-2x.png)。
 
-| 核心技术 | 你可以深入掌握的内容 | 入口 |
-| --- | --- | --- |
-| Agent Loop | 模型调用、工具执行、结果回灌、循环终止 | [mini_agent](examples/tutorials/course/mini_agent/README.md) |
-| LangGraph | 状态图、意图路由、条件分支与业务工作流 | [Agent 与检索](docs/agent-and-retrieval.md) |
-| 混合检索 | Dense + Sparse、RRF、引用回查与本地降级 | [Agent 与检索](docs/agent-and-retrieval.md) |
-| 上下文工程 | 会话历史、上下文组织、Checkpoint | [桌面与持久 Agent](docs/desktop-and-agent.md) |
-| 多 Agent 协作 | Coordinator、specialist、任务依赖与结果回传 | [后台任务与恢复](docs/phase-3-runtime.md) |
-| Agent Harness | CLI、daemon、事件流、进程监督 | [桌面与持久 Agent](docs/desktop-and-agent.md) |
-| 可靠运行时 | Run、Step、Event、幂等、租约、fencing | [后台任务与恢复](docs/phase-3-runtime.md) |
-| MCP 与权限 | 工具准入、白名单、审批、Windows 沙箱 | [接入、MCP 与安全](docs/integrations-and-security.md) |
-| 评测 | 检索指标、回归测试、对照实验与数据集指纹 | [评测与运维](docs/evaluation-and-operations.md) |
-| 前端体验与设计系统 | Next.js 16、React 19、Tailwind CSS v4、Radix UI 原语、Motion 交互、Lucide 图标、Sonner 通知、cmdk 命令面板、本地 Geist 字体；Warm Obsidian 深色 token、桌面优先布局与减少动效降级 | [界面导览](docs/showcase.md) · [前端源码](frontend/) |
-| 全栈交付 | FastAPI、Next.js、Tailwind CSS、PostgreSQL、Docker、Tauri | [系统架构](docs/architecture.md) |
+同一份业务库之上有三条执行路径：同步 Copilot 问答、结构化后台任务（Run/Step/Event + Worker）、持久 Agent（Scheduler + 每会话 CLI）。生产持久 Agent 在 `backend/app/runtime/agent/`；`agent-runtime/` 是 M0 协议原型，`mini_agent` 是最小教学回路。责任对照见[执行路径与责任](docs/architecture.md#执行路径与责任)。
+
+下面每项技术都配了**技术文档**与**在线教程对应课**：先快速看实现入口，想动手或深挖就直接跳到课程，文档末尾也都有「继续深入」指向下一主题。
+
+| 核心技术 | 你可以深入掌握的内容 | 技术文档 / 源码 | 在线教程 · 对应知识点 |
+| --- | --- | --- | --- |
+| Agent Loop | 模型调用、工具执行、结果回灌、循环终止 | [mini_agent](examples/tutorials/course/mini_agent/README.md) | [26 从空目录写证据助手](tutorials/26-从空目录写一个证据助手.md) · [28 工具调用](tutorials/28-工具调用把检索函数变成工具.md) |
+| LangGraph | 状态图、意图路由、条件分支与业务工作流 | [Agent 与检索](docs/agent-and-retrieval.md) | [27 状态图与路由](tutorials/27-状态图与路由.md) · [29 带证据的答复](tutorials/29-带证据的答复与三道门.md) |
+| 混合检索 | Dense + Sparse、RRF、引用回查与本地降级 | [Agent 与检索](docs/agent-and-retrieval.md) | [12 混合检索与 RRF](tutorials/12-混合检索DenseSparse与RRF.md) · [14 引用校验的边界](tutorials/14-引用校验合法ID不等于语义支持.md) |
+| 上下文工程 | 会话历史、上下文组织、Checkpoint | [桌面与持久 Agent](docs/desktop-and-agent.md) | [35 Run/Step/Event](tutorials/35-RunStepEvent数据模型.md) · [43 持久角色与会话](tutorials/43-持久角色与会话.md) |
+| 多 Agent 协作 | Coordinator、specialist、任务依赖与结果回传 | [后台任务与恢复](docs/phase-3-runtime.md) | [31 Coordinator 与子 Agent](tutorials/31-Coordinator与子Agent.md) · [45 任务树与团队邮箱](tutorials/45-任务树与团队邮箱.md) |
+| Agent Harness | CLI、daemon、事件流、进程监督 | [桌面与持久 Agent](docs/desktop-and-agent.md) | [42 模型网关与流式 SSE](tutorials/42-模型网关与流式SSE.md) · [43 持久角色与会话](tutorials/43-持久角色与会话.md) |
+| 可靠运行时 | Run、Step、Event、幂等、租约、fencing | [后台任务与恢复](docs/phase-3-runtime.md) | [34 为什么需要 Run](tutorials/34-为什么需要Run长任务不可靠.md) · [36 幂等](tutorials/36-幂等同键返回同任务.md) · [37 租约与 fencing](tutorials/37-Worker租约与fencing.md) |
+| MCP 与权限 | 工具准入、白名单、审批、Windows 沙箱 | [接入、MCP 与安全](docs/integrations-and-security.md) | [50 MCP 与 ACP](tutorials/50-MCP服务与ACP对照.md) · [51 连接器准入](tutorials/51-MCP连接器准入.md) · [53 沙箱与攻击矩阵](tutorials/53-AppContainer沙箱与攻击矩阵.md) |
+| 评测 | 检索指标、回归测试、对照实验与数据集指纹 | [评测与运维](docs/evaluation-and-operations.md) | [55 做可复跑练习](tutorials/55-做一个别人能复跑的练习.md) · [57 面试题库互链](tutorials/57-面试题库互链.md) |
+| 前端体验与设计系统 | Next.js 16、React 19、Tailwind CSS v4、Radix UI 原语、Motion 交互、Lucide 图标、Sonner 通知、cmdk 命令面板、本地 Geist 字体；Warm Obsidian 深色 token、桌面优先布局与减少动效降级 | [界面导览](docs/showcase.md) · [前端源码](frontend/) | [48 把全部接进工作台](tutorials/48-把全部接进工作台.md) · [界面导览](https://wenmo-yu.github.io/careerlens/demo-case/) |
+| 全栈交付 | FastAPI、Next.js、Tailwind CSS、PostgreSQL、Docker、Tauri | [系统架构](docs/architecture.md) | [49 里程碑 M6 完整演示](tutorials/49-里程碑M6完整产品演示.md) · [54 里程碑 M7 与 daemon](tutorials/54-里程碑M7与daemon托盘.md) |
 
 ## 项目主线：58 课，9 个里程碑
 

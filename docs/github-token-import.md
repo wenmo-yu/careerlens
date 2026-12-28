@@ -34,3 +34,11 @@
 - `POST /api/v1/connectors/github/preview` 返回可选的 `choices` 和诊断。每条可选项包含 `repo` 与 `snapshot`。
 - `POST /api/v1/connectors/github/import` 接收所选 `repos` 和按仓库名组织的 `reviewed_snapshots`。工作台使用这个确认流程。旧客户端可继续使用原有直接导入请求。
 - 仓库级失败先查对应项目的诊断。令牌无效、限流等全局问题可能中断剩余请求。网络错误时检查服务端能否访问 GitHub API。 [API 与配置](api-and-configuration.md)
+
+## 继续深入
+
+想动手验证或继续学习，按对应课程往下走：
+
+- [在线教程 · 21 GitHub 导入与可回查](../tutorials/21-GitHub导入与可回查.md)
+
+**下一技术主题**：[数据与证据生命周期](data-and-evidence.md) · [返回核心技术架构总览](../README.md#核心技术架构)
