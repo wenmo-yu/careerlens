@@ -152,17 +152,17 @@ python -m app.runtime.agent.scheduler
 - `POST /api/v1/runs/{run_id}/decision` 用于 Worker 执行的工作流。两类 Run 都可通过 `POST /api/v1/runs/{run_id}/cancel` 取消。
 
 **持久 Agent**
-- `POST /api/v1/agent/sessions`、`GET /agent/sessions`、`GET /agent/sessions/{id}/messages`：会话与历史。
+- `POST /api/v1/agent/sessions`、`GET /api/v1/agent/sessions`、`GET /api/v1/agent/sessions/{id}/messages`：会话与历史。
 - `POST /api/v1/agent/sessions/{id}/runs` 提交一轮。新 Run 返回 202，重放相同 `Idempotency-Key` 返回原 Run。scheduler 不可用时新任务返回 503。
 - `GET /api/v1/agent/approvals` 列出待审批，`GET /api/v1/agent/approvals/{approval_id}/preview` 核对目标、内容和文件版本。调用 `POST /api/v1/agent/approvals/{run_id}/decision` 时须传 `user_id`、`approve` 和预览对应的 `approval_id`。缺少审批 ID 返回 422，当前操作变动时返回 409。
 - `GET /api/v1/agent/file-effects` 列出待核对的文件记录，`GET /api/v1/agent/file-effects/{id}` 查看版本和当前内容。向 `POST /api/v1/agent/file-effects/{id}/decision` 传入 `user_id` 与 `confirm`，可确认已匹配的写入结果或放弃操作。
-- `GET /api/v1/agent/artifacts`、`GET /agent/artifacts/{id}`：读取 `save_career_note` 产物。
-- `POST /api/v1/agent/teams`、`GET /agent/teams/{team_id}/tasks`、`POST /agent/tasks/{id}/cancel`：M6 子任务、结果投影与父取消级联。
-- `POST/GET /api/v1/agent/schedules`、`POST /agent/schedules/{id}/state`、`POST /agent/schedules/{id}/trigger`：M8 持久计划；`(schedule_id,due_at)` 幂等；`role_id` 可选绑定持久角色。
-- `POST/GET /api/v1/agent/roles`、`PATCH /agent/roles/{id}`、`POST /agent/roles/{id}/state|trigger`：M8 持久角色与配置版本快照；工具只可收窄，撤销令牌自动暂停。
-- `GET /api/v1/agent/notifications`、`POST /agent/notifications/read`、`GET /api/v1/agent/search`：派生通知（不外发）与只读任务搜索。
+- `GET /api/v1/agent/artifacts`、`GET /api/v1/agent/artifacts/{id}`：读取 `save_career_note` 产物。
+- `POST /api/v1/agent/teams`、`GET /api/v1/agent/teams/{team_id}/tasks`、`POST /api/v1/agent/tasks/{id}/cancel`：M6 子任务、结果投影与父取消级联。
+- `POST/GET /api/v1/agent/schedules`、`POST /api/v1/agent/schedules/{id}/state`、`POST /api/v1/agent/schedules/{id}/trigger`：M8 持久计划；`(schedule_id,due_at)` 幂等；`role_id` 可选绑定持久角色。
+- `POST/GET /api/v1/agent/roles`、`PATCH /api/v1/agent/roles/{id}`、`POST /api/v1/agent/roles/{id}/state|trigger`：M8 持久角色与配置版本快照；工具只可收窄，撤销令牌自动暂停。
+- `GET /api/v1/agent/notifications`、`POST /api/v1/agent/notifications/read`、`GET /api/v1/agent/search`：派生通知（不外发）与只读任务搜索。
 - `POST/GET /api/v1/agent/mcp/connectors` 注册及列出连接器。`POST /api/v1/agent/mcp/connectors/{id}/state` 启用或停用，`/revoke` 撤销，`/admit` 核对准入。 [Agent 调用外部 MCP](#agent-调用外部-mcp)
-- `POST /api/v1/agent/wake/reconcile`、`GET /agent/wake/reports`：M8 唤醒对账。调度器启动时会自动以上一次心跳为窗口对账，这两个端点用于运维复算与解释；报告只是诊断证据。
+- `POST /api/v1/agent/wake/reconcile`、`GET /api/v1/agent/wake/reports`：M8 唤醒对账。调度器启动时会自动以上一次心跳为窗口对账，这两个端点用于运维复算与解释；报告只是诊断证据。
 - `GET /api/v1/runtime/status?user_id=...` 返回 Run、审批和租约诊断。调度器同时报告 `process_alive`、`dispatch_healthy` 和最近成功准入轮询时间 `last_scheduler_tick`。进程存活但准入轮询过期时报告 `degraded`，新提交返回 503。实例诊断还报告 `saturated`，需要 `instance=true` 和独立 `OPS_ACCESS_TOKEN`。
 - 角色的 `model_policy` 支持 `provider` 与 `model`，使用部署配置的服务地址和凭据。`budget` 保存请求值，`effective_budget` 表示受部署上限约束后的有效轮数、输入字节和输出 token。新角色最多可请求 12 轮。`output_schema` 使用无引用的 JSON Schema Draft 2020-12。回答未通过校验时，Run 以 `invalid_role_output` 结束。
 - 真实模型需 `AGENT_MODEL_PROVIDER=openai_compatible|deepseek|local` 与 `AI_API_KEY`；Demo/scripted 离线可用。真实供应商计费与 usage 未对账。
@@ -190,7 +190,7 @@ python -m app.runtime.agent.scheduler
 - `Run ID`：由 `POST /api/v1/runs` 或 `/runs/uploads` 返回，用于所有 `/runs/{run_id}/*` 与 SSE。
 - `JobAnalysis ID`：由 `POST /api/v1/jobs/analyze` 返回；传给报告/对话时字段名为 `job_analysis_id`。
 - `report_id`：由 `POST /api/v1/reports` 返回，也可从后台 Run 的 `result.report_id` 取得。
-- `plan_id`：**服务端不生成**，由调用方自选不透明字符串（如 UUID 或复用分析 ID），作为 `/learning/plans/{plan_id}` 的路径参数。
+- `plan_id`：即已保存的 `JobAnalysis ID`，作为 `/learning/plans/{plan_id}` 的路径参数；服务端校验归属，未关联的分析 ID 返回 404。
 
 本地 `AUTH_MODE=disabled` 允许演示评测和观测。`optional` 和 `required` 使用 `Authorization: Bearer <OPS_ACCESS_TOKEN>`。`manage` 只管理令牌所属账号。
 

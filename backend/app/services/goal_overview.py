@@ -227,7 +227,7 @@ def _focus_view(job_id: str, analysis: JobAnalysis) -> dict:
 
 
 def _action_type(row: dict) -> str:
-    """B1: keep decision/verification work distinct from learning work."""
+    """Keep decision/verification work distinct from learning work."""
     if row.get("alternative"):
         return "choose_alternative"
     if row.get("category") == "qualification":
@@ -336,7 +336,7 @@ async def _progress_states(
 async def _schedule_estimates(
     session: AsyncSession, user_id: str, analysis_ids: list[str],
 ) -> dict[str, dict[tuple[int, str], float]]:
-    """B1: prefer the latest saved effective schedule over raw analysis steps."""
+    """Prefer the latest saved effective schedule over raw analysis steps."""
     result: dict[str, dict[tuple[int, str], float]] = {}
     if not analysis_ids:
         return result
@@ -367,7 +367,7 @@ def _budget_preview(
     *, goal_id: str, goal_revision: int, saved_job_ids: list[str],
     schedule_estimates: dict[str, dict[tuple[int, str], float]],
 ) -> dict:
-    """B1: budget only executable learning tasks, using saved schedule estimates.
+    """Budget only executable learning tasks, using saved schedule estimates.
 
     Same-skill estimates are combined conservatively (the stricter/longer
     estimate wins). Non-learning actions stay visible as explicit attention
@@ -503,7 +503,7 @@ def _decision_projection(
     *, goal_id: str, jobs: list[dict], actions: list[dict], preview: dict,
     due_applications: list[JobApplication], has_profile: bool,
 ) -> dict:
-    """C1: deterministic next-step decision; browsing focus stays separate."""
+    """Deterministic next-step decision; browsing focus stays separate."""
     primary = None
     candidates: list[dict] = []
     remaining = 0

@@ -101,17 +101,17 @@ CareerLens 第三期沿用 Web 架构，仓库未实现 ACP 服务。工作台�
 | 你想做的事 | 到哪看 |
 | --- | --- |
 | 桌面助手读取已有的林澈报告 | CareerLens 的 MCP Tool 或 Resource |
-| 在 CareerLens 页面刷新并接回后台进度 | Run ID、SSE 和事件序号（见 06） |
+| 在 CareerLens 页面刷新并接回后台进度 | Run ID、SSE 和事件序号（见 [34 为什么需要 Run](34-为什么需要Run长任务不可靠.md)） |
 | 写一个编辑器客户端，和支持 ACP 的编码 Agent 建会话 | ACP 的会话和权限协议（外部实现） |
 
 试着在纸上标三段。编辑器送出的提示从 ACP 会话进入外部 Agent。Agent 读取报告时把 `user_id` 和 `report_id` 交给 CareerLens 的 MCP 工具。用户回到 CareerLens 工作台看运行进度时，使用自己的 Run ID 和事件游标。
 
 ## 用 MCP 读取你刚生成的报告
 
-这组操作使用 [23 匹配分与缺口](23-匹配分与缺口.md) 的 Compose 服务。API 在 8000，MCP 在 8001。带着同一个 `user_id` 和 **报告 ID** 继续，下面按 `learner-plan` 示范。使用练习副本的读者可以先做本页的合约测试；测试会在独立库中创建自己的报告。
+这组操作使用 [从这里开始](从这里开始.md) 启动的 Compose 服务。API 在 8000，MCP 在 8001。带着同一个 `user_id` 和 **报告 ID** 继续，下面按 `learner-plan` 示范。使用练习副本的读者可以先做本页的合约测试；测试会在独立库中创建自己的报告。
 
-1. 在 [8000 的 Swagger](http://localhost:8000/docs) 用 `GET /api/v1/reports/{report_id}` 打开 07 的报告。写下顶层的 `id`、`version` 与正文第一行。这三个值待会儿会从另一个入口再读一次。
-2. 用 `POST /api/v1/auth/register` 为同一账号取得教学拥有者令牌。请求体为 `{"user_id":"learner-plan","name":"tutorial-owner"}`。若返回 409，使用该账号现有的拥有者令牌，或选新账号按 07 生成一份报告。用 `POST /api/v1/auth/tokens` 签发本次只读令牌。在 `Authorization` 参数格填 `Bearer ` 加拥有者令牌，请求体为：
+1. 在 [8000 的 Swagger](http://localhost:8000/docs) 用 `GET /api/v1/reports/{report_id}` 打开一篇已生成的职业报告（生成入口见 [从这里开始](从这里开始.md)）。写下顶层的 `id`、`version` 与正文第一行。这三个值待会儿会从另一个入口再读一次。
+2. 用 `POST /api/v1/auth/register` 为同一账号取得教学拥有者令牌。请求体为 `{"user_id":"learner-plan","name":"tutorial-owner"}`。若返回 409，使用该账号现有的拥有者令牌，或选新账号按 [从这里开始](从这里开始.md) 生成一份报告。用 `POST /api/v1/auth/tokens` 签发本次只读令牌。在 `Authorization` 参数格填 `Bearer ` 加拥有者令牌，请求体为：
 
 ```json
 {
@@ -132,7 +132,7 @@ python examples/tutorials/read_mcp_report.py learner-plan REPORT_ID
 
 4. 在 Swagger 打开 `GET /api/v1/privacy/{user_id}/audit`，填写教学账号和拥有者令牌。按报告 ID 找两条 `action=mcp.report.read` 的读取记录。合约测试也会核对这一类成功审计。 [审计接口](../backend/app/api/routes/privacy.py)
 
-若连接失败，在项目根查看 `docker compose ps mcp`。HTTP 401 先核对令牌，工具提示用户不匹配时核对 `user_id` 和令牌对应的账号，提示找不到报告时回 07 核对是否传的是报告 ID。做完可在 Swagger 的令牌列表中撤销本次只读令牌。
+若连接失败，在项目根查看 `docker compose ps mcp`。HTTP 401 先核对令牌，工具提示用户不匹配时核对 `user_id` 和令牌对应的账号，提示找不到报告时核对是否传的是报告 ID。做完可在 Swagger 的令牌列表中撤销本次只读令牌。
 
 ## 练习：跑一次真实的 MCP 合约
 

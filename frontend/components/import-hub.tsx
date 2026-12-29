@@ -28,7 +28,8 @@ export function ImportHub({ userId, onNotice, onImported }: {
   const [diagnostics, setDiagnostics] = useState<GitHubPreview["diagnostics"]>([]);
 
   useEffect(() => {
-    void getSourceRegistry().then((payload) => setSources(payload.sources)).catch(() => undefined);
+    void getSourceRegistry().then((payload) => setSources(payload.sources)).catch(() => onNotice("来源注册表加载失败，请刷新页面重试。"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function submitLink() {

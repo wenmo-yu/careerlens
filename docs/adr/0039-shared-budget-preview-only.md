@@ -12,7 +12,7 @@
 
 ## 决策
 
-1. `GoalOverview` 增加只读 `budget_preview`。来源能力来自 G1 的 `actions`，工时从**这些 action 的来源分析**已有的 `learning_path[].estimated_hours` 取得；按规范名归并，同一技能跨多个岗位只取一次估算（取最小值），不重复计工时。
+1. `GoalOverview` 增加只读 `budget_preview`。来源能力来自目标级聚合的 `actions`，工时从**这些 action 的来源分析**已有的 `learning_path[].estimated_hours` 取得；按规范名归并，同一技能跨多个岗位只取一次估算（取最小值），不重复计工时。
 2. 排周复用现有 `learning_schedule.schedule_stages()`（`sequential-weeks-v1`）与目标的唯一 `weekly_hours`。这是共同预算，不是每个 JD 各分一份；估算缺失的能力进 `unestimated`，不猜工时、不排周。
 3. 预览输出 `stages`（skill / hours / start_week / weeks / `source_analysis_ids` / `requirement_ids`）、`total_hours`、`total_weeks`、`digest`、`note`。digest 只用于标识本次只读快照，**不落库、不作为提交令牌**。
 4. 前端在「目标岗位聚合」卡片显示统一预算、前几阶段与「缺估算」提示；文案明确只读、不覆盖原排期。不给「保存目标计划」按钮，因为没有正式实体和确认流程。

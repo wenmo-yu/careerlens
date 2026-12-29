@@ -61,8 +61,22 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
+      postgres_migrations:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: careerlens_ci
+          POSTGRES_PASSWORD: careerlens_ci
+          POSTGRES_DB: careerlens_migrations_ci
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd "pg_isready -U careerlens_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     env:
       CAREERLENS_AGENT_TEST_POSTGRES_URL: postgresql+asyncpg://careerlens_ci:careerlens_ci@127.0.0.1:55432/careerlens_ci
+      CAREERLENS_TEST_POSTGRES_URL: postgresql+asyncpg://careerlens_ci:careerlens_ci@127.0.0.1:55433/careerlens_migrations_ci
     defaults:
       run:
         working-directory: backend

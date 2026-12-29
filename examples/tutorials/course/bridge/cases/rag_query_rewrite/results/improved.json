@@ -16,11 +16,11 @@
     "failure_count": 1
   },
   "environment": {
-    "git_sha": "65df2d6c9f119e34073fcf1ebc8a5f348b9c8b85",
+    "git_sha": "<recorded>",
     "strategy": "improved",
     "retriever": "mini_agent.retrieval.search (deterministic lexical)",
     "model": "none",
-    "python": "3.13.14",
+    "python": "<runtime>",
     "rewrite_rules_sha256": "a5d8bb7cb3944348a4a0ab768e75cdfb0e47742e2fecb68cdbab11279d12d24c"
   },
   "per_query": [

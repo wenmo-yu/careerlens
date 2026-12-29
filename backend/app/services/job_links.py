@@ -1,4 +1,4 @@
-"""W0/A1: shared, user-scoped mapping from saved jobs to analyses.
+"""Shared, user-scoped mapping from saved jobs to analyses.
 
 The saved job id is the authority. JD text is only used to surface unconfirmed
 legacy candidates, never to attribute an analysis to a different saved job.
@@ -90,7 +90,7 @@ async def resolve_legacy_candidates(
 
 
 def source_status(analysis: JobAnalysis, saved_job: SavedJob | None) -> str:
-    """A2: source state of an analysis relative to its saved job (if any)."""
+    """Source state of an analysis relative to its saved job (if any)."""
     if not analysis.saved_job_id:
         return "unlinked"
     if saved_job is None:

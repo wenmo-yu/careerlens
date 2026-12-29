@@ -1,4 +1,4 @@
-"""Consistent local database backups (M2 leftover: backup/migration drill).
+"""Consistent local database backups.
 
 The desktop deployment uses SQLite. Copying the file while the API is writing is
 not safe, so backups go through ``VACUUM INTO``, which produces a consistent

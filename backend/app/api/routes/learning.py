@@ -246,7 +246,7 @@ async def compare_saved_jobs(
         rows = [by_id[id] for id in ids]
     else:
         rows = list(await session.scalars(query.order_by(SavedJob.created_at.desc()).limit(3)))
-    # A1: analysis ownership comes from saved_job_id, never from JD text.
+    # Analysis ownership comes from saved_job_id, never from JD text.
     linked = await job_links.resolve_exact_links(
         session, user_id, {row.id: row for row in rows},
     )

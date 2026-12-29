@@ -226,10 +226,6 @@ def _replace(policy: _Policy, relative: str, data: bytes, expected: str | None) 
             raise BrokerRejected("path_denied", "The workspace directory changed")
         if _version(_snapshot(current, policy.max_bytes)) != expected:
             raise BrokerRejected("file_version_conflict", "File changed after approval")
-        if not os.path.samestat(parent_identity, _target(policy, relative).parent.lstat()):
-            raise BrokerRejected("path_denied", "The workspace directory changed")
-        if _version(_snapshot(current, policy.max_bytes)) != expected:
-            raise BrokerRejected("file_version_conflict", "File changed after approval")
         if expected is None:
             try:
                 # Atomic create-if-absent on both supported desktop filesystems.

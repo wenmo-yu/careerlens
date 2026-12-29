@@ -35,7 +35,7 @@ class DesktopFrontend(StaticFiles):
             response.headers["Content-Security-Policy"] = (
                 "default-src 'self'; script-src 'self' 'unsafe-inline'; "
                 "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-                "connect-src 'self' ipc: http://ipc.localhost; "
+                "connect-src 'self' ipc: http://ipc.localhost https:; "
                 "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
             )
         return response

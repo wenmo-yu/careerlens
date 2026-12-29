@@ -1,4 +1,4 @@
-"""W0/A2: one server-side analysis availability projection for all readers."""
+"""One server-side analysis availability projection for all readers."""
 
 BASE = "/api/v1"
 

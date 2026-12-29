@@ -324,6 +324,26 @@ export default function StartPage() {
           </div>
         </Reveal>
       </section>
+
+      <section className="mx-auto w-full max-w-[1200px] px-6 pb-14">
+        <div className="rounded-[24px] border border-line bg-surface/70 p-8">
+          <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">GO DEEPER</span>
+          <h2 className="m-0 mt-3 font-sans text-[24px] font-semibold text-ink">继续深入</h2>
+          <p className="m-0 mt-3 text-sm leading-relaxed text-ink-2">
+            启动完成后，按下面的课程从第一条证据开始：
+          </p>
+          <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <li><a href="https://wenmo-yu.github.io/careerlens/#/tutorials/%E4%BB%8E%E8%BF%99%E9%87%8C%E5%BC%80%E5%A7%8B.md" target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-4 hover:underline">从这里开始：本机启动步骤 ↗</a></li>
+            <li><a href="https://wenmo-yu.github.io/careerlens/#/tutorials/01-%E4%B8%80%E5%BC%A0%E5%9B%BE%E7%9C%8B%E6%87%82CareerLens.md" target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-4 hover:underline">01 一张图看懂 CareerLens ↗</a></li>
+            <li><a href="https://wenmo-yu.github.io/careerlens/#/tutorials/06-%E5%86%99%E5%85%A5%E7%AC%AC%E4%B8%80%E6%9D%A1%E8%AF%81%E6%8D%AE.md" target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-4 hover:underline">06 写入第一条证据 ↗</a></li>
+          </ul>
+          <p className="m-0 mt-5 text-sm text-muted">
+            <a href={siteHref("/learn")} className="font-medium text-brand underline-offset-4 hover:underline">查看学习路线</a>
+             · 
+            <a href="https://wenmo-yu.github.io/careerlens/#/tutorials/C00-%E6%A6%82%E5%BF%B5%E7%AF%87%E5%AF%BC%E8%AF%BB.md" target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-4 hover:underline">概念篇导读 ↗</a>
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

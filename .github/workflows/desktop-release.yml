@@ -10,6 +10,8 @@ on:
       - "backend/app/**"
       - "backend/migrations/**"
       - "backend/pyproject.toml"
+      - "backend/alembic.ini"
+      - "LICENSE"
       - "contracts/**"
       - ".github/workflows/desktop-release.yml"
     tags:
@@ -22,6 +24,8 @@ on:
       - "backend/app/**"
       - "backend/migrations/**"
       - "backend/pyproject.toml"
+      - "backend/alembic.ini"
+      - "LICENSE"
       - "contracts/**"
       - ".github/workflows/desktop-release.yml"
   workflow_dispatch:

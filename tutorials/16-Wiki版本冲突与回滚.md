@@ -139,7 +139,7 @@ return await update_page(
 
 ```bash
 # 更新（带 base_version=1）：编译接口写入新版本
-# POST /api/v1/wiki/compile，body 带 user_id、evidence_ids、base_version=1 → version=2
+# POST /api/v1/wiki/compile，body 带 user_id、slug、title、evidence_ids、base_version=1 → version=2
 
 # 用过期 base_version=1 再更新 → 409
 

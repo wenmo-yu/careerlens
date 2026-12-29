@@ -194,7 +194,7 @@ def build_report(
         "",
         "> 本表由 `eval/compare_runs.py` 根据两份真实运行输出生成。"
         "数据集指纹或评测参数不一致时命令返回非零退出码；"
-        "合成集指标不等于真实业务准确率。",
+        "本表指标适用于固定合成教学集。",
         "",
     ]
     return "\n".join(lines), warnings, verified

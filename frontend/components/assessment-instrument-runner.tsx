@@ -103,7 +103,7 @@ export function AssessmentInstrumentRunner({ userId, instrument, onNotice, onSub
 
       <p className="instrument-disclaimer">{instrument.disclaimer}</p>
       <details className="assessment-license">
-        <summary>题目来源与没做的事</summary>
+        <summary>题目来源与说明</summary>
         <p>{instrument.license.attribution}</p>
         <ul>{instrument.license.not_used.map((row) => <li key={row}>{row}</li>)}</ul>
         <small>{instrument.license.items} · {instrument.license.license} · 版本 {instrument.version}</small>

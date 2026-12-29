@@ -1,4 +1,4 @@
-"""Windows wake timer registration (M2 leftover), code-only.
+"""Windows wake timer registration, code-only.
 
 Why this exists: durable schedules only fire while a scheduler process is
 alive. Autostart handles "after login"; this handles "the machine is asleep at

@@ -36,10 +36,8 @@
   "failures": [],
   "environment": {
     "git_sha": "<recorded>",
-    "python": "3.13.14",
+    "python": "<runtime>",
     "model": "none (deterministic rules / local lexical retrieval)",
-    "dataset_source": "backend/app/evaluation/dev_benchmark_v3.json (synthetic dev benchmark)",
-    "ran_at": "2026-12-15T09:39:53+00:00"
-  },
-  "interpretation": "仅在冻结合成开发集上回归通过；不是真实用户/JD 准确率，也不评估真实模型或 Qdrant 端到端效果。"
+    "dataset_source": "backend/app/evaluation/dev_benchmark_v3.json (synthetic dev benchmark)"
+  }
 }

@@ -17,7 +17,7 @@
 | 证据检索 | 第三、四章副本用本地评分。默认 Compose 有 Qdrant，默认配哈希向量和词法重排 | 也能单独给 Qdrant 选配 Qwen Embedding 和重排器，再检查候选与检索诊断 |
 | 评测 | 可复跑固定样本 | 更换模型后，用相同的合成或获授权样本单独比较结果 |
 
-**关键提醒**：默认链路的匹配分数是规则权重算出来的，不是录用概率，也不是「真实准确率」。接了真实模型也不代表效果自动变好——必须按[评测口径](../docs/evaluation-and-operations.md)单独验收。
+**关键提醒**：默认链路的匹配分数是规则权重算出来的，是规则权重算出的匹配分，不等于录用概率。接了真实模型也不代表效果自动变好——必须按[评测口径](../docs/evaluation-and-operations.md)单独验收。
 
 ## 配置项各管什么
 
@@ -116,17 +116,17 @@ class LexicalReranker:
 
 设成 `qwen` 才走 `Qwen3-Embedding-0.6B` + `Qwen3-Reranker-0.6B`，这些是本地模型，需要装 `backend[ml]` 依赖，缺依赖会直接报 `RuntimeError` 提示安装命令。
 
-**所以本地 Qwen 作为生成模型要这样配**：`AI_PROVIDER=local` + `AI_BASE_URL` 指向本地 OpenAI 兼容端点 + `AI_MODEL` 填模型名。写作 `AI_PROVIDER=qwen` 是错的——那个值只属于 `RETRIEVAL_PROVIDER`，写在 `AI_PROVIDER` 上会被静默降级成 Demo。
+**所以本地 Qwen 作为生成模型要这样配**：`AI_PROVIDER=local` + `AI_BASE_URL` 指向本地 OpenAI 兼容端点 + `AI_MODEL` 填模型名。写作 `AI_PROVIDER=qwen` 是错的——那个值只属于 `RETRIEVAL_PROVIDER`，写在 `AI_PROVIDER` 上会在启动时报配置错误。
 
 两级重排是检索侧的另一项开关：`RERANK_STAGES_ENABLED=true` 后，粗排（`lexical-v1`）最多挑 15 条送精排。精排（Qwen 或词法）从中挑最多 5 条置顶，分数映射到 `[1, 2]`。其他候选仍保留，默认词法粗排最多给它们 `0.5`，最终返回多少仍由查询上限决定。粗排或精排的评分过程失败时，`CascadingReranker` 改用一轮词法打分。加载模型或依赖失败发生在构建重排器时，会由检索后端的设置决定如何处理。默认关闭时是单级重排。
 
-> **先预测再验证**：把 `AI_PROVIDER` 设成一个不存在的值会怎样？按源码它会回退而不是崩溃——用 `model.provider` 和 `model.model` 确认实际已走 Demo。改配置后务必看 `model` 诊断字段，别只看回答通顺就以为用了新模型。
+> **先预测再验证**：把 `AI_PROVIDER` 设成一个不存在的值会怎样？按源码它会在启动时抛出 `AI_PROVIDER must be one of ...` 配置错误，不会静默回退。改配置后务必看 `model` 诊断字段，别只看回答通顺就以为用了新模型。
 
 > 成本相关：`AI_INPUT_PRICE_PER_MILLION` / `AI_OUTPUT_PRICE_PER_MILLION` 用于估算调用成本并记录到模型指标里，按自己的模型价格设置。别把 Key 提交到 Git——`.env` 已被忽略。
 
 ## 对照实验：收藏标题与一次实际操作
 
-先用默认 Demo 项目，在第 01 篇的 [8000 Swagger](http://localhost:8000/docs) 操作。你会提交三份内容：一条纯收藏、一条标题里带动作词的收藏、一条明确写了操作环境的自述。用三个空教学账号，各自独立重建画像。
+先用默认 Demo 项目，按 [从这里开始](从这里开始.md) 启动后在 [8000 Swagger](http://localhost:8000/docs) 操作。你会提交三份内容：一条纯收藏、一条标题里带动作词的收藏、一条明确写了操作环境的自述。用三个空教学账号，各自独立重建画像。
 
 ### 实验 A：标题里出现「部署」
 
@@ -191,7 +191,7 @@ class LexicalReranker:
 - [ ] 能说出 Demo 链路和真实模型链路的三点差别
 - [ ] 知道 `AI_PROVIDER` 没有 `qwen` 这个值，本地 Qwen 怎么接
 - [ ] 做完对照实验，能解释「同一句话两种导入结果不同」的原因
-- [ ] 能说清为什么评测分数不等于真实准确率
+- [ ] 能说清评测分数的计算口径与适用范围
 
 ## 常见坑
 

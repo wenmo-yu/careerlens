@@ -92,7 +92,7 @@ return hashlib.sha256(material.encode()).digest()
 2. 查 Run，核对 `user_id` / `session_id` / `attempt` / 状态 / `executor_kind`；
 3. 用 `undefer(AgentRun.payload)` 显式加载角色快照，做工具收窄（第 43 课）。
 
-**一个真实 bug 的教训**：早期网关代码用 `session.get(AgentRun, ...)`，`payload` 列是 deferred 的，读角色快照时触发 `MissingGreenlet`。修复是用 `undefer()` 显式加载。这个坑记在工作日志里——deferred 列在异步 context 里访问要小心。
+**一个真实 bug 的教训**：早期网关代码用 `session.get(AgentRun, ...)`，`payload` 列是 deferred 的，读角色快照时触发 `MissingGreenlet`。修复是用 `undefer()` 显式加载。这个坑说明：deferred 列在异步 context 里访问要小心。
 
 **代码走读：`verify()` 的五道校验**，每一道对应一种拒绝理由：
 

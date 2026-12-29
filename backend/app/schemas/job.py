@@ -30,9 +30,9 @@ class JobAnalyzeRequest(JobAnalysisInput):
 class JobAnalysisRead(BaseModel):
     id: str
     user_id: str
-    # A1: authoritative saved-job link; null means historical/unlinked input.
+    # Authoritative saved-job link; null means historical/unlinked input.
     saved_job_id: str | None = None
-    # A2: server-side availability projection; historical view never equals current use.
+    # Server-side availability projection; historical view never equals current use.
     availability: dict | None = None
     title: str
     jd_text: str

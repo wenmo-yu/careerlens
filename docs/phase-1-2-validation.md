@@ -21,7 +21,7 @@
 
 对应 API：`POST /api/v1/wiki/compile`、`GET /api/v1/wiki?user_id=...`、`GET /api/v1/wiki/{slug}?user_id=...`、`GET /api/v1/wiki/{slug}/revisions`、`POST /api/v1/wiki/{slug}/revert`。创建时不传 `base_version`；更新时必须传当前版本，冲突返回 `409`。对话请求 `POST /api/v1/chat` 的 `mode` 默认为 `rag`。鉴权开启时，读取和编译分别需要 `read` 和 `write` 权限。
 
-删除单条证据会删除其解析块和受影响的 Wiki 派生内容。历史对话、已生成的报告和已导出的副本不会重写；引用该证据的报告会标记过期。需要清除账户关联的服务端数据时，使用账户删除。
+删除单条证据会删除其解析块和受影响的 Wiki 派生内容，并清理引用该证据的历史报告正文、分析结果与聊天回复；受影响的报告接口返回 410。需要清除账户关联的服务端数据时，使用账户删除。
 
 ## 部署和验证
 

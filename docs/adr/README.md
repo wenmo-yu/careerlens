@@ -2,7 +2,7 @@
 
 本目录记录 CareerLens 中不可在编码阶段随意改动的架构决定。每条 ADR 写明选择、替代方案、风险、回滚方式和验证证据。
 
-建议先读 8 条核心决定（下表第一组），需要追溯某个机制时再按主题查其余条目。决策按编号保留，承接关系写在状态列（如 0022 由 0033 承接执行部分）。
+建议先读 8 条核心决定（下表第一组），需要追溯某个机制时再按主题查其余条目。决策按编号保留，执行边界的演进在对应 ADR 正文的关联与更新字段中说明。
 
 ## 核心决定（先读 8 条）
 
@@ -64,12 +64,12 @@
 | [0042](0042-saved-job-link-authority.md) | 岗位身份由 saved_job_id 决定，不用 JD 文本认领分析 | Accepted | 业务/一致性 |
 | [0043](0043-analysis-availability-projection.md) | 分析可用性由服务端统一投影，不靠表单比较猜测 | Accepted | 业务/一致性 |
 | [0044](0044-goal-plan-redaction-on-evidence-delete.md) | 单条 Evidence 删除时红删目标计划派生快照 | Accepted | 隐私/一致性 |
-| [0045](0045-consistency-c1-to-c5.md) |  C1–C5 全链路一致性收敛（首页决策、候选核实与证据边界） | Accepted | 产品一致性 |
+| [0045](0045-consistency-c1-to-c5.md) |  全链路一致性收敛（首页决策、候选核实与证据边界） | Accepted | 产品一致性 |
 | [0046](0046-resource-identity-and-browser-boundary.md) |  资源身份收敛与 Demo 静态边界 | Accepted | 交互/验收 |
-| [0047](0047-e-release-teaching-evaluation-boundary.md) |  E 批收口：版本状态、教学成果与合成评测边界 | Accepted | 发布/教学/评测 |
-| [0048](0048-final-gap-closure.md) | 规范终审缺口收口 | Accepted | 一致性/隐私 |
-| [0049](0049-final-wrap-up.md) |  业务闭环与门槛契约 | Accepted | 终验 |
-| [0050](0050-residual-acceptance.md) |  残余验收：三视口浏览器、规模基线与干净目录教学复核 | Accepted | 一致性/浏览器 |
+| [0047](0047-e-release-teaching-evaluation-boundary.md) |  版本状态、教学成果与合成评测边界 | Accepted | 发布/教学/评测 |
+| [0048](0048-final-gap-closure.md) | 快照生命周期与删除传播 | Accepted | 一致性/隐私 |
+| [0049](0049-final-wrap-up.md) |  业务闭环与门槛契约 | Accepted | 发布/门禁 |
+| [0050](0050-residual-acceptance.md) |  浏览器视口、规模基线与独立目录教学复核 | Accepted | 一致性/浏览器 |
 | [0051](0051-goal-level-execution-deferred.md) | 目标级执行系统范围 | Accepted | 产品范围 |
 
 ## 模型、评测与发布
@@ -77,7 +77,7 @@
 | 编号 | 决策 | 状态 | 对应阶段 |
 | --- | --- | --- | --- |
 | [0012](0012-m5-model-gateway-provider.md) |  M5 Agent Model Gateway 接入 OpenAI-compatible 流式供应商 | Accepted | M5 |
-| [0026](0026-model-provider-conformance.md) |  模型网关一致性服务器（真实 HTTP，非厂商验收） | Accepted | M5 |
+| [0026](0026-model-provider-conformance.md) |  模型网关一致性服务器 | Accepted | M5 |
 | [0040](0040-release-and-evaluation-boundary.md) | 发布与评测边界 | Accepted | 部署/评测 |
 
 ## 索引约定

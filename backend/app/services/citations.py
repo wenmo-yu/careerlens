@@ -53,7 +53,7 @@ def quote_span(content: str, quote: str) -> tuple[int, int] | None:
 
 
 def classify_claim(claim: str) -> str:
-    """C3: only factual claims are candidates for evidence verification."""
+    """Only factual claims are candidates for evidence verification."""
     text = str(claim or "").strip()
     if not text:
         return "fact"

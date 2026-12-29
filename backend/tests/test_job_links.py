@@ -1,4 +1,4 @@
-"""W0/A1 counterexamples: saved-job identity must not come from JD text."""
+"""Counterexamples: saved-job identity must not come from JD text."""
 
 from test_goal_overview import USER, _analyze, _job, _req, _seed
 

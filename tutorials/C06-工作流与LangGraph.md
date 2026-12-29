@@ -176,7 +176,7 @@ CareerLens 把「理解意图」单独做节点，因为它产出的意图会改
 | 这节课的词 | 项目里的对应 | 为什么这样选 |
 | --- | --- | --- |
 | State | `CareerState`（`TypedDict`） | 字段有类型，节点返回值可检查 |
-| Node | 五个函数节点 | 按「是否改变路径 / 是否需重试」切分 |
+| Node | 7 个函数节点 | 按「是否改变路径 / 是否需重试」切分 |
 | 条件边 | `route_intent`、`route_answer` | 纯函数判断，路径可复现 |
 | 停止 | 每个答复分支连到 `END` | 无无限循环，成本可控 |
 | Checkpointer | 独立框架示例使用 `InMemorySaver` | CareerLens 当前用 SQL 消息续接 |

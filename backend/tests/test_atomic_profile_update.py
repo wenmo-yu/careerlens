@@ -8,7 +8,7 @@ from app.services.profile_updates import decide_proposal
 
 
 async def test_approved_update_commits_evidence_and_profile_together(monkeypatch):
-    """F07 regression: evidence and profile changes share one transaction.
+    """Regression: evidence and profile changes share one transaction.
 
     If the profile-write phase fails, no 'user_correction' evidence may be left
     committed behind. This test forces a failure mid-approval and checks the DB.

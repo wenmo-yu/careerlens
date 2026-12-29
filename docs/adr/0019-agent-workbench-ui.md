@@ -17,9 +17,6 @@
 
 所有数据来自现有 API，不在前端维护第二份会话或事件权威。每轮提交生成稳定 `Idempotency-Key`；消息和审批通过 2.5 秒轮询刷新，关闭页面不会取消后台 Run。
 
-## 为什么不是完整桌面三栏
-
-
 ## 验证
 
 - `pnpm lint`、`pnpm test`、`pnpm build` 全部通过；主配置仍为 standalone。

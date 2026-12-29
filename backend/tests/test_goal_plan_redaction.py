@@ -1,4 +1,4 @@
-"""W0/A3: single-Evidence deletion must redact derived goal-plan snapshots."""
+"""Single-Evidence deletion must redact derived goal-plan snapshots."""
 
 from test_goal_overview import USER, _analyze, _goal, _job, _req, _seed
 

@@ -82,7 +82,7 @@ def _request_fingerprint(
     user_id: str, goal_id: str, weekly_hours: int, expected_digest: str,
     expected_goal_revision: int | None,
 ) -> str:
-    """B2: an idempotency key is bound to normalized request content."""
+    """An idempotency key is bound to normalized request content."""
     payload = {
         "user_id": user_id, "goal_id": goal_id, "weekly_hours": weekly_hours,
         "expected_digest": expected_digest,

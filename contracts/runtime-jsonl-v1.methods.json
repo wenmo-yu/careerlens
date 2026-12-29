@@ -56,6 +56,17 @@
       "result_schema": {"$ref": "runtime-jsonl-v1.schema.json#/$defs/gateway"},
       "idempotent": false,
       "errors": ["invalid_params"]
+    },
+    {
+      "name": "runtime.shutdown",
+      "direction": "scheduler_to_runtime",
+      "id_space": "s",
+      "required_params": [],
+      "optional_params": [],
+      "params_schema": {"type": "object", "additionalProperties": false},
+      "result_schema": {"type": "object", "required": ["stopping"], "properties": {"stopping": {"const": true}}},
+      "idempotent": false,
+      "errors": []
     }
   ],
   "methods": [
@@ -273,6 +284,12 @@
   ],
   "error_codes": [
     {
+      "code": "not_ready",
+      "emits_response": true,
+      "retryable": false,
+      "meaning": "尚未完成 runtime.bind 便提交 run.start；先绑定再重试。"
+    },
+    {
       "code": "invalid_frame",
       "emits_response": false,
       "retryable": false,
@@ -399,5 +416,5 @@
       "meaning": "Run 停在审批屏障，等待调度器回灌决定。"
     }
   ],
-  "events_rule": "事件种类必须先在本数组注册再发送；未注册种类或缺必填 payload 键时，实现必须报错而不是静默发送。"
+  "events_rule": "本数组适用于 M0 原型；生产事件种类见 agent-runtime-v1.json#/cli_events。事件种类必须先注册再发送；未注册种类或缺必填 payload 键时，实现必须报错而不是静默发送。"
 }

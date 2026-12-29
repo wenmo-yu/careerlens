@@ -2,6 +2,8 @@
   <img src="docs/assets/readme-banner.svg" alt="CareerLens：从零构建你的 AI Agent 项目" width="100%">
 </div>
 
+> 需要放大查看时可用[高清 PNG（2×）](docs/assets/readme-banner-2x.png)。
+
 <div align="center">
 
 **面向 AI Agent 实习与校招的开源工程实战项目**
@@ -118,7 +120,7 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 | 可靠运行时 | Run、Step、Event、幂等、租约、fencing | [后台任务与恢复](docs/phase-3-runtime.md) | [34 为什么需要 Run](tutorials/34-为什么需要Run长任务不可靠.md) · [36 幂等](tutorials/36-幂等同键返回同任务.md) · [37 租约与 fencing](tutorials/37-Worker租约与fencing.md) |
 | MCP 与权限 | 工具准入、白名单、审批、Windows 沙箱 | [接入、MCP 与安全](docs/integrations-and-security.md) | [50 MCP 与 ACP](tutorials/50-MCP服务与ACP对照.md) · [51 连接器准入](tutorials/51-MCP连接器准入.md) · [53 沙箱与攻击矩阵](tutorials/53-AppContainer沙箱与攻击矩阵.md) |
 | 评测 | 检索指标、回归测试、对照实验与数据集指纹 | [评测与运维](docs/evaluation-and-operations.md) | [55 做可复跑练习](tutorials/55-做一个别人能复跑的练习.md) · [57 面试题库互链](tutorials/57-面试题库互链.md) |
-| 前端体验与设计系统 | Next.js 16、React 19、Tailwind CSS v4、Radix UI 原语、Motion 交互、Lucide 图标、Sonner 通知、cmdk 命令面板、本地 Geist 字体；Warm Obsidian 深色 token、桌面优先布局与减少动效降级 | [界面导览](docs/showcase.md) · [前端源码](frontend/) | [48 把全部接进工作台](tutorials/48-把全部接进工作台.md) · [界面导览](https://wenmo-yu.github.io/careerlens/demo-case/) |
+| 前端体验与设计系统 | Next.js 16、React 19、Tailwind CSS v4、Radix UI 原语、Motion 交互、Lucide 图标、Sonner 通知、cmdk 命令面板、本地 Geist 字体；Warm Obsidian 深色 token、桌面优先布局与减少动效降级 | [界面导览](docs/showcase.md) · [前端源码](frontend/) | [48 把全部接进工作台](tutorials/48-把全部接进工作台.md) · [C18 桌面版与 daemon](tutorials/C18-桌面版与daemon.md) |
 | 全栈交付 | FastAPI、Next.js、Tailwind CSS、PostgreSQL、Docker、Tauri | [系统架构](docs/architecture.md) | [49 里程碑 M6 完整演示](tutorials/49-里程碑M6完整产品演示.md) · [54 里程碑 M7 与 daemon](tutorials/54-里程碑M7与daemon托盘.md) |
 
 ## 项目主线：58 课，9 个里程碑
@@ -152,6 +154,8 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 58 课结课后，教程不再给你下一课——接下来的问题是：**你想用它解决什么自己的问题？**
 
 [个人作品路线](tutorials/个人作品/README.md)给出一条完整链路：选题 → 建立个人项目与基线 → 设计开发 → 测试验收与效果对比 → 交付展示 → 写进简历。 想先看完整过程，可以读[个性化学习排期改造示范](tutorials/个人作品/示范-个性化学习排期.md)——它是示范而不是可抄的成品。A1–A8 是八类开放式方向，每项都分**教学项目路线**（在 `my-careerlens` 上重建机制）与**完整源码路线**（在 CareerLens 上做真实增量），并按 L1 基础实践 / L2 工程改造 / L3 进阶研究分三档深度。
+
+下表列出 5 个典型方向，A1–A8 的完整任务见[改造任务库](tutorials/个人作品/改造任务库.md)。
 
 | 方向 | 可以做成什么 | 交付物 |
 | --- | --- | --- |

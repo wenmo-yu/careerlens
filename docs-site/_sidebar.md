@@ -4,7 +4,7 @@
 - [贯穿项目骨架](examples/tutorials/course/README.md)
 - [四关互动实验（浏览器直接玩）](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/)
 
-- **概念预备篇 C01–C18（零基础先看，只用浏览器）**
+- **概念预备篇 C00–C18（零基础先看，只用浏览器）**
   - [概念篇说明](tutorials/C00-概念篇导读.md)
   - **Agent 与证据 C01–C05**
     - [C01 Agent 到底是什么](tutorials/C01-Agent到底是什么.md)

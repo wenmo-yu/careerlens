@@ -105,7 +105,7 @@ class Pool:
         return len(self.active()) < self.total_cap
 
     def warm_deficit(self) -> int:
-        return max(0, self.warm_target - len(self.warm()))
+        return max(0, min(self.warm_target, self.warm_max) - len(self.warm()))
 
     # ---- transitions -------------------------------------------------
     def prune_terminal(self) -> None:

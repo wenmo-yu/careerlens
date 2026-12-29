@@ -814,7 +814,7 @@ function QualityPanel({ evaluation, telemetry, busy, running, onEvaluate }: {
               <Metric label="Requirement Matching F1" value={evaluation?.requirement_matching_f1} />
             </div>
             {evaluation?.details.regression && <div className={`gate-strip ${evaluation.details.regression.status}`}><strong>{evaluation.details.regression.status === "passed" ? "PASS" : "FAIL"}</strong><span>{evaluation.details.regression.status === "passed" ? "全部核心指标达到冻结基线" : `${evaluation.details.regression.failures.length} 项指标未达到最低阈值`}</span></div>}
-            <p className="sample-note">{evaluation ? `${evaluation.metrics.case_count} 个场景 · ${evaluation.metrics.query_count} 个检索问题 · ${evaluation.metrics.claim_count} 个画像结论` : "开发基准用于持续回归；真实业务指标需另行扩充脱敏人工标注集后再引用。"} {evaluation?.dataset_name.includes("dev-benchmark") && "当前为合成开发基准，不代表真实用户准确率。"}</p>
+            <p className="sample-note">{evaluation ? `${evaluation.metrics.case_count} 个场景 · ${evaluation.metrics.query_count} 个检索问题 · ${evaluation.metrics.claim_count} 个画像结论` : "开发基准用于持续回归；生产场景指标基于脱敏标注集另行统计。"} {evaluation?.dataset_name.includes("dev-benchmark") && "当前为冻结开发基准，用于持续回归。"}</p>
           </div>
           <section className="telemetry-card" aria-label="模型请求观测">
             <span>MODEL OBSERVABILITY</span><h3>当前进程 · 最近请求</h3>

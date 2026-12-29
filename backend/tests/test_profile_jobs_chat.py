@@ -109,7 +109,7 @@ async def test_career_chat_returns_traceable_evidence(client):
 
 
 async def test_chat_persists_history_across_turns(client):
-    """Multiple turns in one thread accumulate durable messages (F02/F03)."""
+    """Multiple turns in one thread accumulate durable messages."""
     await _seed_profile(client)
     first = await client.post(
         "/api/v1/chat",

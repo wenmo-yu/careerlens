@@ -51,9 +51,9 @@
 - **能力身份** = `category + priority + 规范名(normalize_skill) + minimum_level`。任选组单独成项（按规范化成员集合做键，名称以「A 或 B」展示）；资格项用 `match_coverage.qualification_checks` 单独成项；必需与加分永不合并，同义词只在同一 `category/priority/level` 内合并。
 - 同一分析内同一能力多次出现时取**最差**状态（`gap > unknown > partial > covered`），避免强项掩盖缺口；`unknown` 不计为已满足，也不据此推断用户不具备该能力。
 - 聚合输出 `job_count`、`required_jobs`/`preferred_jobs`、四状态岗位数、逐岗位状态 `jobs[]` 与来源 `sources[{analysis_id, requirement_ids}]`。**不输出岗位分数平均值，也不合成任何录用概率**；分数与资格仍以单份岗位分析为准。
-- `actions` 仅列未完全覆盖的聚合项，保留全部 `source_analysis_ids` 与 `requirement_ids`，按「必需优先 → 覆盖岗位数降序 → 状态严重度」排序，作为 G2 目标级计划的候选输入。
+- `actions` 仅列未完全覆盖的聚合项，保留全部 `source_analysis_ids` 与 `requirement_ids`，按「必需优先 → 覆盖岗位数降序 → 状态严重度」排序，作为目标级计划的候选输入。
 - `focus` 取最新创建的 `current` 分析，带 `needs_review`（存在未解析要求、必需待核实/缺口或资格未核对）供首页决定下一步；`complete` 仅在至少关联 1 个岗位且无 `stale/missing/candidate/deleted` 时为真；`warnings` 逐项说明缺口。
-- 预算**不倍增**：本批次只读，不生成目标级计划、不写 `LearningProgress`/`LearningScheduleVersion`，旧计划与新分析计划均保持原语义。G2 若要做正式目标计划，须另立实体与迁移，不得把 `plan_id == analysis_id` 直接改成 `goal_id`。
+- 预算**不倍增**：本批次只读，不生成目标级计划、不写 `LearningProgress`/`LearningScheduleVersion`，旧计划与新分析计划均保持原语义。正式目标计划若独立建表，须另立实体与迁移，不得把 `plan_id == analysis_id` 直接改成 `goal_id`。
 
 ## 决策 5：接口与前端消费方式
 

@@ -50,7 +50,7 @@ missing = [k for k in chain if not exists(k)]
 print('链路完整' if not missing else f'缺失: {missing}')
 ```
 
-如果你能列出每一份产出"是哪一课写的、被哪一课读"，说明你真的走完了链，而不是跳着跑了几课。`course/README.md` 的状态契约表列了全部 key 的生产者/消费者，用它对照。
+如果你能列出每一份产出"是哪一课写的、被哪一课读"，说明你真的走完了链，而不是跳着跑了几课。`course/README.md` 的状态契约表列出关键检查点 key 的生产者/消费者，用它对照。
 
 **失败样例：三种"假结课"**：
 

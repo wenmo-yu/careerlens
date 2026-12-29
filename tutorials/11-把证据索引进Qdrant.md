@@ -108,10 +108,10 @@ def collection_phase(client, collection, fingerprint, dimension, ...):
 
 ## 第 3 块：本机实验——建索引 + 重建
 
-本项目有 reindex 端点。用合成教学账号跑一次（不碰真实数据）：
+本项目有 reindex 端点。用第 06–08 课已导入证据的合成教学账号跑一次（不碰真实数据）：
 
 ```bash
-curl -X POST http://localhost:8000/api/v1/evidence/reindex/course-08
+curl -X POST http://localhost:8000/api/v1/evidence/reindex/demo-user
 ```
 
 预期返回一个统计对象（字段以当前端点为准，返回 `status`、`backend` 与 `scheduled` 三个字段）。这个端点会：
@@ -125,8 +125,8 @@ curl -X POST http://localhost:8000/api/v1/evidence/reindex/course-08
 
 | user_id | 预期 |
 | --- | --- |
-| `course-08`（有证据） | 重建出 N 条索引 |
-| `course-empty`（无证据） | 返回 0 条，不报错 |
+| `demo-user`（有证据） | 重建出 N 条索引 |
+| `course-empty`（无证据） | 返回 404（No evidence found for this user） |
 
 ## 第 4 块：用户隔离——索引也不能跨用户
 

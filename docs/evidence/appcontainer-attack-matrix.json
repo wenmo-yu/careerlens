@@ -54,9 +54,8 @@
   "violations": [],
   "passed": true,
   "host": {
-    "os": "Windows 11",
-    "elevated": true,
-    "note": "loopback exemption needs elevation"
+    "os": "Windows",
+    "note": "loopback exemption requires an elevated host"
   },
   "matrix_version": 1
 }

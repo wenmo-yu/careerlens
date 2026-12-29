@@ -65,7 +65,7 @@ python -m unittest discover -s examples/tutorials/lesson-23-matching/tests
 
 ## MCP 与测评的额外练习
 
-- [读取实际报告的 MCP 客户端](read_mcp_report.py)按 [50 MCP 服务与 ACP 对照](../../tutorials/50-MCP服务与ACP对照.md)生成教学报告，再从工具与资源各读取一次。
+- [读取实际报告的 MCP 客户端](read_mcp_report.py)按 [C09 MCP 与 ACP](../../tutorials/C09-MCP与ACP.md) 生成教学报告，再从工具与资源各读取一次。
 - [四维合成答案](fixtures/work-style-neutral.json)与[两维六题量表](fixtures/my_scale.json)供 [20 自陈测评与约束](../../tutorials/20-自陈测评与约束.md)提交与校验。
 
 ## 合成夹具

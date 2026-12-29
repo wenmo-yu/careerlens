@@ -25,7 +25,7 @@
 - 绑定角色后触发：run 使用角色会话与 prompt，`payload.role.role_id` 正确，occurrence 有 `role_version`。
 - 角色被暂停/归档后触发返回冲突，不产生 run。
 - 未绑定角色的计划仍用原 prompt 与新建会话，`role_version` 为空。
-- 迁移 `b0c1d2e3f4a5` 加列，head 一致。
+- 迁移 `b0c1d2e3f4a5` 加列。
 
 ## 范围说明
 

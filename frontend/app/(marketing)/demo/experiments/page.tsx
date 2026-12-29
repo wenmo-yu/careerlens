@@ -3,12 +3,14 @@ import { ArrowRight } from "lucide-react";
 import { DemoExperiments } from "@/components/demo-experiments";
 import { PageBackdrop } from "@/components/marketing/backdrop";
 import { buttonVariants } from "@/components/ui/button";
+import { siteUrl } from "@/lib/site-metadata";
 import { siteHref } from "@/lib/workspace-routes";
 import { cn } from "@/lib/ui/cn";
 
 export const metadata: Metadata = {
   title: "四关互动实验 · CareerLens",
   description: "用虚构案例做证据判断、动态计分、开发者视角与 Agent 执行回放。",
+  openGraph: { url: `${siteUrl}/demo-case/demo/experiments/` },
 };
 
 export default function DemoExperimentsPage() {

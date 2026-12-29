@@ -3,7 +3,7 @@
 Complements docs-site/build.py (which already checks local link targets). This
 script checks what a link checker cannot:
 
-1. public tutorials/docs must not depend on repository-external private docs;
+1. public tutorials/docs must not reference documents outside the repository;
 2. source paths referenced as `backend/...`, `docs/...`, `tutorials/...`, etc.
    in inline code must exist;
 3. code fences that are explicitly non-runnable must carry a marker;
@@ -36,10 +36,9 @@ PATH_ALLOWLIST = (
     "backend/app/api/routes/career-workspace.tsx",  # historical task text only
 )
 PRIVATE_DOC_PATTERNS = (
-    "CareerLens教程",
-    "CareerLens面试问答",
-    "本地管理文档",
-    "工作区根目录",
+    r"(?:本地|仓库外).{0,6}(?:管理文档|台账|导航|方案)",
+    r"AI\s*(?:查阅|上下文|CONTEXT)",
+    r"(?:[A-Za-z]:/work|[A-Za-z]:/Users/)",
 )
 
 
@@ -209,7 +208,7 @@ def check_state_contract() -> list[str]:
 
 def check_retrieval_contract() -> list[str]:
     """Current retrieval fallback is three-way RRF, not a 0.45/0.55/0.25
-    weighted sum (changed in 0514687). Outdated wording may only survive in
+    weighted sum. Outdated wording may only survive in
     the explicitly archived legacy directory, never in current tutorials."""
     problems: list[str] = []
     hybrid = ROOT / "backend/app/retrieval/hybrid.py"

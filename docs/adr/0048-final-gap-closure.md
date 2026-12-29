@@ -1,4 +1,4 @@
-# 0048. 规范终审缺口收口
+# 0048. 快照生命周期与删除传播
 
 - 状态：Accepted
 - 日期：2026-12-16
@@ -7,12 +7,12 @@
 ## 本轮补齐的真实缺口
 
 1. **先分析、后收藏建立精确关联**：`SavedJobCreate.analysis_id` 为可选字段；保存时只在该分析属于同一用户、未脱敏且 JD digest 与收藏一致时写入 `JobAnalysis.saved_job_id`。已有关联不被覆盖，JD 不一致返回 422；前端 `handleSaveJob` 只传当前且未变化的 `analysis.id`。反例测试覆盖保存后详情来源与对比归属。
-2. **快照生命周期收口**：
+2. **快照生命周期**：
    - `list_plans()` 每次按需计算当前 digest，输出 `source_status(current/source_changed/redacted/archived)` 与 `can_reconfirm`；来源变化不自动改写旧快照，只提供重新预览。
    - UI 展示版本历史、状态、来源岗位入口、归档按钮与重新预览入口；保留既有 `archive_plan()` 的 CAS 与历史不可变语义。
    - 预算 stage 增加 `saved_job_ids`，使快照详情能打开来源岗位；`estimate_basis` 仍标明工时来自有效排期还是原始学习路径。
    - 术语保持 `goal_budget_snapshot / executable=false`；`LearningProgress.plan_id` 仍指向 JobAnalysis，不引入多态外键。功能默认关闭。
-3. **C2 候选核实的删除传播**：单条 Evidence 删除时，引用它的 `RequirementReviewDecision` 标记为 `withdrawn`、记录原因并递增 revision；分析被红删后详情不可访问，隐私导出可核验撤销状态。候选记录不写画像、不保存原文副本。
+3. **候选核实的删除传播**：单条 Evidence 删除时，引用它的 `RequirementReviewDecision` 标记为 `withdrawn`、记录原因并递增 revision；分析被红删后详情不可访问，隐私导出可核验撤销状态。候选记录不写画像、不保存原文副本。
 
 ## 与规范设计差异
 

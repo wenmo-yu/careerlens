@@ -72,6 +72,7 @@ try {
         throw "MCP accepted an unauthenticated request"
     }
     catch {
+        if ($null -eq $_.Exception.Response) { throw }
         $statusCode = [int]$_.Exception.Response.StatusCode
         if ($statusCode -ne 401) { throw }
     }

@@ -34,17 +34,15 @@ ASSET_SUFFIXES = {".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp"}
 # 站点壳里本来就有的文件，直接复制
 SHELL_FILES = [
     "index.html", "mermaid-docsify.js", "foundations-lab.html",
-    "_sidebar.md", "_coverpage.md", ".nojekyll",
+    "_sidebar.md", ".nojekyll",
 ]
 SHELL_DIRS = ["vendor"]
-SITE_NAVIGATION = {"tutorials/从这里开始.md", "_sidebar.md", "_coverpage.md"}
+SITE_NAVIGATION = {"tutorials/从这里开始.md", "_sidebar.md"}
 MARKDOWN_LINK = re.compile(r"(!?)\[([^\]]*)\]\(([^)]+)\)")
 
 # 绝不进站点的东西
 DENY_NAMES = {".env", ".env.example", ".env.production.example"}
 DENY_PARTS = {".git", "node_modules", "__pycache__", ".venv", ".cache"}
-# No directories are excluded from the default site build.
-SKIP_PREFIXES = ()
 
 
 def github_url(rel_path: str, sha: str) -> str:
@@ -80,8 +78,6 @@ def copy_sources(out: Path) -> None:
                 continue
             rel = src.relative_to(ROOT)
             if any(p in DENY_PARTS for p in rel.parts) or src.name in DENY_NAMES:
-                continue
-            if rel.as_posix().startswith(SKIP_PREFIXES):
                 continue
             if src.suffix.lower() in ASSET_SUFFIXES or src.suffix.lower() == ".md":
                 dst = out / rel

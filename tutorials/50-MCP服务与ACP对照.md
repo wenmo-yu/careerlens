@@ -43,7 +43,7 @@ print('接上 M6：功能完整，开始讲受控执行')
 | 画像与岗位 | `get_user_profile`、`list_job_analyses`、`analyze_job_description` | 读画像、列岗位、分析 JD |
 | 报告 | `generate_career_report`、`list_career_reports`、`get_career_report` | 生成/列/读报告 |
 
-（不同工具要求不同 scope：读类要 `read`，导入类要 `write`，生成报告同样需要 `write` 权限。）每个工具第一件事都是：
+（不同工具要求不同 scope：读类要 `read`，导入类要 `write`，生成报告同样需要 `write` 权限。）以读类工具为例，进入业务前先校验：
 
 ```python
 principal = await _authorized_principal(user_id, "read")
@@ -74,7 +74,7 @@ async def _authorized_principal(user_id: str, required_scope: str) -> Principal:
 三个关键点：
 
 1. **身份绑定**（`token.subject != user_id` 就拒）——工具参数里的 `user_id` 不是权限来源，它必须和已鉴权 token 的 subject 一致。这和第 28 课"身份不来自模型"是同一原则：调用方说"我是 user A"没用，token 说了才算。
-2. **scope 校验**——`required_scope` 不在 token scopes 里就拒；`manage` 是万能 scope（第③课的"不自动获得 manage"就是指这个）。
+2. **scope 校验**——`required_scope` 不在 token scopes 里就拒；`manage` 是万能 scope（第 1 块的"不自动获得 manage"就是指这个）。
 3. **stdio 特殊放行**——本地开发用的 stdio 传输、非生产环境、且 auth 全禁用时，才允许固定 user 免 token；生产环境这条短路不存在。这是"本地可复现、生产严格"的平衡。
 
 鉴权通过后，工具还要查数据库确认资源属于这个用户（`get_evidence` 里的 `item.user_id != user_id` 再挡一次），并写审计记录（`_commit_audit`）。**身份、scope、资源归属、审计**四层都在。

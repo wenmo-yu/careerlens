@@ -14,7 +14,7 @@ HTTP 问答        会话恢复        dense 可选      事件可观察      �
 | B1 | Agent + FastAPI | `POST /api/sessions/{id}/ask`、参数校验、错误码 | 仅本机绑定，无鉴权/限流 |
 | B2 | SQLite 持久化 | 新建会话、按 `seq` 恢复消息、证据表 | 独立教学库，不接生产库 |
 | B3 | 检索适配 | 默认词法；显式配置后切换 embedding | 不做索引工程或混合排序 |
-| B4 | SSE | `model` / `tool` / `turn_end` 事件 | 简化流，不承诺断线重放 |
+| B4 | SSE | `model` / `tool` / `turn_end` 事件 | 简化流，仅实现顺序投递 |
 | B5 | MCP | stdio JSON-RPC、只读工具白名单 | 禁止 shell/文件/任意网络 |
 | B6 | Docker | 容器启动、数据卷 | 需在具备 Docker 的环境运行 |
 
@@ -151,6 +151,7 @@ docker run --rm -p 127.0.0.1:8100:8100 -v bridge-data:/data careerlens-bridge
 python -m unittest discover -s examples/tutorials/course/bridge/tests -v
 
 # 装了 requirements.txt：35 项全跑（仅标准库时跳过 FastAPI 相关 5 项）
+pip install -r examples/tutorials/course/bridge/requirements.txt
 python -m unittest discover -s examples/tutorials/course/bridge/tests -v
 ```
 

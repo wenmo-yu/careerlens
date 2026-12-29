@@ -184,9 +184,9 @@ query → Dense 向量 ─┐
 
 **2. 系统位置**：主要用在异步任务路径，不在对话主链路；对话侧是固定关键词路由，不是多 Agent。
 
-**3. 核心设计**：固定映射的 specialist + Coordinator（见 `runtime/agents.py`、`runtime/agent/multi.py`、`roles.py`），专才只看白名单工具、有预算、结果投影后回传。**受控分工，不是自主多 Agent 协作。**
+**3. 核心设计**：固定映射的 specialist + Coordinator（见 `runtime/agents.py`、`runtime/agent/multi.py`、`runtime/agent/roles.py`），专才只看白名单工具、有预算、结果投影后回传。**受控分工，不是自主多 Agent 协作。**
 
-**4. 源码顺序**：`runtime/agents.py` → `runtime/agent/multi.py` → `roles.py`（角色与白名单）→ `context.py`（上下文边界）→ 结果回传。
+**4. 源码顺序**：`runtime/agents.py` → `runtime/agent/multi.py` → `runtime/agent/roles.py`（角色与白名单）→ `context.py`（上下文边界）→ 结果回传。
 **局部收敛**：调度器的两条 CLI 启动路径现在共用纯函数 `_agent_env(settings)` 构造 10 个无密钥环境变量；`_cli_env` / `_sandbox_cli_env` 仍是 facade，租约、取消、恢复与事务未动（[ADR 0038](adr/0038-evidence-driven-source-convergence.md)）。
 
 **5. 真实 vs 教学**：完整项目有父子任务、角色白名单、预算与投影；教学版没有多 Agent，只有一个线性回路。
@@ -297,7 +297,7 @@ Tauri Host(窗口/文件) ─IPC─ daemon(进程监督) ─JSONL RPC─ Agent C
 
 **8. 最小实验**：固定数据集与参数，跑原版基线 → 改一个变量（如分块长度）→ 用同一数据集再跑 → 填对照表。见[评测实验](./evaluation-experiments.md)。
 
-**9. 面试追问**：怎么用评测证明一次改造有效？为什么不能提前填数据？合成集指标能代表真实准确率吗？
+**9. 面试追问**：怎么用评测证明一次改造有效？为什么不能提前填数据？合成集指标的适用范围是什么？
 
 **10. 可改造**：见[评测实验](./evaluation-experiments.md)与[A4/A6](../tutorials/个人作品/改造任务库.md)。
 

@@ -373,6 +373,27 @@ export default function ArchitecturePage() {
           </div>
         </Reveal>
       </section>
+
+      <section className="mx-auto w-full max-w-[1200px] px-6 pb-14">
+        <div className="rounded-[24px] border border-line bg-surface/70 p-8">
+          <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">GO DEEPER</span>
+          <h2 className="m-0 mt-3 font-sans text-[24px] font-semibold text-ink">继续深入</h2>
+          <p className="m-0 mt-3 text-sm leading-relaxed text-ink-2">
+            想动手验证上面这些内容，按对应在线教程课程继续：
+          </p>
+          <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <li><a href="https://wenmo-yu.github.io/careerlens/#/tutorials/27-%E7%8A%B6%E6%80%81%E5%9B%BE%E4%B8%8E%E8%B7%AF%E7%94%B1.md" target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-4 hover:underline">27 状态图与路由 ↗</a></li>
+            <li><a href="https://wenmo-yu.github.io/careerlens/#/tutorials/12-%E6%B7%B7%E5%90%88%E6%A3%80%E7%B4%A2DenseSparse%E4%B8%8ERRF.md" target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-4 hover:underline">12 混合检索与 RRF ↗</a></li>
+            <li><a href="https://wenmo-yu.github.io/careerlens/#/tutorials/34-%E4%B8%BA%E4%BB%80%E4%B9%88%E9%9C%80%E8%A6%81Run%E9%95%BF%E4%BB%BB%E5%8A%A1%E4%B8%8D%E5%8F%AF%E9%9D%A0.md" target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-4 hover:underline">34 为什么需要 Run ↗</a></li>
+            <li><a href="https://wenmo-yu.github.io/careerlens/#/tutorials/48-%E6%8A%8A%E5%85%A8%E9%83%A8%E6%8E%A5%E8%BF%9B%E5%B7%A5%E4%BD%9C%E5%8F%B0.md" target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-4 hover:underline">48 把全部接进工作台 ↗</a></li>
+          </ul>
+          <p className="m-0 mt-5 text-sm text-muted">
+            <a href="https://wenmo-yu.github.io/careerlens/#/tutorials/C00-%E6%A6%82%E5%BF%B5%E7%AF%87%E5%AF%BC%E8%AF%BB.md" target="_blank" rel="noreferrer" className="font-medium text-brand underline-offset-4 hover:underline">在线教程导读 ↗</a>
+             · 
+            <a href={siteHref("/learn")} className="font-medium text-brand underline-offset-4 hover:underline">查看学习路线</a>
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

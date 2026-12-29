@@ -20,9 +20,6 @@
 
 调用方 scope 不从模型或请求体读取：绑定令牌的 run 以该令牌 `scopes` 为上限（只读令牌无法访问 write/manage connector）；无令牌的本地 CLI 会话视为用户本人操作，保留其自有 connector 的完整 scope。
 
-## 为什么先冻结准入层
-
-
 ## 验证
 
 - 注册后状态为 `registered`，`admit()` 返回 `connector_disabled`。

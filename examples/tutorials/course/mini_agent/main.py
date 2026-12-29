@@ -84,17 +84,20 @@ def main(argv: list[str] | None = None) -> int:
         print("输入问题（空行或 Ctrl+C 退出）。")
         questions = iter(lambda: input("> "), "")  # type: ignore[assignment]
 
-    for question in questions:
-        if not question.strip():
-            break
-        result = agent.ask(question)
-        print(f"\n答复：{result.answer}")
-        print(
-            f"[turns={result.turns} tool_calls={','.join(result.tool_calls) or '-'} "
-            f"stopped_by={result.stopped_by}]"
-        )
-        if args.question:
-            break
+    try:
+        for question in questions:
+            if not question.strip():
+                break
+            result = agent.ask(question)
+            print(f"\n答复：{result.answer}")
+            print(
+                f"[turns={result.turns} tool_calls={','.join(result.tool_calls) or '-'} "
+                f"stopped_by={result.stopped_by}]"
+            )
+            if args.question:
+                break
+    except KeyboardInterrupt:
+        print()
     return 0
 
 

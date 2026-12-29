@@ -211,7 +211,7 @@ def analysis_availability(
     *,
     source_status: str = "unlinked",
 ) -> dict:
-    """A2: one read projection for content freshness and operation capability."""
+    """One read projection for content freshness and operation capability."""
     current = job_analysis_is_current(analysis, profile, valid_ids, freshness, live_ids)
     reasons = snapshot_disagreements(
         (analysis.report or {}).get("input_snapshot"), analysis, freshness,

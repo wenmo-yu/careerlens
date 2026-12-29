@@ -17,7 +17,7 @@ export function SiteFooter() {
       <nav className="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="页脚导航">
         <a href={siteHref("/demo")} className="transition-colors hover:text-brand">案例体验</a>
         <a href={siteHref("/architecture")} className="transition-colors hover:text-brand">系统设计</a>
-        <a href={siteHref("/start")} className="transition-colors hover:text-brand">快速开始</a>
+        <a href={siteHref("/start")} className="transition-colors hover:text-brand">本地使用</a>
         <a
           href="https://github.com/wenmo-yu/careerlens"
           target="_blank"
