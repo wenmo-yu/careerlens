@@ -8,11 +8,11 @@ import { SpotlightCard } from "@/components/motion/spotlight-card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { caseMatches, caseScore, demoStory } from "@/lib/demo-story";
-import { siteUrl } from "@/lib/site-metadata";
+import { sharedOpenGraph, siteUrl } from "@/lib/site-metadata";
 import { caseGuide, siteHref } from "@/lib/workspace-routes";
 import { cn } from "@/lib/ui/cn";
 
-export const metadata: Metadata = { title: "林澈案例 · CareerLens", openGraph: { url: `${siteUrl}/demo-case/` } };
+export const metadata: Metadata = { title: "林澈案例 · CareerLens", openGraph: { ...sharedOpenGraph, url: `${siteUrl}/demo-case/` } };
 
 const openItems = caseMatches.filter(
   (item) => item.status === "unknown" || item.status === "gap",

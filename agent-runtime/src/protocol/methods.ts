@@ -18,7 +18,8 @@ export type ErrorCode =
   | "run_busy"
   | "stale_generation"
   | "handler_error"
-  | "runtime_closed";
+  | "runtime_closed"
+  | "not_ready";
 
 export interface RuntimeErrorBody {
   code: ErrorCode;
@@ -96,6 +97,7 @@ export const RETRYABLE: Readonly<Record<ErrorCode, boolean>> = {
   stale_generation: false,
   handler_error: false,
   runtime_closed: true,
+  not_ready: false,
 };
 
 export function lookupMethod(name: string): MethodSpec | undefined {
