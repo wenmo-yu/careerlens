@@ -273,6 +273,8 @@ cd careerlens
 docker compose up -d --build
 ```
 
+默认组合无需密钥即可用上两阶段重排、岗位原文线索核实与持久 Agent（scheduler + 每会话 CLI，离线 Demo 模型）；切到真实语义检索与模型只需套用 [deploy/profiles](deploy/profiles/README.md) 中的 learning / full 模板。
+
 启动后打开 [本机首页](http://localhost:3000/) 进入虚构案例，或直接进[职业工作台](http://localhost:3000/workspace)；接口调试用 [Swagger](http://localhost:8000/docs)。零容器启动、持久 Agent 与模型配置见 [API 与配置](docs/api-and-configuration.md#本地启动)。
 
 ### Windows 桌面

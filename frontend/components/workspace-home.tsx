@@ -7,8 +7,8 @@ import { ApiError, archiveGoalPlan, confirmGoalPlan, describeApiError, getGoalOv
   type CareerGoal, type CareerReport, type GoalOverview, type GoalPlan, type GoalRequirementStatus,
   type JobAnalysis, type JobApplication, type LearningProgressEntry, type LearningSchedule,
   type Profile, type ScheduleDraft } from "@/lib/api";
-import { recordGuideStep } from "@/lib/demo-guide";
-import { siteHref, type WorkspacePane } from "@/lib/workspace-routes";
+import { recordGuideStep, useCaseGuide } from "@/lib/demo-guide";
+import { caseGuide, caseGuideHref, siteHref, type WorkspacePane } from "@/lib/workspace-routes";
 
 const REQUIREMENT_STATUS_LABEL: Record<GoalRequirementStatus, string> = {
   covered: "已有证据支持", partial: "部分支持", unknown: "待核实", gap: "已确认缺口",
@@ -281,6 +281,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
           : "从已有的经历和目标继续。你也可以从当前最想解决的问题开始。"}</p></div>
       {caseMode && <a className="secondary dashboard-guide" href={siteHref("/demo/guide")}>查看案例引导</a>}
     </div>
+    {caseMode && <CaseHomeProgress />}
     <div className="dashboard-grid">
       <div className="dashboard-goal-select">
         <label>当前关注目标<select value={activeGoalId} disabled={!goals}
@@ -496,4 +497,28 @@ function ScheduleStages({ stages }: { stages: LearningSchedule["stages"] }) {
   return <ol>{stages.map((row) => <li key={`${row.stage}:${row.skill}`}>
     {row.skill} · 第 {row.start_week ?? row.stage} 周起 · {row.weeks} 周 / {row.estimated_hours ?? "未记录"} 小时
   </li>)}</ol>;
+}
+
+function CaseHomeProgress() {
+  const receipts = useCaseGuide();
+  const done = caseGuide.filter(({ id }) => receipts[id]?.status === "done").length;
+  const next = caseGuide.find(({ id }) => receipts[id]?.status !== "done" && receipts[id]?.status !== "skipped");
+  return (
+    <section className="dashboard-card dashboard-case-progress" aria-label="案例引导进度">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <small>案例引导 {done} / {caseGuide.length}</small>
+          <h2 className="m-0 mt-1">{next ? `下一步：${next.title}` : "六步已走完，可以继续自由探索"}</h2>
+          <p className="m-0 mt-1">{next ? next.task : "回到案例引导查看每一步状态，或用自己的资料开始。"}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {next && <a href={caseGuideHref(next.pane)}>进入下一步</a>}
+          <a href={siteHref("/demo/guide")} className="secondary">查看全部步骤</a>
+        </div>
+      </div>
+      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-3" aria-hidden="true">
+        <div className="h-full rounded-full bg-brand" style={{ width: `${(done / caseGuide.length) * 100}%` }} />
+      </div>
+    </section>
+  );
 }

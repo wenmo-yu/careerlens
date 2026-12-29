@@ -149,10 +149,23 @@ export function openWorkspacePane(pane: WorkspacePane, details?: {
 }
 
 export const caseGuide = [
-  { id: "evidence", pane: "profile", title: "核对一条经历", task: "打开一条示例经历的原文，核对林澈实际做过什么。" },
-  { id: "job", pane: "matching", title: "判断一个岗位", task: "展开一条待核实或确认缺口的理由。" },
-  { id: "schedule", pane: "growth", title: "安排学习", task: "预览并保存一个排期版本。你也可以选一项实践任务。" },
-  { id: "report", pane: "report", title: "带走报告", task: "下载一份已保存的 Markdown 报告。" },
-  { id: "resume", pane: "dossier", title: "检查简历", task: "从产出预览打开已保存的个人简历版本。" },
-  { id: "followup", pane: "applications", title: "记录下一次跟进", task: "新建或更新一条虚构投递，查看保存后的跟进日期。" },
+  { id: "evidence", pane: "profile", title: "核对一条经历", task: "打开一条示例经历的原文，核对林澈实际做过什么。",
+    lesson: { label: "06 写入第一条证据", href: "https://wenmo-yu.github.io/careerlens/#/tutorials/06-%E5%86%99%E5%85%A5%E7%AC%AC%E4%B8%80%E6%9D%A1%E8%AF%81%E6%8D%AE.md" } },
+  { id: "job", pane: "matching", title: "判断一个岗位", task: "展开一条待核实或确认缺口的理由。",
+    lesson: { label: "23 匹配分与缺口", href: "https://wenmo-yu.github.io/careerlens/#/tutorials/23-%E5%8C%B9%E9%85%8D%E5%88%86%E4%B8%8E%E7%BC%BA%E5%8F%A3.md" } },
+  { id: "schedule", pane: "growth", title: "安排学习", task: "预览并保存一个排期版本。你也可以选一项实践任务。",
+    lesson: { label: "24 学习排期改一个变量看计划怎么变", href: "https://wenmo-yu.github.io/careerlens/#/tutorials/24-%E5%AD%A6%E4%B9%A0%E6%8E%92%E6%9C%9F%E6%94%B9%E4%B8%80%E4%B8%AA%E5%8F%98%E9%87%8F%E7%9C%8B%E8%AE%A1%E5%88%92%E6%80%8E%E4%B9%88%E5%8F%98.md" } },
+  { id: "report", pane: "report", title: "带走报告", task: "下载一份已保存的 Markdown 报告。",
+    lesson: { label: "49 里程碑 M6 完整演示", href: "https://wenmo-yu.github.io/careerlens/#/tutorials/49-%E9%87%8C%E7%A8%8B%E7%A2%91M6%E5%AE%8C%E6%95%B4%E4%BA%A7%E5%93%81%E6%BC%94%E7%A4%BA.md" } },
+  { id: "resume", pane: "dossier", title: "检查简历", task: "从产出预览打开已保存的个人简历版本。",
+    lesson: { label: "56 讲清楚这个项目", href: "https://wenmo-yu.github.io/careerlens/#/tutorials/56-%E8%AE%B2%E6%B8%85%E6%A5%9A%E8%BF%99%E4%B8%AA%E9%A1%B9%E7%9B%AE.md" } },
+  { id: "followup", pane: "applications", title: "记录下一次跟进", task: "新建或更新一条虚构投递，查看保存后的跟进日期。",
+    lesson: { label: "49 里程碑 M6 完整演示", href: "https://wenmo-yu.github.io/careerlens/#/tutorials/49-%E9%87%8C%E7%A8%8B%E7%A2%91M6%E5%AE%8C%E6%95%B4%E4%BA%A7%E5%93%81%E6%BC%94%E7%A4%BA.md" } },
 ] as const;
+
+export function caseGuideHref(pane: (typeof caseGuide)[number]["pane"]) {
+  const target = new URL(workspaceHref(pane), "http://localhost");
+  target.searchParams.set("demo", "1");
+  target.searchParams.set("guide", "1");
+  return target.pathname + target.search;
+}

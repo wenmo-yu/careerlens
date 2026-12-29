@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useCaseGuide } from "@/lib/demo-guide";
 import {
   caseGuide,
+  caseGuideHref,
   readWorkspaceLocation,
   siteHref,
   subscribeWorkspaceLocation,
@@ -40,7 +41,7 @@ export default function DemoGuide() {
         <p className="m-0 mt-5 max-w-[680px] text-[16px] leading-[1.8] text-ink-2">
           {complete
             ? "你可以继续查看刚保存的案例资料、用自己的材料开始，或跟着源码课程复现整个过程。"
-            : "下面六步会带你使用同一份林澈案例。每一步都可以回到上一步，或切换为自由探索。"}
+            : "点击任意一步直接进入对应的工作区，跟着同一份林澈案例走完证据、岗位、排期、报告与投递；随时可以回到这里查看进度。"}
         </p>
 
         {complete && (
@@ -69,19 +70,19 @@ export default function DemoGuide() {
             const statusLabel =
               status === "done" ? "已体验" : status === "skipped" ? "已跳过" : "未体验";
             return (
-              <li
-                key={step.id}
-                className="flex items-start gap-4 rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)]"
-              >
-                <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-paper font-mono text-[12px] font-semibold text-paper-ink">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="m-0 font-sans text-[17px] font-semibold tracking-[-0.01em] text-ink">
-                      {step.title}
-                    </h2>
-                    {complete && (
+              <li key={step.id}>
+                <a
+                  href={caseGuideHref(step.pane)}
+                  className="flex items-start gap-4 rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)] transition-colors hover:border-brand/60 hover:bg-surface-2"
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-paper font-mono text-[12px] font-semibold text-paper-ink">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="m-0 font-sans text-[17px] font-semibold tracking-[-0.01em] text-ink">
+                        {step.title}
+                      </h2>
                       <Badge
                         tone={status === "done" ? "strong" : status === "skipped" ? "neutral" : "unknown"}
                       >
@@ -94,10 +95,11 @@ export default function DemoGuide() {
                         )}
                         {statusLabel}
                       </Badge>
-                    )}
+                    </div>
+                    <p className="m-0 mt-1.5 text-sm leading-relaxed text-muted">{step.task}</p>
+                    <p className="m-0 mt-2 text-xs text-brand">进入这一步 <span aria-hidden="true">→</span></p>
                   </div>
-                  <p className="m-0 mt-1.5 text-sm leading-relaxed text-muted">{step.task}</p>
-                </div>
+                </a>
               </li>
             );
           })}

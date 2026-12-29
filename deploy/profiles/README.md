@@ -1,10 +1,10 @@
 # CareerLens 运行组合（三档模板）
 
-这三份是**组合示例**，不是新的配置系统：每一行都使用仓库已有的环境变量，靠 Docker Compose 现有的 `${VAR:-默认值}` 覆盖机制生效。默认 `docker compose up` 行为不变。
+这三份是**组合示例**，不是新的配置系统：每一行都使用仓库已有的环境变量，靠 Docker Compose 现有的 `${VAR:-默认值}` 覆盖机制生效。默认 `docker compose up` 已开启两阶段重排、原文线索核实与持久 Agent，并保持离线 Demo 模型与 Hash 检索。
 
 | 文件 | 目标 | 真实能力 | 不要期待 |
 | --- | --- | --- | --- |
-| [`demo.env.example`](demo.env.example) | 无密钥、最快启动 | 确定性规则、Hash/词法检索、现有工作台 | 真实模型推理质量 |
+| [`demo.env.example`](demo.env.example) | 无密钥、最快启动 | 确定性规则、Hash/词法检索、两阶段重排、原文线索核实与持久 Agent | 真实模型推理质量 |
 | [`learning.env.example`](learning.env.example) | 真实 LLM + 真实 Embedding | 可对比语义检索、模型工具调用 | 所有供应商/硬件都兼容 |
 | [`full.env.example`](full.env.example) | 语义检索 + 重排 + 持久 Agent | 现有完整系统能力 | 生产 SLO 已验收、所有高阶功能必须开 |
 
@@ -31,7 +31,7 @@ docker compose -f docker-compose.yml -f docker-compose.qwen.yml up -d --build
 4. Compose 文件里的 `${VAR:-默认值}` 默认值；
 5. 应用侧 `backend/app/core/config.py` 的字段默认值。
 
-API、Worker、MCP 使用**同一份** `.env`/环境；`docker-compose.qwen.yml` 已把三个服务都指向 Qdrant + Qwen，避免只改 API 而 Worker 仍用 Hash。
+API、Worker、Scheduler、MCP 使用**同一份** `.env`/环境；`docker-compose.qwen.yml` 已把三个服务都指向 Qdrant + Qwen，避免只改 API 而 Worker 仍用 Hash。
 
 ## 启动后怎么核对「真的在用」
 

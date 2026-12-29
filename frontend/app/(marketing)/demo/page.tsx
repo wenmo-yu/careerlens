@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight, ArrowUpRight, FileText, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { PageBackdrop, SoftGlow } from "@/components/marketing/backdrop";
 import { EvidenceStatusBadge } from "@/components/marketing/evidence-badge";
 import { CountUp } from "@/components/motion/count-up";
@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { caseMatches, caseScore, demoStory } from "@/lib/demo-story";
 import { sharedOpenGraph, siteUrl } from "@/lib/site-metadata";
-import { caseGuide, siteHref } from "@/lib/workspace-routes";
+import { caseGuide, caseGuideHref, siteHref } from "@/lib/workspace-routes";
 import { cn } from "@/lib/ui/cn";
 
 export const metadata: Metadata = { title: "林澈案例 · CareerLens", openGraph: { ...sharedOpenGraph, url: `${siteUrl}/demo-case/` } };
@@ -133,51 +133,47 @@ export default function DemoPage() {
               INSIDE THE CASE
             </span>
             <h2 className="m-0 mt-3 font-sans text-[clamp(24px,2.6vw,34px)] font-semibold leading-tight tracking-[-0.02em] text-ink">
-              案例里有什么
+              六步走完：从证据到投递
             </h2>
           </div>
           <p className="m-0 hidden max-w-[340px] text-sm leading-relaxed text-muted lg:block">
-            每一步都使用同一份虚构资料，从证据一路走到投递记录。
+            每一步都用同一份虚构资料，点任意一步直接进入对应工作区。
           </p>
         </div>
-        <Reveal className="grid grid-cols-2 gap-4">
-          <SpotlightCard className="p-6">
-            <div className="flex items-center justify-between">
-              <span className="grid size-10 place-items-center rounded-xl border border-line bg-surface-2 text-brand">
-                <Search className="size-[18px]" aria-hidden="true" />
-              </span>
-              <Badge tone="paper">01</Badge>
-            </div>
-            <h3 className="m-0 mt-5 font-sans text-[20px] font-semibold text-ink">先看证据，再下判断</h3>
-            <p className="m-0 mt-2 text-sm leading-relaxed text-ink-2">
-              对照原文理解为什么有些技能已经有依据，有些还需核实。
-            </p>
+        <Reveal className="grid grid-cols-3 gap-3">
+          {caseGuide.map((step, index) => (
             <a
-              href={siteHref("/workspace/profile?demo=1")}
-              className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
+              key={step.id}
+              href={caseGuideHref(step.pane)}
+              className="flex flex-col rounded-[18px] border border-line bg-surface p-5 transition-colors hover:border-brand/60 hover:bg-surface-2"
             >
-              打开案例画像 <ArrowUpRight className="size-3.5" aria-hidden="true" />
-            </a>
-          </SpotlightCard>
-          <SpotlightCard className="p-6">
-            <div className="flex items-center justify-between">
-              <span className="grid size-10 place-items-center rounded-xl border border-line bg-surface-2 text-brand">
-                <FileText className="size-[18px]" aria-hidden="true" />
+              <span className="font-mono text-xs font-semibold text-brand">
+                {String(index + 1).padStart(2, "0")}
               </span>
-              <Badge tone="paper">02</Badge>
-            </div>
-            <h3 className="m-0 mt-5 font-sans text-[20px] font-semibold text-ink">把分析用在下一步</h3>
-            <p className="m-0 mt-2 text-sm leading-relaxed text-ink-2">
-              根据投入时间调整计划，下载报告，试着保存一次投递跟进。
-            </p>
-            <a
-              href={siteHref("/workspace/jobs?demo=1")}
-              className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
-            >
-              查看案例岗位 <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              <h3 className="m-0 mt-3 font-sans text-[17px] font-semibold text-ink">{step.title}</h3>
+              <p className="m-0 mt-2 flex-1 text-sm leading-relaxed text-muted">{step.task}</p>
+              <span className="mt-4 text-xs text-brand">进入这一步 <span aria-hidden="true">→</span></span>
             </a>
-          </SpotlightCard>
+          ))}
         </Reveal>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <a href={caseGuideHref("profile")} className={buttonVariants({ variant: "primary", size: "lg" })}>
+            从第 1 步开始
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </a>
+          <a
+            href={siteHref("/demo/guide")}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
+          >
+            查看案例引导 <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          </a>
+          <a
+            href={siteHref("/workspace/jobs?demo=1")}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
+          >
+            查看案例岗位 <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          </a>
+        </div>
       </section>
     </main>
   );

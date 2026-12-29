@@ -772,7 +772,10 @@ function CaseGuideProgress({ index }: { index: number }) {
   const next = caseGuide[index + 1];
   return <section className="case-guide-panel" aria-label="案例进度">
     <div><small>案例引导 {index + 1} / {caseGuide.length}</small>
-      <h2>{step.title}</h2><p>{step.task}</p>{done && <strong role="status">已体验</strong>}</div>
+      <h2>{step.title}</h2><p>{step.task}</p>
+      <p className="case-guide-lesson">想看这一步背后的实现：<a
+        href={step.lesson.href} target="_blank" rel="noreferrer">{step.lesson.label} ↗</a></p>
+      {done && <strong role="status">已体验</strong>}</div>
     <div className="case-guide-actions">
       {index > 0 && <button type="button" className="secondary" onClick={() => openWorkspacePane(caseGuide[index - 1].pane)}>上一步</button>}
       {next ? <button type="button" onClick={() => {

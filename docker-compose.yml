@@ -20,7 +20,7 @@ x-processing-environment: &processing-environment
   AI_API_KEY: ${AI_API_KEY:-}
   AI_MODEL: ${AI_MODEL:-deepseek-flash}
   MODEL_ROLE_BINDINGS: ${MODEL_ROLE_BINDINGS:-}
-  RERANK_STAGES_ENABLED: ${RERANK_STAGES_ENABLED:-false}
+  RERANK_STAGES_ENABLED: ${RERANK_STAGES_ENABLED:-true}
   RERANK_COARSE_TOP_K: ${RERANK_COARSE_TOP_K:-15}
   RERANK_FINE_TOP_K: ${RERANK_FINE_TOP_K:-5}
   AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
@@ -43,11 +43,11 @@ x-processing-environment: &processing-environment
   RUN_PENDING_HOURS: ${RUN_PENDING_HOURS:-24}
   AGENT_MODEL_PROVIDER: ${AGENT_MODEL_PROVIDER:-demo}
   AGENT_MODEL_NAME: ${AGENT_MODEL_NAME:-}
-  AGENT_RUNTIME_ENABLED: ${AGENT_RUNTIME_ENABLED:-false}
+  AGENT_RUNTIME_ENABLED: ${AGENT_RUNTIME_ENABLED:-true}
   AGENT_MAX_RUNNING: ${AGENT_MAX_RUNNING:-2}
   AGENT_MAX_RUNNING_PER_USER: ${AGENT_MAX_RUNNING_PER_USER:-2}
   AGENT_SANDBOX: ${AGENT_SANDBOX:-off}
-  REQUIREMENT_REVIEW_ENABLED: ${REQUIREMENT_REVIEW_ENABLED:-false}
+  REQUIREMENT_REVIEW_ENABLED: ${REQUIREMENT_REVIEW_ENABLED:-true}
   MCP_AUTH_MODE: ${MCP_AUTH_MODE:-required}
 
 services:
@@ -111,6 +111,26 @@ services:
       - no-new-privileges:true
     stop_grace_period: 15s
     mem_limit: ${RUN_WORKER_MEMORY:-2g}
+    restart: unless-stopped
+
+  scheduler:
+    build:
+      context: ./backend
+    command: ["python", "-m", "app.runtime.agent.scheduler"]
+    environment:
+      <<: *processing-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 15s
+    mem_limit: ${AGENT_SCHEDULER_MEMORY:-2g}
     restart: unless-stopped
 
   mcp:

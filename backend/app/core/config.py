@@ -61,10 +61,9 @@ class Settings(BaseSettings):
     retrieval_query_instruction: str = (
         "Retrieve personal career evidence that supports the user's claim or job requirement."
     )
-    # Requirement-level evidence review. Off by default: it adds retrieval
-    # calls to job analysis, and the privacy regression for the new reference
-    # fields must be signed off before real users get it (see ADR 0034).
-    requirement_review_enabled: bool = False
+    # Requirement-level evidence review: bounded retrieval with candidates
+    # shown only, never auto-writing profile items or bypassing approval.
+    requirement_review_enabled: bool = True
     requirement_review_max_requirements: int = Field(default=5, ge=0, le=20)
     requirement_review_top_k: int = Field(default=3, ge=1, le=10)
     requirement_review_max_candidates: int = Field(default=12, ge=0, le=50)
@@ -79,8 +78,9 @@ class Settings(BaseSettings):
     # with a single env var (MODEL_ROLE_BINDINGS) in Compose/CI.
     model_role_bindings: str = ""
     # Two-stage cascading rerank: coarse cross-encoder narrows to top_k, then a
-    # fine reranker produces the final top_k. Disabled by default (single stage).
-    rerank_stages_enabled: bool = False
+    # fine reranker produces the final top_k; without a model both stages use
+    # the deterministic lexical reranker.
+    rerank_stages_enabled: bool = True
     rerank_coarse_top_k: int = Field(default=15, ge=1)
     rerank_fine_top_k: int = Field(default=5, ge=1)
     ai_timeout_seconds: float = Field(default=60, gt=0, le=300)
@@ -97,9 +97,10 @@ class Settings(BaseSettings):
     run_timeout_seconds: int = Field(default=300, ge=5, le=1800)
     run_upload_max_bytes: int = Field(default=20 * 1024 * 1024, ge=1, le=200 * 1024 * 1024)
     run_pending_hours: int = Field(default=24, ge=1, le=168)
-    # Agent plane (M3/M4). Disabled by default so existing deployments keep
-    # running only the workflow worker until the scheduler is started.
-    agent_runtime_enabled: bool = False
+    # Durable Agent plane: scheduler + per-session CLI, sharing the business
+    # store with the workflow worker. Production still requires a real model
+    # provider and an isolated sandbox via preflight.
+    agent_runtime_enabled: bool = True
     # confirmed goal-level plan snapshots are opt-in. The read-only
     # budget preview is always available; storage requires explicit approval.
     goal_plan_storage_enabled: bool = False

@@ -247,7 +247,7 @@ async def test_rest_analysis_exposes_candidates_without_changing_the_score(clien
         **user, "title": "平台工程师",
         "jd_text": "必须熟悉 Kubernetes；熟悉 Python 优先。", "weekly_hours": 10,
     }
-    monkeypatch.delenv("REQUIREMENT_REVIEW_ENABLED", raising=False)
+    monkeypatch.setenv("REQUIREMENT_REVIEW_ENABLED", "false")
     get_settings.cache_clear()
     off = await client.post("/api/v1/jobs/analyze", json=payload)
     assert off.is_success, off.text
