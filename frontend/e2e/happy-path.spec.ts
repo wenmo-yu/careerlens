@@ -82,9 +82,10 @@ test.describe("workbench happy path", () => {
     await expect(firstSkill.locator(".level-scale i.on")).not.toHaveCount(0);
     await expect(page.locator(".profile-panel")).toContainText("条证据");
 
-    // Profile insights replace the empty placeholder.
-    await expect(page.locator(".insight-grid")).toBeVisible();
+    // Profile insights replace the empty placeholder; advanced views are folds.
     await expect(page.getByText("导入第一段经历后，这里会生成画像洞察")).toHaveCount(0);
+    await page.getByText("画像分布与技能矩阵").click();
+    await expect(page.locator(".insight-grid").first()).toBeVisible();
 
     // Job match runs in the background: approve it, then open the result.
     await openPane(page, "岗位匹配");
