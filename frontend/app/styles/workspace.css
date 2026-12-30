@@ -2037,3 +2037,231 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
   border-radius: var(--r-sm);
   background: var(--surface-2);
 }
+
+/* ============================================================
+   Profile sections: split long profile into focused views with
+   optional folds instead of one endless form column.
+   ============================================================ */
+.product-shell .profile-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: fit-content;
+  margin: 14px 0 18px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.product-shell .profile-sections button {
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+.product-shell .profile-sections button:hover { color: var(--ink); }
+.product-shell .profile-sections button.active {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-hover);
+}
+.product-shell .profile-fold {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.product-shell .profile-fold > summary {
+  cursor: pointer;
+  color: var(--brand-hover);
+  font-size: 13px;
+  font-weight: 650;
+}
+.product-shell .profile-fold .evidence-insights { margin-top: 14px; }
+.product-shell .insight-grid-single > .insight-block { grid-column: 1 / -1; }
+
+/* ============================================================
+   Resume sheet: a real, print-ready CV layout on warm paper.
+   ============================================================ */
+.product-shell .doc-preview.resume-sheet {
+  max-width: 860px;
+  margin: 16px auto 0;
+  padding: 40px 48px 28px;
+  border: 1px solid #d8cebc;
+  border-radius: 4px;
+  background: #f7f2e8;
+  color: #241f19;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .38);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.product-shell .resume-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid #a3441d;
+}
+.product-shell .resume-sheet-kicker {
+  display: block;
+  color: #a3441d;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.product-shell .resume-sheet-head h4 {
+  margin: 6px 0 4px;
+  color: #1b1712;
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.product-shell .resume-sheet-goal { margin: 0; color: #4a4238; font-size: 13px; font-weight: 600; }
+.product-shell .resume-sheet-score {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 3px 9px;
+  border: 1px solid #d8b89f;
+  border-radius: 999px;
+  background: #f6e9dc;
+  color: #8d3a17;
+  font-size: 11px;
+  font-weight: 650;
+}
+.product-shell .resume-sheet-contact {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: right;
+  color: #5c5347;
+  font-size: 11.5px;
+}
+.product-shell .resume-sheet-contact a { color: #8d3a17; text-decoration: underline; text-underline-offset: 2px; }
+.product-shell .resume-sheet-section {
+  margin: 22px 0 0;
+  padding: 0;
+  border-left: 0;
+}
+.product-shell .resume-sheet-section h5 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #d6c9b6;
+  color: #8d3a17;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.product-shell .resume-sheet-section h5::before {
+  content: "";
+  width: 3px;
+  height: 13px;
+  border-radius: 2px;
+  background: #a3441d;
+}
+.product-shell .resume-entry-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 12px 0 6px;
+}
+.product-shell .resume-entry-head:first-child { margin-top: 0; }
+.product-shell .resume-entry-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.product-shell .resume-entry-head strong { color: #1b1712; font-size: 14px; font-weight: 700; }
+.product-shell .resume-entry-head span { color: #6e6356; font-size: 12px; }
+.product-shell .resume-entry-head time { color: #6e6356; font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.product-shell .resume-bullet {
+  position: relative;
+  margin: 4px 0;
+  padding-left: 16px;
+  color: #3c352d;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.product-shell .resume-bullet::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 9px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #a3441d;
+}
+.product-shell .resume-subline { margin: 4px 0 6px; color: #5c5347; font-size: 12px; }
+.product-shell .resume-skill-groups { display: grid; gap: 10px; }
+.product-shell .resume-skill-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.product-shell .resume-skill-group > b { min-width: 44px; color: #6e6356; font-size: 12px; font-weight: 700; }
+.product-shell .resume-skill-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.product-shell .resume-skill-tags span {
+  padding: 3px 9px;
+  border: 1px solid #dfd2be;
+  border-radius: 4px;
+  background: #efe7d8;
+  color: #3c352d;
+  font-size: 11.5px;
+}
+.product-shell .resume-note { margin: 4px 0; color: #5c5347; font-size: 12px; }
+.product-shell .resume-sheet-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 26px;
+  padding-top: 10px;
+  border-top: 1px solid #e2d8c7;
+  color: #7d7265;
+  font-size: 10.5px;
+}
+@media print {
+  .site-sidebar, .product-topbar, .product-tabs, .doc-showcase-head, .doc-tabs,
+  .workspace-footer, .case-guide-panel, .workspace-case-entry { display: none !important; }
+  .product-content { margin-inline-start: 0 !important; }
+  .doc-preview.resume-sheet { box-shadow: none; border: 0; margin: 0; padding: 0; max-width: none; }
+}
+
+/* Dossier editor: compact basic info and collapsible experience cards. */
+.product-shell #dossier .input-panel > fieldset:first-of-type {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.product-shell #dossier .input-panel > fieldset:first-of-type > legend { grid-column: 1 / -1; }
+.product-shell #dossier .input-panel > fieldset:first-of-type > label:nth-of-type(2) { grid-column: 1 / -1; }
+.product-shell .dossier-entry-fold {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.product-shell .dossier-entry-fold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+.product-shell .dossier-entry-fold > summary small { color: var(--faint); font-size: 11px; font-weight: 500; }
+.product-shell .dossier-entry-fold[open] > summary { border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.product-shell .dossier-entry-fold fieldset { display: grid; gap: 10px; padding: 14px 16px; border: 0; }
+.product-shell .dossier-entry-fold fieldset > button.secondary {
+  width: auto;
+  justify-self: start;
+  min-width: 0;
+}

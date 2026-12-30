@@ -236,8 +236,10 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
             <button type="button" className="secondary" onClick={() => setSourceDraft(null)}>取消导入</button>
           </fieldset>}
         </fieldset>
-        {dossier.entries.map((entry, index) => <fieldset key={entry.id} disabled={busy}>
-          <legend>{SECTIONS[entry.section]} · {entry.title || "新经历"}</legend>
+        {dossier.entries.map((entry, index) => <details key={entry.id} className="dossier-entry-fold" open={index === 0}>
+          <summary><span>{SECTIONS[entry.section]} · {entry.title || "新经历"}</span>
+            <small>{entry.bullets.length} 项成果 · {entry.source_refs.length} 条来源</small></summary>
+          <fieldset disabled={busy}>
           {ENTRY_FIELDS.map(([key, label]) => <label key={key}>{label}<input maxLength={160}
             required={key === "title"} value={entry[key]}
             onChange={(event) => editEntry(entry.id, { [key]: event.target.value })} /></label>)}
@@ -257,7 +259,8 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
               editDossier({ ...dossier, entries: dossier.entries.filter((item) => item.id !== entry.id) });
             }
           }}>移除经历</button>
-        </fieldset>)}
+          </fieldset>
+        </details>)}
         <button disabled={busy || !dirty}>确认并保存档案</button>
       </form>}
     </section>
