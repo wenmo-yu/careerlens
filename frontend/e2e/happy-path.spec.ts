@@ -96,7 +96,7 @@ test.describe("workbench happy path", () => {
 
     await expect(page.locator(".score-card strong")).toContainText("%");
     await expect(page.locator(".score-disclaimer")).toContainText("不是录用概率");
-    await expect(page.locator(".match-table .table-row").nth(1)).toBeVisible();
+    await expect(page.locator(".match-table .match-row").nth(1)).toBeVisible();
     await page.getByRole("button", { name: "保存 JD", exact: true }).click();
     await expect(page.getByText("岗位收藏与对比", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "编辑收藏", exact: true }).click();

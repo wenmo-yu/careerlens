@@ -520,7 +520,7 @@ html[data-motion="reduced"] .atp-result { animation: none; }
 
 /* ---------- data row interactions ---------- */
 .skill-list article,
-.match-table .table-row,
+.match-table .match-row,
 .agent-list li,
 .assessment-results > div,
 .coverage-legend span,
@@ -532,7 +532,7 @@ html[data-motion="reduced"] .atp-result { animation: none; }
     box-shadow var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
 .skill-list article:hover,
-.match-table .table-row:hover,
+.match-table .match-row:hover,
 .agent-list li:hover,
 .assessment-results > div:hover,
 .doc-preview .doc-section:hover {
@@ -555,7 +555,7 @@ html[data-motion="reduced"] .atp-result { animation: none; }
 .pane-metric-bar i { transition: transform var(--fast) var(--ease); }
 .skill-list article:hover .level-scale i { transform: scaleY(1.35); }
 html[data-motion="reduced"] .skill-list article,
-html[data-motion="reduced"] .match-table .table-row,
+html[data-motion="reduced"] .match-table .match-row,
 html[data-motion="reduced"] .agent-list li,
 html[data-motion="reduced"] .assessment-results > div,
 html[data-motion="reduced"] .doc-preview .doc-section,

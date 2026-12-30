@@ -392,8 +392,8 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
         {historyAnalysis && <ScoreBreakdown analysis={historyAnalysis} focusedRequirementId={focusedRequirement} />}
         {currentAnalysis && <div className="match-grid">
           <div className="match-table">
-            <div className="table-row head"><span>岗位要求</span><span>状态</span><span>证据</span></div>
-            {currentAnalysis.matches.map((match, index) => <div className="table-row" key={match.id ?? index}>
+            <div className="match-row head"><span>岗位要求</span><span>状态</span><span>证据</span></div>
+            {currentAnalysis.matches.map((match, index) => <div className="match-row" key={match.id ?? index}>
               <span>{match.name}<small>{match.priority === "preferred" ? "加分项" : "必需"}{match.alternative_group && " · 同组任选其一"}</small></span>
               <StatusPill tone={matchTone(match)} label={matchStatus(match)} />
               <div>{match.evidence_ids.map((id, index) => <EvidenceReference key={id}
@@ -439,23 +439,27 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
             <button disabled={busy !== null}>查找岗位</button>
           </form>
           {!savedJobs.length && <p>当前页没有匹配的岗位。</p>}
-          {savedJobs.slice(0, 10).map((job) => <div key={job.id}>
-            <label className="saved-job-choice"><input type="checkbox" checked={selectedJobIds.includes(job.id)}
-              disabled={busy !== null || (selectedJobIds.length >= 3 && !selectedJobIds.includes(job.id))}
-              onChange={(event) => setSelectedJobIds((prior) => event.target.checked
-                ? [...prior, job.id] : prior.filter((id) => id !== job.id))} />{job.title}</label>
-            <button className="secondary" type="button" disabled={busy !== null}
-              onClick={() => handleOpenJob(job)}>打开 JD</button>
-            <button className="secondary" type="button" disabled={busy !== null}
-              onClick={() => setSavedEdit(job)}>编辑收藏</button>
-            <button className="secondary" type="button" disabled={busy !== null}
-              onClick={() => {
-                if (window.confirm(`从收藏移除「${job.title}」？`)) void handleDeleteSavedJob(job.id, () => {
-                  setSelectedJobIds((prior) => prior.filter((id) => id !== job.id));
-                  setSavedEdit((prior) => prior?.id === job.id ? null : prior);
-                });
-              }}>移除收藏</button>
-          </div>)}
+          {!!savedJobs.length && <div className="saved-jobs-grid">
+            {savedJobs.slice(0, 10).map((job) => <div key={job.id} className="saved-job-card">
+              <label className="saved-job-choice"><input type="checkbox" checked={selectedJobIds.includes(job.id)}
+                disabled={busy !== null || (selectedJobIds.length >= 3 && !selectedJobIds.includes(job.id))}
+                onChange={(event) => setSelectedJobIds((prior) => event.target.checked
+                  ? [...prior, job.id] : prior.filter((id) => id !== job.id))} />{job.title}</label>
+              <div className="saved-job-actions">
+                <button className="secondary" type="button" disabled={busy !== null}
+                  onClick={() => handleOpenJob(job)}>打开 JD</button>
+                <button className="secondary" type="button" disabled={busy !== null}
+                  onClick={() => setSavedEdit(job)}>编辑收藏</button>
+                <button className="secondary" type="button" disabled={busy !== null}
+                  onClick={() => {
+                    if (window.confirm(`从收藏移除「${job.title}」？`)) void handleDeleteSavedJob(job.id, () => {
+                      setSelectedJobIds((prior) => prior.filter((id) => id !== job.id));
+                      setSavedEdit((prior) => prior?.id === job.id ? null : prior);
+                    });
+                  }}>移除收藏</button>
+              </div>
+            </div>)}
+          </div>}
           {savedFilter.offset > 0 && <button type="button" className="secondary" disabled={busy !== null}
             onClick={() => setSavedFilter({ ...savedFilter, offset: savedFilter.offset - 10 })}>上一页收藏</button>}
           {savedJobs.length > 10 && <button type="button" className="secondary" disabled={busy !== null}

@@ -384,7 +384,7 @@
   box-shadow: var(--shadow-xs);
   overflow: hidden;
 }
-.table-row {
+.match-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 96px 70px;
   align-items: center;
@@ -393,16 +393,16 @@
   border-bottom: 1px solid var(--line);
   font-size: var(--t-sm);
 }
-.table-row:last-child { border-bottom: 0; }
-.table-row:hover { background: var(--surface-2); }
-.table-row.head {
+.match-row:last-child { border-bottom: 0; }
+.match-row:hover { background: var(--surface-2); }
+.match-row.head {
   background: var(--surface-2);
   color: var(--faint);
   font-size: var(--t-2xs);
   font-weight: 650;
   letter-spacing: .06em;
 }
-.table-row small { display: block; margin-top: 2px; color: var(--faint); font-size: var(--t-2xs); }
+.match-row small { display: block; margin-top: 2px; color: var(--faint); font-size: var(--t-2xs); }
 .workspace.dark-section .pill.partial { background: var(--warn-soft); color: var(--warn); }
 .workspace.dark-section .pill.gap { background: var(--danger-soft); color: var(--danger); }
 
@@ -1410,12 +1410,12 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
   letter-spacing: -.04em;
   color: var(--brand);
 }
-.product-shell .table-row.head {
+.product-shell .match-row.head {
   border-bottom: 1px solid var(--line-strong);
   font-family: var(--mono);
   letter-spacing: .08em;
 }
-.product-shell .table-row:hover { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--brand); }
+.product-shell .match-row:hover { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--brand); }
 .product-shell .pill {
   display: inline-flex;
   align-items: center;
@@ -1869,3 +1869,171 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
 }
 .product-shell .case-guide-lesson { margin-top: 8px; font-size: 12px; color: var(--muted); }
 .product-shell .case-guide-lesson a { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ============================================================
+   Layout density: fill horizontal space instead of leaving
+   permanent empty columns or stretching short side cards.
+   ============================================================ */
+
+/* Profile insights: two equal summary cards, then a full-width timeline. */
+.product-shell .insight-grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+}
+.product-shell .insight-grid > .insight-block:nth-child(1),
+.product-shell .insight-grid > .insight-block:nth-child(2) { grid-column: span 6; }
+.product-shell .insight-grid > .insight-block:nth-child(3) { grid-column: 1 / -1; }
+.product-shell .insight-grid .timeline-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px 14px;
+}
+.product-shell .insight-grid .timeline-list li {
+  display: block;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.product-shell .insight-grid .timeline-list time { display: block; margin-bottom: 6px; }
+.product-shell .matrix-grid,
+.product-shell .profile-panel .skill-list {
+  max-height: none;
+  overflow-y: visible;
+  padding-right: 0;
+}
+.product-shell .two-column { align-items: stretch; }
+.product-shell .two-column > .input-panel { height: 100%; }
+
+/* Compact, guided profile import form. */
+.product-shell .form-intro > span {
+  color: var(--brand);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+.product-shell .form-intro h3 { margin: 6px 0 4px; font-family: var(--serif); font-size: 19px; }
+.product-shell .form-intro p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.product-shell .import-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.product-shell .import-form-actions button { width: auto; min-width: 160px; }
+
+/* Match result: horizontal action strip above a full-width requirement table. */
+.product-shell .match-grid { display: flex; flex-direction: column; gap: 12px; }
+.product-shell .match-grid .path-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px 18px;
+}
+.product-shell .match-grid .path-card h3 { margin: 0; font-size: 15px; }
+.product-shell .match-grid .path-card .path-disclaimer { margin: 0 auto 0 0; }
+.product-shell .match-grid .path-card button { width: auto; min-width: 132px; }
+.product-shell .match-grid .match-table .match-row {
+  grid-template-columns: minmax(0, 1.5fr) 120px minmax(0, 1.5fr);
+}
+
+/* Saved jobs as cards; suggestions and course catalog fill the row. */
+.product-shell .saved-jobs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.product-shell .saved-job-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.product-shell .saved-job-choice { font-weight: 650; }
+.product-shell .saved-job-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.product-shell .saved-job-actions button { padding: 6px 10px; font-size: 12px; min-width: 0; }
+.product-shell .role-actions { align-items: center; }
+.product-shell .role-actions small { flex: 1 1 320px; }
+.product-shell .role-grid,
+.product-shell .course-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+/* Story library: two-step guided grid instead of one long form column. */
+.product-shell .story-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px 18px;
+  margin-bottom: 12px;
+}
+.product-shell .story-head > span:first-child,
+.product-shell .story-head div > span {
+  display: block;
+  color: var(--brand);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+.product-shell .story-head h4 { margin: 4px 0 0; font-family: var(--serif); font-size: 17px; }
+.product-shell .story-head p { margin: 0; color: var(--muted); font-size: 12px; }
+.product-shell .story-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  align-items: end;
+}
+.product-shell .story-form input[aria-label="我做了什么"] { grid-column: 1 / -1; }
+.product-shell .story-form button { justify-self: start; width: auto; }
+.product-shell .story-library ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.product-shell .story-library li {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.product-shell .story-library li button { justify-self: start; width: auto; padding: 5px 10px; font-size: 12px; }
+
+/* Self-exploration items: two compact cards per row. */
+.product-shell .instrument-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.product-shell .instrument-items li {
+  display: grid;
+  align-content: start;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.product-shell .instrument-items li p { margin: 0 0 10px; }
+.product-shell .likert button { padding: 6px 4px; }
+
+/* Structured profile: two-column skill cards so the summary panel matches
+   the height of the adjacent evidence-import panel instead of stretching it. */
+.product-shell .profile-panel .skill-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 14px;
+}
+.product-shell .profile-panel .skill-list article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
