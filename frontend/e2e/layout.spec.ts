@@ -155,7 +155,7 @@ test.describe("desktop layout invariants", () => {
     expect(row.labelHeight).toBeLessThan(Math.max(row.inputHeight * 2, 48));
 
     await page.goto("/workspace/profile");
-    await page.getByRole("button", { name: "03 展示与故事" }).click();
+    await page.getByText("展示设置与面试故事").click();
     await expect(page.getByLabel("故事标题")).toBeVisible();
     await expect(page.getByLabel("我做了什么")).toBeVisible();
     await expect(page.getByLabel("Evidence ID（可选）")).toBeVisible();

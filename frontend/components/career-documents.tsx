@@ -265,7 +265,7 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
       </form>}
     </section>
     <section className="workspace" id="outputs">
-      <div className="section-heading"><div><h2>我的产出</h2></div><p>选择经历、编辑草稿，保存后可下载指定版本。</p></div>
+      <div className="section-heading"><div><h2>我的产出</h2></div><p>选择经历、编辑草稿，保存后可下载简历或自我介绍。</p></div>
       {dossier && <div className="panel input-panel">
         <label>产出类型<select value={kind} onChange={(event) => setKind(event.target.value as DocumentInput["kind"])}>
           {Object.entries(KINDS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
@@ -354,7 +354,6 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
       </div>}
       {versions.map((version) => <article className="panel" key={version.id}>
         <h3>{version.content.title} · 版本 {version.version}</h3>
-        {dossier && version.dossier_revision !== dossier.revision && <small>基于较早档案</small>}
         <button className="secondary" disabled={busy || dirty} onClick={() => void act(async () => {
           const input = version.input_snapshot;
           const newDraft = await draftCareerDocument(userId, {

@@ -187,7 +187,6 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
   const [selectedAssessmentIds, setSelectedAssessmentIds] = useState<string[]>([]);
   const [budgetSuggestion, setBudgetSuggestion] = useState<{ planId: string; hours: number } | null>(null);
   const location = useWorkspaceView();
-  const [profileTab, setProfileTab] = useState<"overview" | "evidence" | "modes">("overview");
   const { pane: activePane, guided, anchor } = location;
   useEffect(() => {
     if (anchor) document.getElementById(anchor)?.scrollIntoView({ block: "start" });
@@ -245,18 +244,11 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       <Pane id="profile" active={activePane === "profile"}>
       <section className="workspace" id="profile">
         <div className="section-heading">
-          <div><h1>构建职业画像</h1></div>
-          <p>先从简历、自述或导出内容建立 Evidence。</p>
+          <div><h1>个人档案</h1></div>
+          <p>从经历材料建立可回查的技能画像，再按需核对原文与展示设置。</p>
         </div>
         <h2 className="sr-only">画像导入与核对</h2>
         {importResult && <ImportResultCard result={importResult} onDismiss={() => setImportResult(null)} onDeleteEvidence={(id) => setDeleteEvidenceId(id)} />}
-      <nav className="profile-sections" aria-label="个人档案分区">
-        <button type="button" className={profileTab === "overview" ? "active" : ""} onClick={() => setProfileTab("overview")}>01 经历与画像</button>
-        <button type="button" className={profileTab === "evidence" ? "active" : ""} onClick={() => setProfileTab("evidence")}>02 证据与能力</button>
-        <button type="button" className={profileTab === "modes" ? "active" : ""} onClick={() => setProfileTab("modes")}>03 展示与故事</button>
-      </nav>
-      {profileTab === "overview" && (
-        <>
         <div className="two-column">
           {demoMode ? <section id="import-form" className="panel input-panel" aria-label="核对案例经历">
             <h3>林澈的示例经历</h3>
@@ -288,12 +280,12 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
               && <small>资料尚未纳入当前画像。更新后可用于岗位技能分析。</small>}
           </form>}
           <div className="panel profile-panel">
-            <div className="panel-title"><h3>Structured Profile</h3><span>{profile ? `${profile.count} ITEMS` : "WAITING"}</span></div>
+            <div className="panel-title"><h3>技能画像</h3><span>{profile ? `${profile.count} 项技能` : "待导入"}</span></div>
             {skills.length ? <div className="skill-list" tabIndex={0} role="region" aria-label="画像技能明细">{skills.map((skill) => (
               <article key={skill.id}>
                 <div><strong>{skill.name}</strong><small>{skill.evidence_ids.length} 条证据</small></div>
                 <LevelScale level={skill.level} />
-                <span className="skill-meta">L{skill.level}<em>可信{confidenceBand(skill.confidence)}</em></span>
+                <span className="skill-meta">等级 {skill.level}/5<em>可信度{confidenceBand(skill.confidence)}</em></span>
               </article>
             ))}</div> : (
               <Empty
@@ -306,14 +298,22 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
         </div>
         {profile ? (
           <>
-            <ProfileVisuals profile={profile} overview={overview} />
-            <div className="insight-grid">
-              <ProfileRadar profile={profile} />
-              <SkillMatrix profile={profile} />
-            </div>
             <details className="profile-fold">
-              <summary>查看数据分布与来源洞察（可选）</summary>
+              <summary>证据覆盖与原文回查</summary>
+              <ProfileVisuals profile={profile} overview={overview} />
+            </details>
+            <details className="profile-fold">
+              <summary>画像分布与技能矩阵</summary>
+              <div className="insight-grid">
+                <ProfileRadar profile={profile} />
+                <SkillMatrix profile={profile} />
+              </div>
+            </details>
+            <details className="profile-fold">
+              <summary>证据分布、时间线与能力卡</summary>
               <EvidenceInsights evidence={evidenceList} profile={profile} analysis={currentAnalysis} />
+              <div className="insight-grid insight-grid-single"><EvidenceTimeline evidence={evidenceList} /></div>
+              <CapabilityCards profile={profile} evidence={evidenceList} />
             </details>
           </>
         ) : (
@@ -322,6 +322,15 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
             <p>包括能力雷达、证据覆盖度、技能矩阵与证据时间线；每个条目都绑定可回看原文的 Evidence。能力卡只在有证据支撑时出现。</p>
           </div>
         )}
+        <details className="profile-fold">
+          <summary>展示设置与面试故事</summary>
+        <ProfileModes userId={userId} demo={demoMode} onNotice={(text) => setNotice({ kind: "ok", text })} />
+        {!demoMode && <div className={`memory-panel${proposal ? " has-proposal" : ""}`}>
+          <div><span>HUMAN IN THE LOOP</span><h3>长期画像纠正</h3><p>模型只生成变更草案；只有你确认后，系统才把它作为新证据写入画像。</p></div>
+          <form onSubmit={handleProposal}><textarea aria-label="需要核对的长期信息" rows={3} value={memoryInput} onChange={(event) => setMemoryInput(event.target.value)} required /><button disabled={busy !== null}>{busy === "proposal" ? "解析中…" : "生成变更草案"}</button></form>
+          {proposal && <div className={`proposal ${proposal.status}`}><b>{proposal.status === "pending" ? "等待确认" : proposal.status === "approved" ? "已写入" : "已拒绝"}</b>{proposal.changes.map((change, index) => <p key={`${change.name}-${index}`}><code>{change.action}</code> {change.category} · {change.name}</p>)}{proposal.status === "pending" && <div><button type="button" onClick={() => handleDecision(true)} disabled={busy !== null}>确认写入</button><button type="button" className="secondary" onClick={() => handleDecision(false)} disabled={busy !== null}>拒绝</button></div>}</div>}
+        </div>}
+        </details>
         {demoMode && <p className="insight-note">案例使用已备好的虚构经历。处理自己的文件时，请打开本地工作区。</p>}
         {!demoMode && <details className="workspace-source-panel" id="sources"><summary>上传文件或补充其他来源</summary>
         <ImportHub userId={userId} onImported={retryResources}
@@ -348,32 +357,6 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
           <div className="capture-review-actions"><button type="button" onClick={handleConfirmBrowserCapture} disabled={busy !== null || selectedCaptureItems.length === 0}>{busy === "browser-capture" ? "导入中…" : `确认导入 ${selectedCaptureItems.length} 条`}</button><button type="button" className="secondary" disabled={busy !== null} onClick={() => { setBrowserDraft(null); setSelectedCaptureItems([]); setNotice({ kind: "ok", text: "已取消，本次采集内容没有写入。" }); }}>取消</button></div>
         </div>}
           </details>}
-        </>
-      )}
-      {profileTab === "evidence" && (
-        <>
-        {profile ? (
-          <>
-            <EvidenceInsights evidence={evidenceList} profile={profile} analysis={currentAnalysis} />
-            <div className="insight-grid insight-grid-single"><EvidenceTimeline evidence={evidenceList} /></div>
-            <CapabilityCards profile={profile} evidence={evidenceList} />
-          </>
-        ) : (
-          <div className="insight-placeholder"><strong>导入第一段经历后，这里会生成证据时间线与能力证据卡</strong>
-            <p>每条证据都保留可回查的原文引用；能力卡只在有证据支撑时出现。</p></div>
-        )}
-        </>
-      )}
-      {profileTab === "modes" && (
-        <>
-        <ProfileModes userId={userId} demo={demoMode} onNotice={(text) => setNotice({ kind: "ok", text })} />
-        {!demoMode && <div className={`memory-panel${proposal ? " has-proposal" : ""}`}>
-          <div><span>HUMAN IN THE LOOP</span><h3>长期画像纠正</h3><p>模型只生成变更草案；只有你确认后，系统才把它作为新证据写入画像。</p></div>
-          <form onSubmit={handleProposal}><textarea aria-label="需要核对的长期信息" rows={3} value={memoryInput} onChange={(event) => setMemoryInput(event.target.value)} required /><button disabled={busy !== null}>{busy === "proposal" ? "解析中…" : "生成变更草案"}</button></form>
-          {proposal && <div className={`proposal ${proposal.status}`}><b>{proposal.status === "pending" ? "等待确认" : proposal.status === "approved" ? "已写入" : "已拒绝"}</b>{proposal.changes.map((change, index) => <p key={`${change.name}-${index}`}><code>{change.action}</code> {change.category} · {change.name}</p>)}{proposal.status === "pending" && <div><button type="button" onClick={() => handleDecision(true)} disabled={busy !== null}>确认写入</button><button type="button" className="secondary" onClick={() => handleDecision(false)} disabled={busy !== null}>拒绝</button></div>}</div>}
-        </div>}
-        </>
-      )}
       </section>
       </Pane>
 

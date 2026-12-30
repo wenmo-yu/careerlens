@@ -189,7 +189,7 @@ test("guide receipts require operations, and direct completion starts empty", as
   expect(await readFile((await (await report).path())!, "utf8")).toContain("78.8%");
   await expect(guide.getByRole("status")).toHaveText("已体验");
   await guide.getByRole("button", { name: /^下一步/ }).click();
-  await page.getByRole("region", { name: "已生成的产出" }).getByRole("button", { name: /个人简历/ }).click();
+  await page.getByRole("region", { name: "简历与自我介绍" }).getByRole("button", { name: /个人简历/ }).click();
   await expect(guide.getByRole("status")).toHaveText("已体验");
   await guide.getByRole("button", { name: /^下一步/ }).click();
   await page.getByRole("button", { name: "新建投递记录" }).click();

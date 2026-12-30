@@ -2265,3 +2265,80 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
   justify-self: start;
   min-width: 0;
 }
+
+/* A4 resume sheet with illustrated ID avatar and readable print typography. */
+.product-shell .doc-preview.resume-sheet {
+  width: 794px;
+  max-width: 100%;
+  min-height: 1123px;
+  margin: 16px auto 0;
+  padding: 58px 62px 54px;
+  border: 1px solid #d8cebc;
+  border-radius: 2px;
+  background: #f7f2e8;
+  color: #241f19;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .38);
+  font-size: 14.5px;
+  line-height: 1.75;
+}
+.product-shell .resume-sheet .doc-section:hover {
+  transform: none;
+  background: transparent;
+  border-radius: 0;
+}
+.product-shell .resume-sheet-head { align-items: flex-start; gap: 28px; padding-bottom: 22px; }
+.product-shell .resume-sheet-kicker { font-size: 11px; }
+.product-shell .resume-sheet-head h4 { font-size: 34px; margin: 8px 0 6px; }
+.product-shell .resume-sheet-goal { font-size: 14px; }
+.product-shell .resume-sheet-score { margin-top: 12px; padding: 4px 11px; font-size: 12px; }
+.product-shell .resume-sheet-id { display: flex; align-items: flex-start; gap: 14px; flex-shrink: 0; }
+.product-shell .resume-avatar { width: 72px; height: 90px; flex-shrink: 0; }
+.product-shell .resume-sheet-contact { gap: 6px; max-width: 210px; font-size: 12px; word-break: break-all; }
+.product-shell .resume-sheet-section { margin-top: 24px; }
+.product-shell .resume-sheet-section h5 { margin-bottom: 12px; font-size: 16px; }
+.product-shell .resume-entry-head { margin: 14px 0 6px; }
+.product-shell .resume-entry-head strong { font-size: 15px; }
+.product-shell .resume-entry-head span,
+.product-shell .resume-entry-head time { font-size: 12.5px; }
+.product-shell .resume-bullet { margin: 5px 0; font-size: 13.5px; line-height: 1.78; }
+.product-shell .resume-subline { font-size: 12.5px; }
+.product-shell .resume-note { font-size: 13px; }
+.product-shell .resume-skill-group > b { font-size: 13px; }
+.product-shell .resume-skill-tags span { padding: 4px 10px; font-size: 12.5px; }
+@media print {
+  .product-shell .doc-preview.resume-sheet { width: auto; min-height: 0; }
+}
+
+/* Profile folds: calm, scannable section rows instead of a second nav bar. */
+.product-shell .profile-fold {
+  margin-top: 14px;
+  padding: 0;
+  overflow: hidden;
+}
+.product-shell .profile-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  cursor: pointer;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 650;
+}
+.product-shell .profile-fold > summary::after {
+  content: "+";
+  color: var(--brand-hover);
+  font-family: var(--mono);
+  font-size: 16px;
+  line-height: 1;
+}
+.product-shell .profile-fold[open] > summary {
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+.product-shell .profile-fold[open] > summary::after { content: "−"; }
+.product-shell .profile-fold > *:not(summary) { margin: 16px 18px; }
+.product-shell .profile-fold > .insight-grid { margin: 16px 18px; }
+.product-shell .two-column > #import-form { height: auto; }
+.product-shell #import-form > button:not(.secondary) { width: auto; align-self: flex-start; padding-inline: 20px; }

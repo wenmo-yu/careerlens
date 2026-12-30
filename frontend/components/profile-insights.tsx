@@ -42,7 +42,7 @@ export function ProfileRadar({ profile }: { profile: Profile | null }) {
   const rows = buildCategoryRadar(profile);
   const max = Math.max(1, ...rows.map((row) => row.count));
   if (!rows.length) return <Empty text="导入证据并生成画像后，这里按类别显示条目分布。" />;
-  if (rows.length < 3) {
+  if (rows.length <= 5) {
     return (
       <div className="insight-block">
         <h4>画像分布</h4>
@@ -55,7 +55,7 @@ export function ProfileRadar({ profile }: { profile: Profile | null }) {
             </div>
           ))}
         </div>
-        <p className="insight-note">类别少于三类时用条形展示，避免雷达图退化。</p>
+        <p className="insight-note">按类别横向比较条目数，直观看出分布主次。</p>
         <details><summary>查看文字表格</summary><table><thead><tr><th>类别</th><th>条目数</th></tr></thead><tbody>{rows.map((row) => <tr key={row.category}><td>{row.category}</td><td>{row.count}</td></tr>)}</tbody></table></details>
       </div>
     );

@@ -338,6 +338,8 @@ function createStore(userId: string) {
     entries: [
       { id: "ent-01", section: "project" as const, title: "RAG 检索服务", organization: "课程项目", role: "后端与检索", period: "2025-09 至 2026-01", status: "已完成", url: "https://github.com/linche-career/rag-demo", skills: ["Python", "FastAPI", "Qdrant", "LangGraph"], bullets: ["用 FastAPI 搭建检索 API", "用 Qdrant 存储向量并实现引用回查", "完成 42 条查询的召回评测"], source_refs: ["ev-lc-02"] },
       { id: "ent-02", section: "internship" as const, title: "Agent 工作台开发", organization: "校内实验室", role: "实习开发", period: "2026-02 至 2026-06", status: "已完成", url: null, skills: ["React", "TypeScript", "PostgreSQL"], bullets: ["实现 Run / Step / Event 状态面板", "完成写工具审批的前端流程"], source_refs: ["ev-lc-03"] },
+      { id: "ent-04", section: "internship" as const, title: "AI 应用开发实习", organization: "云帆科技", role: "智能文档组实习开发", period: "2026-03 至 2026-06", status: "已完成", url: null, skills: ["Python", "FastAPI", "Qdrant"], bullets: ["参与内部知识库检索接口开发", "整理 42 条查询评测集并核对引用原文", "补齐分页、错误码与日志字段"], source_refs: ["ev-lc-02"] },
+      { id: "ent-05", section: "project" as const, title: "课程知识库问答助手", organization: "独立项目", role: "全栈开发", period: "2025-04 至 2025-07", status: "已完成", url: null, skills: ["Python", "RAG 检索"], bullets: ["对课程讲义做结构化切块与去重", "设计基于引用 ID 的回答校验"], source_refs: ["ev-lc-02"] },
       { id: "ent-03", section: "education" as const, title: "计算机科学与技术本科", organization: "示例大学", role: "学生", period: "2022-09 至 2026-06", status: "在读", url: null, skills: ["Python", "数据结构"], bullets: ["完成数据库与 Web 开发课程"], source_refs: ["ev-lc-01"] },
     ],
   };
@@ -346,7 +348,7 @@ function createStore(userId: string) {
     {
       id: "docv-01", document_id: "doc-resume", version: 2, kind: "resume" as const,
       dossier_revision: 3,
-      input_snapshot: { kind: "resume" as const, entry_ids: ["ent-01", "ent-02", "ent-03"], language: "zh-CN" as const, purpose: "AI Agent 开发实习生", max_chars: 2400, analysis_id: "demo-analysis-01" },
+      input_snapshot: { kind: "resume" as const, entry_ids: ["ent-01", "ent-02", "ent-03", "ent-04", "ent-05"], language: "zh-CN" as const, purpose: "AI Agent 开发实习生", max_chars: 2400, analysis_id: "demo-analysis-01" },
       content: { title: "林澈 · 个人简历", sections: [
         { heading: "基本信息", lines: [
           "林澈 · 上海 · linche@example.com · 138-0000-0000",
@@ -360,22 +362,30 @@ function createStore(userId: string) {
           "计算机科学与技术本科 · 示例大学 · 2022-09 至 2026-06（在读）",
           "课程：数据库系统、Web 开发、数据结构；完成 RAG 与 Agent 相关课程项目。",
         ], visible: true },
-        { heading: "项目经历", lines: [
-          "RAG 检索服务｜后端与检索｜2025.09 – 2026.01",
-          "· 用 FastAPI 设计检索接口，Qdrant 管理向量索引，LangGraph 编排多轮问答，让每条回答都能回到原文。",
-          "· 设计并跑完 42 条查询的评测集，逐条核对召回与引用准确，沉淀成可复用的检索评测脚本。",
-          "· 项目开源：github.com/linche-career/rag-demo",
-          "Agent 工作台｜开发实习｜2026.02 – 2026.06 · 校内实验室",
+        { heading: "实习经历", lines: [
+          "云帆科技 · 智能文档组｜AI 应用开发实习生｜2026.03 – 2026.06",
+          "· 参与内部知识库检索接口开发，将文档解析、切块与向量索引串成可回查的服务链路。",
+          "· 协助整理 42 条真实查询的评测集，逐条核对召回结果与引用原文，定位并修复 3 类误召回。",
+          "· 为检索接口补齐分页、错误码与日志字段，配合后端完成一次灰度发布。",
+          "校内智能体实验室｜开发实习生｜2025.11 – 2026.02",
           "· 把 Run / Step / Event 落到 PostgreSQL，前端用 React + TypeScript 把任务树、审批和消息收进同一视图。",
           "· 参与设计写工具审批流程，确保每次自动操作都能被追踪和回查。",
         ], visible: true },
-        { heading: "技能与证据", lines: [
-          "核心：Python · FastAPI · LangGraph · RAG 检索 · Qdrant · PostgreSQL（均有项目证据支撑）",
-          "熟悉：Docker（已用于服务部署）· Agent 状态机 · 检索评测 · React / TypeScript",
-          "在学：MCP 工具调用 · Kubernetes 基础；Kubernetes 当前尚未掌握，已在计划中安排实践。",
+        { heading: "项目经历", lines: [
+          "RAG 检索服务｜课程项目 · 后端与检索｜2025.09 – 2026.01",
+          "· 用 FastAPI 设计检索接口，Qdrant 管理向量索引，LangGraph 编排多轮问答，让每条回答都能回到原文。",
+          "· 设计并跑完 42 条查询的评测集，逐条核对召回与引用准确，沉淀成可复用的检索评测脚本。",
+          "· 项目开源：github.com/linche-career/rag-demo",
+          "课程知识库问答助手｜独立项目｜2025.04 – 2025.07",
+          "· 对课程讲义做结构化切块与去重，建立带来源定位的本地索引，支持按章节回查原文。",
+          "· 设计基于引用 ID 的回答校验，过滤无来源结论，整理成 12 页课程演示文档。",
+        ], visible: true },
+        { heading: "专业技能", lines: [
+          "核心：Python · FastAPI · LangGraph · RAG 检索 · Qdrant · PostgreSQL",
+          "熟悉：React · TypeScript · Docker · 检索评测",
         ], visible: true },
         { heading: "自我探索", lines: [
-          "RIASEC 兴趣测评显示研究型与研究/动手倾向较突出，与检索和 Agent 工程方向一致；该结果仅作方向参考。",
+          "RIASEC 兴趣测评显示研究型与动手倾向较突出，与检索和 Agent 工程方向一致。",
         ], visible: true },
       ] },
       created_at: TODAY,
@@ -1067,14 +1077,13 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
     return [
       "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset=\"utf-8\">",
       `<title>${escape(document.content.title)}</title>`,
-      "<style>body{font-family:'Microsoft YaHei',SimSun,serif;max-width:780px;margin:48px auto;padding:0 32px;color:#1d1a17;line-height:1.85}h1{font-size:26px;border-bottom:2px solid #a3441d;padding-bottom:12px}h2{font-size:17px;color:#a3441d;margin-top:28px}p{margin:6px 0;white-space:pre-wrap}.meta{color:#7a7169;font-size:12px;margin-top:40px}</style>",
+      "<style>body{font-family:'Microsoft YaHei',SimSun,serif;max-width:780px;margin:48px auto;padding:0 32px;color:#1d1a17;line-height:1.85}h1{font-size:26px;border-bottom:2px solid #a3441d;padding-bottom:12px}h2{font-size:17px;color:#a3441d;margin-top:28px}p{margin:6px 0;white-space:pre-wrap}</style>",
       "</head><body>",
       `<h1>${escape(document.content.title)}</h1>`,
       ...sections.flatMap((section) => [
         section.heading ? `<h2>${escape(section.heading)}</h2>` : "",
         ...section.lines.map((line) => `<p>${escape(line)}</p>`),
       ]).filter(Boolean),
-      `<p class="meta">CareerLens · 档案版本 ${document.dossier_revision} · 生成于 ${document.created_at.slice(0, 10)}</p>`,
       "</body></html>",
     ].join("\n");
   }
