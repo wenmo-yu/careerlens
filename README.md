@@ -2,7 +2,6 @@
   <img src="docs/assets/readme-banner.svg" alt="CareerLens：从零构建你的 AI Agent 项目" width="100%">
 </div>
 
-> 需要放大查看时可用[高清 PNG（2×）](docs/assets/readme-banner-2x.png)。
 
 <div align="center">
 
@@ -88,7 +87,6 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 ![CareerLens 学习路线：概念预备、项目主线、源码精读、独立改造](docs/assets/learning-roadmap.svg)
 
-> 需要放大查看时可用[高清 PNG（2×）](docs/assets/learning-roadmap-2x.png)。
 
 | 你的情况 | 从哪进 | 建议节奏 |
 | --- | --- | --- |
@@ -103,7 +101,6 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 ![CareerLens 核心工程架构：Web 与桌面共享业务 API，三条执行路径共用业务库](docs/assets/architecture-overview.svg)
 
-> 需要放大查看时可用[高清 PNG（2×）](docs/assets/architecture-overview-2x.png)。
 
 同一份业务库之上有三条执行路径：同步 Copilot 问答、结构化后台任务（Run/Step/Event + Worker）、持久 Agent（Scheduler + 每会话 CLI）。生产持久 Agent 在 `backend/app/runtime/agent/`；`agent-runtime/` 是 M0 协议原型，`mini_agent` 是最小教学回路。责任对照见[执行路径与责任](docs/architecture.md#执行路径与责任)。
 
