@@ -5,6 +5,7 @@
    accent. Web and desktop share both token tables; [data-theme-scope="dark"]
    re-declares dark locally inside light pages. Local Geist Sans/Mono +
    system CJK stacks. Single source of truth. No second :root palette.
+   ============================================================ */
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
