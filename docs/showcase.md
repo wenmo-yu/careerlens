@@ -1,6 +1,6 @@
 # CareerLens 界面导览
 
-第一次打开可以从「案例体验」开始。林澈的案例带你核对项目原文、看懂岗位要求、调整学习时间、下载材料，最后记下一条投递跟进。也可以直接进工作台自由探索。 [公开案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/) · [本地启动](../README.md#本地部署)
+第一次打开可以从「案例体验」开始。林澈案例带你核对经历原文、判断岗位、安排学习、带走报告、检查简历、记录投递跟进。也可以直接进工作台自由探索。 [林澈案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/) · [本地启动](../README.md#本地部署)
 
 ![林澈案例的职业工作台，显示下一项学习任务、当前目标、投递跟进和已整理的材料](assets/workbench-overview-ui.jpg)
 
@@ -17,7 +17,7 @@
 | 无障碍与动效 | 每个 pane 唯一 `<h1>` 并同步 `document.title`、skip-link、键盘焦点环、平台化快捷键提示（macOS `⌘K` / Windows·Linux `Ctrl K`）、表单可见标签或 `aria-label`、系统与手动“减少动效”降级（`html[data-motion="reduced"]`）。 |
 | 交付与验证 | 同一份 Next.js 源码输出 Web standalone/Docker 与 Tauri WebView2 静态导出；Playwright 除完整业务路径外，还断言 1024/1280/1440 无横向溢出、顶栏不重叠、侧栏收起与 reduced-motion 内容可见。 |
 
-## 首页与公开案例
+## 首页与林澈案例
 
 ![CareerLens 首页：词级标题揭示、证据卡实算 78.8% 与技术栈跑马灯](assets/overview.jpg)
 
@@ -60,7 +60,7 @@
 
 ## 体验模式
 
-公开案例使用虚构资料。练习只保存在当前窗口。引导小结分别显示已体验、已跳过、未体验。可以核对案例原文、添加虚构成果、选择预设问题、调整排期和下载文件。用侧栏的「重置案例」清理进度。自己的资料在本地或自建工作区中维护。 [三种体验方式](version-and-access.md)
+林澈案例演示使用虚构资料。练习只保存在当前窗口。引导小结分别显示已体验、已跳过、未体验。可以核对经历原文、添加林澈的成果、选择预设问题、安排学习和下载文件。用侧栏的「重置案例」清理进度。自己的资料在本地或自建工作区中维护。 [三种体验方式](version-and-access.md)
 
 网页和 Windows 源码版共用工作区。Windows 宿主用 Tauri 与 WebView2 渲染界面，由本机 daemon 管理 API、Worker 和 Agent scheduler。 [桌面与持久 Agent](desktop-and-agent.md)
 

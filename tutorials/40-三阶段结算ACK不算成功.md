@@ -26,7 +26,7 @@ print('接上第 39 课：账本键 =', a['key'])
 
 一次 Agent 轮次涉及两个进程边界：CLI（每会话独立进程）和 FastAPI（业务库唯一事实源）。CLI 说"我收到了、我要结算了"，只是它自己的视角——它没有业务库事务的最终话语权。
 
-契约里的三阶段（以当前契约定义为准）：
+教程把结算归纳成三阶段（ACK/SETTLED/COMMITTED 是本课的教学命名，契约本身只定义了 settlement 一条规则）：
 
 | 阶段 | 含义 | 谁的事实 |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ print('接上第 39 课：账本键 =', a['key'])
 | SETTLED | CLI 视角结算完成 | 仍不是业务提交 |
 | COMMITTED | FastAPI 事务提交 | **业务事实** |
 
-契约原文（`contracts/runtime-jsonl-v1.methods.json` 第 349 行）：
+契约原文（`contracts/runtime-jsonl-v1.methods.json` 第 367 行）：
 
 > run.settled 事件是 CLI 视角的结算信号，不等于业务库已提交；业务事实以 FastAPI 事务为准。
 
@@ -65,7 +65,7 @@ flowchart TB
 
 ## 第 3 块：这对用户意味着什么
 
-页面显示 Run 成功，读的是业务库的 `status`（COMMITTED），不是 CLI 发的 settled 事件。所以：
+页面显示 Run 成功，读的是业务库的 Run `status`（如 `succeeded`），不是 CLI 发的 settled 事件。所以：
 
 - CLI 崩了但业务库没提交 → 页面不会显示成功，任务会被重试；
 - CLI 说 settled 但事务提交失败 → 仍然不算成功；
@@ -128,7 +128,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | 1 | CLI 发了 ACK | 只说明收到任务，不是成功 | ACK 是 CLI 视角 |
 | 2 | CLI 发了 `run.settled` | 不能当业务已提交 | settlement：以 FastAPI 事务为准 |
-| 3 | 业务库 status=COMMITTED，但 CLI 进程没了 | 成功 | 事实在业务库 |
+| 3 | 业务库 Run status 已是 succeeded，但 CLI 进程没了 | 成功 | 事实在业务库 |
 | 4 | 并发响应乱序到达 | 按 id 配对，不按到达顺序 | ordering |
 | 5 | stdin 关闭时还有未返回请求 | 当"未确认"，不假定成功 | `runtime_closed` meaning |
 

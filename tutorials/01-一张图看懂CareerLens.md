@@ -67,7 +67,7 @@ flowchart TB
 | **PostgreSQL** | Evidence、画像、岗位分析、报告、Run/Event、会话、审批 | 业务事实丢失，系统无法工作 | **不能简单重建**——这是真相源 |
 | **Qdrant** | 证据的向量索引（Dense + Sparse） | 检索结果为空或变差 | **能**——从 PostgreSQL 的 Evidence 通过 outbox 重建 |
 
-`docs/architecture.md` 的原话是："PostgreSQL 是业务数据源，Qdrant 是可从 Evidence 重建的检索索引。" 这个分离带来两个性质：索引坏了能重建；业务数据只有一个真相来源，不会出现两份数据互相打架。
+`docs/architecture.md` 把两个存储的分工概括为：PostgreSQL 存业务数据，Qdrant 只是可从 Evidence 重建的检索索引。这个分离带来两个性质：索引坏了能重建；业务数据只有一个真相来源，不会出现两份数据互相打架。
 
 **先预测，再核对**：
 
@@ -77,9 +77,9 @@ flowchart TB
 | 删掉 PostgreSQL 的 Evidence，索引能自己补回来吗 | 不能，索引是从 Evidence 派生的 | outbox 方向是 PG → Qdrant，不是反向 |
 | 岗位分析的结论存在哪 | 业务库，不是页面内存、不是向量库 | `backend/app/models/job_analysis.py` |
 
-## 第 2 块：四条信任边界
+## 第 2 块：三条信任边界
 
-系统架构页把边界写成四条，它们决定了后面很多课的设计：
+系统架构页把边界写成三条，它们决定了后面很多课的设计：
 
 1. **按用户隔离**：检索用 `user_id` 过滤，HTTP 与 MCP 令牌限制资源归属与 scope。
 2. **变更要人工确认**：长期画像的修正先生成草案，用户批准后才写入，对话不直接改长期画像。
@@ -189,7 +189,7 @@ flowchart LR
 
 | 档位 | 本课能给出的东西 | 依据 |
 | --- | --- | --- |
-| 源码与文档事实 | 四层结构、两个存储分工、四条信任边界 | `docs/architecture.md`、架构页源码 |
+| 源码与文档事实 | 四层结构、两个存储分工、三条信任边界 | `docs/architecture.md`、架构页源码 |
 | 你的推演 | 索引可重建、业务数据不可简单重建 | 从 outbox 方向推导 |
 
 ## 本篇产物 → 被谁用

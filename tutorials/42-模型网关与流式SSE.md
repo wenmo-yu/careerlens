@@ -71,7 +71,7 @@ flowchart TB
 
 网关还会过滤工具：只保留在注册表里的（`allowed = {tool["name"] for tool in tools.definitions()}`），CLI 塞进来的未知工具名被丢弃。
 
-**代码走读：网关的 `complete()` 路由逐行拆**。它是整个第七编最关键的一段服务端代码，值得完整看：
+**代码走读：网关的 `complete()` 路由逐行拆**。它是整个第七编最关键的一段服务端代码。下面是教学简化节选——真实实现还会把 `requested` 与 `caller_scopes` 求交集，并按 file_broker / 邮件工具做过滤：
 
 ```python
 @router.post("/internal/agent/model/complete")

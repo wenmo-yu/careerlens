@@ -30,7 +30,7 @@
 | `AI_API_KEY` | 密钥 | 空 |
 | `AI_MODEL` | 默认模型名 | `deepseek-flash` |
 | `MODEL_ROLE_BINDINGS` | 按角色指定不同模型 | 空 |
-| `RERANK_STAGES_ENABLED` | 是否开启两级重排 | `false` |
+| `RERANK_STAGES_ENABLED` | 是否开启两级重排 | `true` |
 | `RERANK_COARSE_TOP_K` / `RERANK_FINE_TOP_K` | 粗排 / 精排条数 | 15 / 5 |
 
 `.env.example` 里的对应行如下，变量名和值都保持原样：
@@ -41,7 +41,7 @@ AI_BASE_URL=https://api.deepseek.com
 AI_API_KEY=
 AI_MODEL=deepseek-flash
 MODEL_ROLE_BINDINGS=
-RERANK_STAGES_ENABLED=false
+RERANK_STAGES_ENABLED=true
 RERANK_COARSE_TOP_K=15
 RERANK_FINE_TOP_K=5
 ```
@@ -54,22 +54,21 @@ RERANK_FINE_TOP_K=5
 
 1. `get_llm_provider(role)` 按 `AI_PROVIDER` 选择生成实现。检索使用独立的 `get_embedding_provider()`，默认选 `hash-v1`，维度为 384。
 2. `MODEL_ROLE_BINDINGS` 按角色解析，某角色没绑定时用 `AI_MODEL`。兼容 Provider 记录调用异常并抛回调用方，由 Copilot 或 Wiki 编译器决定回退并更新诊断。
-3. 重排角色单独配：`RERANK_STAGES_ENABLED` 默认 `false`，只有开启后才是粗排 Top15 → 精排 Top5，默认值就在上面的配置片段里。
+3. 重排角色单独配：`RERANK_STAGES_ENABLED` 默认 `true`，两级重排（粗排 Top15 → 精排 Top5）已启用；设为 `false` 时退回单级词法重排。
 
 ### 选择链：用诊断确认实际 Provider
 
-`_get_llm_provider_for` 有一段静默降级逻辑，很值得亲手追一遍。下面就是它现在的判断代码：
+`_get_llm_provider_for` 的判断很短，很值得亲手追一遍。下面就是它现在的代码：
 
 ```python
-ai_provider = settings.ai_provider.lower().strip()
-if ai_provider == "demo" or (ai_provider == "deepseek" and not settings.ai_api_key):
+provider = settings.ai_provider.lower().strip()
+if provider == "demo":
     return DemoProvider()
-if ai_provider not in {"deepseek", "openai_compatible", "local"}:
-    return DemoProvider()
+settings.validate_generation()
 return OpenAICompatibleProvider(...)
 ```
 
-三种情况会回到 Demo：**显式配了 `demo`**；**配了 `deepseek` 但 `AI_API_KEY` 是空的**；**配了一个不认识的值**（比如写错的 `qwen`）。后两种会直接选中 Demo。Copilot 的 `model.provider="demo"` 和 `model.model="deterministic"` 可确认实际实现。若调用真实 Provider 后出错，响应可以保留该 Provider 的名称，同时标 `fallback=true` 并提供原因。
+只有显式配了 `demo` 才会选中 DemoProvider。其余值在构造 Provider 前先过 `validate_generation()`：配了 `deepseek` 但 `AI_API_KEY` 是空的，启动即抛 `AI_PROVIDER=deepseek requires a configured AI_API_KEY`；`AI_MODEL` 为空或 `AI_BASE_URL` 不是 http(s) 同样报错。写错 `ai_provider` 的值（比如 `qwen`）更早被拦——启动时的校验器直接抛 `AI_PROVIDER must be one of ...`。配置错误一律启动报错，不会静默回退到 Demo。Copilot 的 `model.provider="demo"` 和 `model.model="deterministic"` 可确认实际实现。若调用真实 Provider 后出错，响应可以保留该 Provider 的名称，同时标 `fallback=true` 并提供原因。
 
 还有个容易找错的地方：源码里**没有** `DeepSeekProvider` 或 `LocalProvider` 类。`deepseek`、`openai_compatible`、`local` 三种值都实例化同一个 `OpenAICompatibleProvider`，只是传进去的 `provider` 字符串不同——它们共用 OpenAI 兼容的 `/chat/completions` 协议，区别只在 base_url 和 model。真正不同的实现是 `DemoProvider`（`generate_json` 直接抛错，让上层走确定性回退）和 `OpenAICompatibleProvider`（真的发 HTTP 请求，带 `response_format=json_object`、`temperature=0.1`，用正则剥掉代码围栏后 `json.loads`）。
 
@@ -118,7 +117,7 @@ class LexicalReranker:
 
 **所以本地 Qwen 作为生成模型要这样配**：`AI_PROVIDER=local` + `AI_BASE_URL` 指向本地 OpenAI 兼容端点 + `AI_MODEL` 填模型名。写作 `AI_PROVIDER=qwen` 是错的——那个值只属于 `RETRIEVAL_PROVIDER`，写在 `AI_PROVIDER` 上会在启动时报配置错误。
 
-两级重排是检索侧的另一项开关：`RERANK_STAGES_ENABLED=true` 后，粗排（`lexical-v1`）最多挑 15 条送精排。精排（Qwen 或词法）从中挑最多 5 条置顶，分数映射到 `[1, 2]`。其他候选仍保留，默认词法粗排最多给它们 `0.5`，最终返回多少仍由查询上限决定。粗排或精排的评分过程失败时，`CascadingReranker` 改用一轮词法打分。加载模型或依赖失败发生在构建重排器时，会由检索后端的设置决定如何处理。默认关闭时是单级重排。
+两级重排是检索侧的另一项开关：`RERANK_STAGES_ENABLED=true` 后，粗排（`lexical-v1`）最多挑 15 条送精排。精排（Qwen 或词法）从中挑最多 5 条置顶，分数映射到 `[1, 2]`。其他候选仍保留，默认词法粗排最多给它们 `0.5`，最终返回多少仍由查询上限决定。粗排或精排的评分过程失败时，`CascadingReranker` 改用一轮词法打分。加载模型或依赖失败发生在构建重排器时，会由检索后端的设置决定如何处理。设为 `false` 时是单级词法重排。
 
 > **先预测再验证**：把 `AI_PROVIDER` 设成一个不存在的值会怎样？按源码它会在启动时抛出 `AI_PROVIDER must be one of ...` 配置错误，不会静默回退。改配置后务必看 `model` 诊断字段，别只看回答通顺就以为用了新模型。
 

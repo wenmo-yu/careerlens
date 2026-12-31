@@ -81,7 +81,7 @@ mkdir -p my-practice && cd my-practice
 touch rrf_practice.py
 ```
 
-> Windows 用户：用 PowerShell 时，确认终端标题栏显示当前目录是 `careerlens\my-practice`。`touch` 若不可用，改用 `type nul > rrf_practice.py`。别让文件变成 `rrf_practice.py.txt`——在文件资源管理器里打开"查看 → 文件扩展名"确认。
+> Windows 用户：用 PowerShell 时，确认终端标题栏显示当前目录是 `careerlens\my-practice`。`touch` 若不可用（PowerShell 下不可用），改用 `New-Item rrf_practice.py`。别让文件变成 `rrf_practice.py.txt`——在文件资源管理器里打开"查看 → 文件扩展名"确认。
 
 ### 第 1 步：允许自己先写一个会出错的版本
 

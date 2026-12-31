@@ -110,7 +110,7 @@ def verify(token: str) -> Capability:
     return Capability(user_id=str(payload["sub"]), ...)  # ⑤ 必需字段齐全
 ```
 
-`hmac.compare_digest` 而不是 `==` 是关键——前者是恒定时间比较，防时序侧信道猜签名。网关把 `CapabilityError` 统一转成 HTTP 401「Missing/Invalid agent capability」，所以客户端拿到的是干净的认证失败，不是堆栈。
+`hmac.compare_digest` 而不是 `==` 是关键——前者是恒定时间比较，防时序侧信道猜签名。网关把 `CapabilityError` 统一转成 HTTP 401——缺头时是「Missing agent capability」，签名或 Run 不匹配时透出具体原因（如签名不匹配）——客户端拿到的是干净的认证失败，不是堆栈。
 
 **网关 `_capability` 的第五道校验**（verify 之后）：查到的 Run 还要满足 `user_id / session_id / executor_kind=="agent" / status=="running" / attempts==claim.attempt` 全部匹配，否则 409「Capability no longer matches an active run」——这才是把五元组"钉"在活 Run 上的一步。令牌本身合法、但 Run 已经结束或换代，照样拒绝。
 

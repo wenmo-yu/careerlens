@@ -114,7 +114,7 @@ V4 的进程边界按状态权威划分：
 
 ## 第 4 块：开机自启与托盘
 
-桌面应用提供开机自启与托盘图标（ Windows 注册表 Run 项等，实现见 daemon/windows_tasks.py 与 tauri 配置）。托盘让 daemon 在"无窗口"状态下仍可被用户看到与控制。
+桌面应用提供开机自启与托盘图标（ Windows 注册表 Run 项等，实现见 backend/app/runtime/windows_tasks.py 与 tauri 配置）。托盘让 daemon 在"无窗口"状态下仍可被用户看到与控制。
 
 
 <details>
