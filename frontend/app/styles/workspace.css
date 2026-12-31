@@ -1335,8 +1335,8 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
 .public-demo-notice { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--muted); font-size: var(--t-2xs); }
 
 /* ============================================================
-   Warm Obsidian pane polish (desktop-first)
-   Editorial warmth as a thin layer over the dark instrument:
+   Pane polish (desktop-first, dual-theme)
+   Editorial warmth as a thin layer over the shared token palette:
    top hairline highlights, paper tags, ember signals, serif quotes.
    ============================================================ */
 .product-shell .workspace-page {

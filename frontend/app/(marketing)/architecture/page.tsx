@@ -74,7 +74,7 @@ const boundaries = [
     tag: "04 / EVIDENCE",
     title: "证据可追溯",
     icon: Quote,
-    detail: "默认 Demo 模式无需密钥即可复现；每条结论都能回查到原始证据与来源。",
+    detail: "默认演示模式无需密钥即可复现；每条结论都能回查到原始证据与来源。",
   },
 ] as const;
 

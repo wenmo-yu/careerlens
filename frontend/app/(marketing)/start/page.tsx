@@ -86,7 +86,7 @@ export default function StartPage() {
               <span className="text-brand">开始探索。</span>
             </h1>
             <p className="m-0 mt-6 max-w-[540px] text-[16px] leading-[1.8] text-ink-2">
-              默认 Demo 模式无需 API Key。通过 Docker Compose 启动 Web、API、MCP、PostgreSQL 与
+              默认演示模式无需 API Key。通过 Docker Compose 启动 Web、API、MCP、PostgreSQL 与
               Qdrant，然后用虚构样例走完整条链路。
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">

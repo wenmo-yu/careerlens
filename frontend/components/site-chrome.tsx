@@ -1,6 +1,6 @@
 import { siteHref } from "@/lib/workspace-routes";
 
-/** Compact Warm Obsidian footer for the product shell (Agent / Settings). */
+/** Compact footer for the product shell (Agent / Settings). */
 export function SiteFooter() {
   return (
     <footer className="mx-auto mt-10 flex w-[min(100%,var(--shell))] flex-wrap items-center justify-between gap-4 border-t border-line px-8 py-6 text-[12px] text-faint">

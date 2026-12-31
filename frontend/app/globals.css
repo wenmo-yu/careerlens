@@ -1,6 +1,6 @@
 /* ============================================================
    CareerLens global stylesheet
-   Tailwind CSS v4 foundation + Warm Obsidian tokens.
+   Tailwind CSS v4 foundation + dual-theme tokens (Warm Obsidian / Warm Paper).
    Legacy hand-written CSS stays in the `legacy` cascade layer
    during migration: Tailwind utilities (later layer) win over
    legacy rules, while legacy rules still override preflight.

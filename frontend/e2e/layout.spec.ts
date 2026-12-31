@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Visual-regression guard for the Warm Obsidian shell.
+ * Visual-regression guard for the product shell (dual-theme tokens).
  *
  * The product rail is a fixed sidebar; only `.product-content` may be offset
  * by `--rail`. A previous regression put the offset on `<body>` as well, which

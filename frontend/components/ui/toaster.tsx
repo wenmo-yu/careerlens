@@ -1,12 +1,14 @@
 "use client";
 
 import { Toaster as SonnerToaster } from "sonner";
+import { useTheme } from "@/components/theme/theme-provider";
 
-/** Global toast outlet (Sonner), themed to Warm Obsidian tokens. */
+/** Global toast outlet (Sonner), following the active theme. */
 export function Toaster() {
+  const { resolved } = useTheme();
   return (
     <SonnerToaster
-      theme="dark"
+      theme={resolved}
       position="bottom-right"
       offset={20}
       gap={10}

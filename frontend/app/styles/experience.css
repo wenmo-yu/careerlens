@@ -1,7 +1,8 @@
 /* Shared work-area primitives. Marketing accents live in landing.css; the
-   product shell inherits the single Warm Obsidian token source (:root). */
+   product shell inherits the dual-theme token source (tokens.css). */
 
-/* Product shell shares the single Warm Obsidian token source (:root).
+/* Product shell shares the dual-theme token source (tokens.css):
+   Warm Obsidian (dark, default) and Warm Paper (light).
    The legacy light-blue scope was removed in the shell migration. */
 .product-shell {
   --rail: 264px; --shell: 1280px;
