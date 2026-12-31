@@ -2342,3 +2342,17 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
 .product-shell .profile-fold > .insight-grid { margin: 16px 18px; }
 .product-shell .two-column > #import-form { height: auto; }
 .product-shell #import-form > button:not(.secondary) { width: auto; align-self: flex-start; padding-inline: 20px; }
+
+/* Case assistant: warm welcome state and tidy preset-question row. */
+.product-shell .copilot .conversation { padding-bottom: 24px; }
+.product-shell .copilot .chat-shell { min-height: 340px; }
+.product-shell .case-guide-actions { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.product-shell .case-guide-actions p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: var(--t-xs); }
+.product-shell .case-guide-actions button { width: auto; min-width: 0; }
+
+/* Case assistant: warm welcome state and tidy preset-question row. */
+.product-shell .copilot .conversation { padding-bottom: 24px; }
+.product-shell .copilot .chat-shell { min-height: 340px; }
+.product-shell .case-guide-actions { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.product-shell .case-guide-actions p { flex-basis: 100%; margin: 0; color: var(--muted); font-size: var(--t-xs); }
+.product-shell .case-guide-actions button { width: auto; min-width: 0; }

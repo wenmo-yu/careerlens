@@ -77,7 +77,12 @@ export function CareerCopilot({ userId, demoMode, state }: { userId: string; dem
                     <p>{item.content}</p><code>{item.evidence_id}</code>
                   </details>)}
               </div>}
-            </> : !demoMode && (
+            </> : demoMode ? (
+              <div className="bubble agent">
+                <small>案例助手</small>
+                <p>我是林澈案例的演示助手。点下面的预设问题，会展示对应的固定回答与它的引用来源；回答里的 Evidence 都可以展开核对原文。正式部署后，这里由模型结合你的画像回答，不可用时自动回退为检索式摘要。</p>
+              </div>
+            ) : (
               <EmptyState className="empty" title="可以先问一条与你的经历或目标岗位相关的问题。"
                 action={<button type="button" className="empty-action" onClick={() => setChatInput("为什么认为我适合 Agent 开发？")}>
                   用这个问题开始 ↑

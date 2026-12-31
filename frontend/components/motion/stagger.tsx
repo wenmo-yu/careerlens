@@ -4,10 +4,19 @@ import * as React from "react";
 import { createContext, useContext } from "react";
 import { motion, type HTMLMotionProps, type Variants } from "motion/react";
 import { useMotionReduced } from "@/lib/hooks/use-reduced-motion";
-import { EASE_SIGNAL, revealVariants, staggerContainer } from "@/lib/motion/presets";
+import { EASE_SIGNAL, staggerContainer } from "@/lib/motion/presets";
 import { cn } from "@/lib/ui/cn";
 
 const StaggerContext = createContext(false);
+
+/** Gentle rise without opacity changes: content is never hidden. */
+const riseItem: Variants = {
+  hidden: { y: 14 },
+  visible: {
+    y: 0,
+    transition: { duration: 0.4, ease: EASE_SIGNAL, delay: 0 },
+  },
+};
 
 const reducedContainer: Variants = {
   hidden: {},
@@ -15,17 +24,13 @@ const reducedContainer: Variants = {
 };
 
 const reducedItem: Variants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0, ease: EASE_SIGNAL, delay: 0 },
-  },
+  hidden: { y: 0 },
+  visible: { y: 0, transition: { duration: 0, ease: EASE_SIGNAL, delay: 0 } },
 };
 
-// Keep a real "visible" variant even under reduced motion: SSR renders the
-// initial hidden state, so dropping the variant after hydration would leave
-// cards at opacity 0 forever. Instead, reveal them with zero duration.
+// Items stay visible the whole time (opacity 1) and only slide up a few
+// pixels when the container enters the viewport, so anchor jumps, slow
+// scrolls and prints never show a blank region where cards should be.
 /** Parent that staggers direct `StaggerItem` children (60ms) on first view. */
 export function Stagger({
   className,
@@ -58,7 +63,7 @@ export function StaggerItem({
   return (
     <motion.div
       className={cn(className)}
-      variants={reduced ? reducedItem : revealVariants}
+      variants={reduced ? reducedItem : riseItem}
       {...props}
     >
       {children}

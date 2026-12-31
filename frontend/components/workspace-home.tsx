@@ -303,7 +303,7 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
           另有 {goalOverview.decision.remaining_count} 项待处理；这只是推荐，不影响手动探索。
         </small></p>}
       </article>}
-      {!goalOverview && <article className="dashboard-card dashboard-next">
+      {!goalOverview && !caseMode && <article className="dashboard-card dashboard-next">
         <small>建议先做</small><h2>{next.label}</h2>
         <p>{next.description}</p>
         <button type="button" onClick={() => onNavigate(
