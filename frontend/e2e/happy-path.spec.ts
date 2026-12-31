@@ -331,6 +331,8 @@ test.describe("workbench happy path", () => {
     await expect(page.getByRole("heading", { name: "职业 Agent" })).toBeVisible();
     await page.getByRole("button", { name: "准备 AI Agent 岗位" }).click();
     await expect(page.getByText(/可写进简历的证据有两条/)).toBeVisible();
+    // 退出案例会先弹确认（清空案例数据前保护现场），接受后继续。
+    page.once("dialog", (dialog) => void dialog.accept());
     await sidebar.getByRole("button", { name: "退出案例实操" }).click();
     await expect(page).toHaveURL(/\/workspace\/?#profile$/);
     await expect(identity).toHaveText(original);
