@@ -16,7 +16,7 @@ import { openWorkspacePane, workspaceAreas } from "@/lib/workspace-routes";
 
 const sitePages = [
   { label: "首页", path: "/" },
-  { label: "虚构案例", path: "/demo" },
+  { label: "林澈案例", path: "/demo" },
   { label: "开发学习中心", path: "/learn" },
   { label: "快速开始", path: "/start" },
   { label: "系统设计", path: "/architecture" },
@@ -128,11 +128,11 @@ export function CommandPalette() {
                   className={itemClass}
                   onSelect={() => {
                     setOpen(false);
-                    if (exitDemoCase()) toast.success("已重置虚构案例");
+                    if (exitDemoCase()) toast.success("已重置林澈案例");
                   }}
                 >
                   <RotateCcw className="size-4 shrink-0 text-warn" aria-hidden="true" />
-                  <span>重置虚构案例</span>
+                  <span>重置林澈案例</span>
                 </Command.Item>
               ) : (
                 <Command.Item
@@ -141,10 +141,10 @@ export function CommandPalette() {
                   onSelect={() => run(() => {
                     enterDemoCase();
                     router.push("/workspace/profile?demo=1");
-                  }, "已进入林澈虚构案例")}
+                  }, "已进入林澈案例")}
                 >
                   <Sparkles className="size-4 shrink-0 text-brand" aria-hidden="true" />
-                  <span>进入林澈虚构案例</span>
+                  <span>进入林澈案例</span>
                 </Command.Item>
               )}
               <Command.Item

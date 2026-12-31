@@ -284,7 +284,7 @@ export default function SettingsPage() {
             <li>外观与导航：侧栏折叠、减少动效等偏好会被记住</li>
             <li>运行状态：worker 与 scheduler 心跳、活跃 Run 与事件流</li>
           </ul>
-          <p className="insight-note">公开案例窗口不提供这些设置，演示数据只保存在当前浏览器窗口。</p>
+          <p className="insight-note">演示窗口不提供这些设置，演示数据只保存在当前浏览器窗口。</p>
         </section>
         <section className="panel">
           <h3>开始使用</h3>

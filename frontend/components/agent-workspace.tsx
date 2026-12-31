@@ -622,7 +622,7 @@ function Workbench({ userId }: { userId: string }) {
           <div className="agent-shortcuts">
             <a href={siteHref("/workspace#profile")}>导入资料与查看画像</a>
             <a href={siteHref("/workspace#matching")}>手动分析岗位</a>
-            <a href={siteHref("/workspace?demo=1#profile")}>体验完整示例</a>
+            <a href={siteHref("/workspace?demo=1#profile")}>体验林澈案例</a>
           </div>
           {!caseActive && <form className="agent-form" onSubmit={create}>
             <label>会话标题<input value={title} onChange={(event) => setTitle(event.target.value)}

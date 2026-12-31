@@ -149,7 +149,7 @@ export function openWorkspacePane(pane: WorkspacePane, details?: {
 }
 
 export const caseGuide = [
-  { id: "evidence", pane: "profile", title: "核对一条经历", task: "打开一条示例经历的原文，核对林澈实际做过什么。",
+  { id: "evidence", pane: "profile", title: "核对一条经历", task: "打开林澈一段经历的原文，核对实际做过什么。",
     lesson: { label: "06 写入第一条证据", href: "https://wenmo-yu.github.io/careerlens/#/tutorials/06-%E5%86%99%E5%85%A5%E7%AC%AC%E4%B8%80%E6%9D%A1%E8%AF%81%E6%8D%AE.md" } },
   { id: "job", pane: "matching", title: "判断一个岗位", task: "展开一条待核实或确认缺口的理由。",
     lesson: { label: "23 匹配分与缺口", href: "https://wenmo-yu.github.io/careerlens/#/tutorials/23-%E5%8C%B9%E9%85%8D%E5%88%86%E4%B8%8E%E7%BC%BA%E5%8F%A3.md" } },

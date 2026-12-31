@@ -427,8 +427,8 @@ export function useWorkspace(
       const listed = await listEvidence(userId);
       setEvidenceList(listed.items);
       setOverview(await getProfileOverview(userId));
-      setNotice({ kind: "ok", text: result.count ? "示例成果已加入可回查的资料，预设画像仍保留。"
-        : "这份示例成果已在资料中。" });
+      setNotice({ kind: "ok", text: result.count ? "林澈的成果已加入可回查的资料，预设画像仍保留。"
+        : "这份成果已在资料中。" });
     });
   }
 

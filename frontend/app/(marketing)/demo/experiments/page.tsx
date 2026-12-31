@@ -9,7 +9,7 @@ import { cn } from "@/lib/ui/cn";
 
 export const metadata: Metadata = {
   title: "四关互动实验 · CareerLens",
-  description: "用虚构案例做证据判断、动态计分、开发者视角与 Agent 执行回放。",
+  description: "用林澈案例做证据判断、动态计分、开发者视角与 Agent 执行回放。",
   openGraph: { ...sharedOpenGraph, url: `${siteUrl}/demo-case/demo/experiments/` },
 };
 

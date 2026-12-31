@@ -766,7 +766,7 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
     if (!existing) {
       const item = {
         ...s.evidence[0], id: crypto.randomUUID(), content, source_type: "self_statement",
-        source_name: "示例成果 · PostgreSQL 执行计划", created_at: new Date().toISOString(),
+        source_name: "林澈的成果 · PostgreSQL 执行计划", created_at: new Date().toISOString(),
         source_metadata: { claim_strength: "self_report" },
       };
       s.evidence.unshift(item);
@@ -900,7 +900,7 @@ function routeDemo(s: DemoStore, path: string, method: string, body: string): un
         recommendation: report.recommendation,
       } }];
     });
-    return { count: jobs.length, jobs, note: "案例仅给示例岗位提供已核对结果。" };
+    return { count: jobs.length, jobs, note: "案例仅给两份案例岗位提供已核对结果。" };
   }
   if (path.startsWith("/saved-jobs/") && !path.startsWith("/saved-jobs/compare")) {
     const id = decodeURIComponent(path.split("?")[0].slice("/saved-jobs/".length));

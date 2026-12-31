@@ -504,7 +504,7 @@ export default function Home() {
               把下一句职业判断，落回证据。
             </h2>
             <p className="m-0 mx-auto mt-4 max-w-[520px] text-[15px] leading-relaxed text-ink-2">
-              从林澈的虚构案例开始，或者打开工作台整理你自己的材料。
+              从林澈案例开始，或者打开工作台整理你自己的材料。
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <a href={siteHref("/workspace")} className={buttonVariants({ variant: "primary", size: "lg" })}>

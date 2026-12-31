@@ -209,7 +209,7 @@ export function SiteSidebar() {
               <span className={cn("size-1.5 rounded-full", demo ? "bg-warn" : "bg-success")} aria-hidden="true" />
               {demo ? "虚构练习空间" : "职业工作区"}
             </small>
-            <b className="text-[13px] text-ink">{demo ? "林澈 · 虚构案例" : user}</b>
+            <b className="text-[13px] text-ink">{demo ? "林澈案例" : user}</b>
           </span>
         </div>
         {demo && <button type="button" className={cn(

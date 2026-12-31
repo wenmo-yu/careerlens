@@ -28,7 +28,6 @@ export function AssessmentQuickForm({ userId, onNotice, onSaved }: {
       user_id: userId, instrument: "work_preference", answers, consent,
     }).then((result) => {
       onNotice(result.note ?? "已保存工作方式快测。");
-      setConsent(false);
       return onSaved();
     }).catch((error) => onNotice(
       error instanceof Error ? error.message : "提交失败",

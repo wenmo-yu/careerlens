@@ -143,7 +143,7 @@ export default function CareerWorkspace() {
           </form>
         </details>}
       {publicDemoForced() && <p className="public-demo-notice" role="status">
-        公开案例模式 · 所有数据均为虚构且只保存在本窗口；不连接任何后端或模型服务。
+        林澈案例演示模式 · 所有数据均为虚构且只保存在本窗口；不连接任何后端或模型服务。
       </p>}
       {!session && !connectionError && <p role="status">正在确认工作台身份…</p>}
       {connectionError && <p role="alert">{connectionError} <button type="button" className="secondary"
@@ -274,12 +274,12 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
         <h2 className="sr-only">画像导入与核对</h2>
         {importResult && <ImportResultCard result={importResult} onDismiss={() => setImportResult(null)} onDeleteEvidence={(id) => setDeleteEvidenceId(id)} />}
         <div className="two-column">
-          {demoMode ? <section id="import-form" className="panel input-panel" aria-label="核对案例经历">
-            <h3>林澈的示例经历</h3>
-            <p>展开原文核对能力来源。示例成果可以加入本窗口的资料，供练习引用。</p>
+          {demoMode ? <section id="import-form" className="panel input-panel" aria-label="林澈的经历">
+            <h3>林澈的经历</h3>
+            <p>展开原文核对能力来源。林澈的成果可以加入本窗口的资料，供练习引用。</p>
             {evidenceList.slice(0, 4).map((item) => <EvidenceReference key={item.id} id={item.id}
               label={item.source_name} onOpened={(id) => recordGuideStep("evidence", id)} />)}
-            <button type="button" disabled={busy !== null} onClick={addCaseEvidence}>添加示例成果</button>
+            <button type="button" disabled={busy !== null} onClick={addCaseEvidence}>添加林澈的成果</button>
             <details><summary>查看已收录的 GitHub 示例</summary>
               <EvidenceReference id="ev-lc-05" label="CareerLens 仓库简介" onOpened={(id) => recordGuideStep("evidence", id)} />
               <p>仓库简介能说明项目做了什么，个人贡献需要另外核对。</p>
@@ -391,7 +391,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
           <p>逐项识别岗位要求，与带证据引用的职业画像对照。</p>
         </div>
         <h2 className="sr-only">岗位匹配结果与下一步</h2>
-        {demoMode && <p className="workspace-case-note">林澈案例 · 可切换两份岗位样例。要调整每周时间，请到「学习与成长」重排。</p>}
+        {demoMode && <p className="workspace-case-note">林澈案例 · 可切换两份案例岗位。要调整每周时间，请到「学习与成长」重排。</p>}
         <form className="jd-form" onSubmit={handleJob}>
           <div className="jd-fields">
             <label>岗位名称<input value={jobTitle} onChange={(event) => setJobTitle(event.target.value)} readOnly={demoMode} required /></label>
@@ -408,7 +408,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
               <label>我确定还没掌握的岗位技能<input value={confirmedGaps} maxLength={1600}
                 onChange={(event) => setConfirmedGaps(event.target.value)} placeholder="例如 Docker、SQL" /></label>
             </details>}
-            <button disabled={busy !== null}>{busy === "job" ? "处理中…" : demoMode ? "查看示例岗位" : "分析匹配度"}</button>
+            <button disabled={busy !== null}>{busy === "job" ? "处理中…" : demoMode ? "查看案例岗位" : "分析匹配度"}</button>
           </div>
           <div className="score-card">
             <span>证据支持的匹配</span>
@@ -739,13 +739,13 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       </Pane>}
       {demoMode && ["privacy", "quality"].includes(activePane) && <section className="workspace" id={activePane}>
         <div className="section-heading"><div><h1>案例能力说明</h1>
-          <p>这一页的能力在本地工作区完整开放，公开案例窗口保留说明与入口。</p></div></div>
+          <p>这一页的能力在本地工作区完整开放，演示窗口保留说明与入口。</p></div></div>
         <div className="two-column">
           <section className="panel">
             <h3>{activePane === "privacy" ? "数据控制" : "质量评测"}</h3>
             {activePane === "privacy" ? <p>导出个人数据副本、删除单条证据或整份画像、回看审计日志。这些操作直接作用在你自己的数据库上，案例窗口不做真实数据的读写。</p>
               : <p>运行离线评测脚本（仓库 eval/ 目录）查看检索、匹配与证据引用的质量，再配合可观测面板定位具体环节。</p>}
-            <p className="insight-note">公开案例只使用虚构资料，侧栏的重置案例即可清空本窗口全部内容。</p>
+            <p className="insight-note">演示窗口只使用虚构资料，侧栏的重置案例即可清空本窗口全部内容。</p>
           </section>
           <section className="panel">
             <h3>在本地体验完整能力</h3>
@@ -818,7 +818,7 @@ function CaseLauncher({ onEnter }: { onEnter: () => void }) {
         aria-label="体验虚拟案例">案例实操</button>
     </div>
     <dialog ref={dialog} className="case-modal" aria-labelledby="case-modal-title">
-      <div className="case-modal-head"><span>林澈 · 虚构案例</span>
+      <div className="case-modal-head"><span>林澈案例</span>
         <button type="button" aria-label="关闭" onClick={() => dialog.current?.close()}>×</button></div>
       <h2 id="case-modal-title">先用一个完整例子，把流程走一遍</h2>
       <p>核对林澈的岗位证据，调整学习安排，再试着保存报告和投递跟进。练习在当前窗口进行。</p>

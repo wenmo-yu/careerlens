@@ -68,7 +68,7 @@ export default function StartPage() {
         <div className="flex items-start gap-2.5 rounded-[14px] border border-brand-line bg-brand-soft px-4 py-3">
           <Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
           <p className="m-0 text-[13px] leading-relaxed text-ink-2">
-            本页用于本地部署后的自检；只想先体验功能，可以直接打开免安装公开案例。
+            本页用于本地部署后的自检；只想先体验功能，可以直接打开免安装的林澈案例。
           </p>
         </div>
       </div>

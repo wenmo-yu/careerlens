@@ -285,7 +285,7 @@ test.describe("workbench happy path", () => {
     const original = await identity.innerText();
     await page.getByRole("button", { name: "体验虚拟案例" }).click();
     await page.getByRole("button", { name: "进入林澈案例" }).click();
-    await expect(identity).toHaveText("林澈 · 虚构案例");
+    await expect(identity).toHaveText("林澈案例");
     await openPane(page, "档案与产出");
     const downloadWord = page.getByRole("button", { name: "下载 Word（.doc）", exact: true });
     await expect(downloadWord).toBeVisible();
