@@ -382,7 +382,11 @@ export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice, 
       {APPLICATION_STAGES.map((stage) => <option key={stage}>{stage}</option>)}
     </select></label>}
     {rows === null ? <p role="status">正在读取投递记录…</p>
-      : rows.length === 0 ? <p className="insight-empty">还没有投递记录。可从一份准备投递的岗位开始。</p>
+      : rows.length === 0 ? <div className="insight-empty application-empty">
+        <p>还没有投递记录。新建一条练练手，或先到「岗位匹配」分析并收藏感兴趣的岗位。</p>
+        {!edit && <button type="button" className="secondary" disabled={locked}
+          onClick={() => { setError(""); setEdit("new"); }}>新建第一条投递</button>}
+      </div>
       : <div className="application-grid">
         {rows.filter((row) => filter === "all" || (filter === "due"
           ? row.stage !== "已结束" && row.next_follow_up_at && row.next_follow_up_at <= currentDate
