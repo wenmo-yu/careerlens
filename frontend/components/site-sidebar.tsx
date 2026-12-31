@@ -198,11 +198,7 @@ export function SiteSidebar() {
           "sidebar-exit inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl",
           "border border-brand-line bg-brand-soft px-3 py-2 text-[13px] font-semibold text-brand-hover",
           "transition-colors hover:bg-brand/20",
-        )} onClick={() => {
-          if (!publicDemoForced() || window.confirm("清除本窗口的案例进度并返回案例介绍？")) {
-            exitDemoCase(pane === "agent" ? "profile" : pane);
-          }
-        }}><RotateCcw className="size-3.5" aria-hidden="true" />
+        )}         onClick={() => exitDemoCase(pane === "agent" ? "profile" : pane)}><RotateCcw className="size-3.5" aria-hidden="true" />
           {publicDemoForced() ? "重置案例" : "退出案例实操"}
         </button>}
       </div>

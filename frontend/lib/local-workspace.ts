@@ -73,7 +73,9 @@ export function enterDemoCase() {
   setLocalWorkspaceUser(user);
 }
 
-export function exitDemoCase(pane = "profile") {
+export function exitDemoCase(pane = "profile"): boolean {
+  // 重置会清空本窗口的案例资料、画像与引导进度，误触代价高，先确认。
+  if (!window.confirm("重置会清空这个窗口里的案例资料、画像与引导进度。要继续吗？")) return false;
   resetCaseGuide(activeDemoUserId());
   // Public static site: "exit" means reset the fictional case and return to
   // its landing page, never a real work area. demoCaseActive() stays forced
@@ -83,7 +85,7 @@ export function exitDemoCase(pane = "profile") {
     window.sessionStorage.removeItem(DEMO_INTRO_KEY);
     window.sessionStorage.removeItem("careerlens-demo-user");
     window.location.assign(siteHref("/demo"));
-    return;
+    return true;
   }
   const current = window.location;
   const path = current.pathname.endsWith("/") && current.pathname !== "/" ? "/workspace/" : "/workspace";
@@ -105,4 +107,5 @@ export function exitDemoCase(pane = "profile") {
 
   // URL 已同步为干净的 /workspace#pane，重新加载即可拿到普通工作区状态。
   window.location.reload();
+  return true;
 }

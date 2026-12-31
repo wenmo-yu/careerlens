@@ -712,9 +712,24 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
       </section>
       </Pane>}
       {demoMode && ["privacy", "quality"].includes(activePane) && <section className="workspace" id={activePane}>
-        <h1>案例能力说明</h1>
-        <p>数据控制、真实模型配置和运行评测可在本地工作区使用。案例资料使用侧栏的重置或退出功能清理。</p>
-        <a href={siteHref("/start")}>查看本地使用方法</a>
+        <div className="section-heading"><div><h1>案例能力说明</h1>
+          <p>这一页的能力在本地工作区完整开放，公开案例窗口保留说明与入口。</p></div></div>
+        <div className="two-column">
+          <section className="panel">
+            <h3>{activePane === "privacy" ? "数据控制" : "质量评测"}</h3>
+            {activePane === "privacy" ? <p>导出个人数据副本、删除单条证据或整份画像、回看审计日志。这些操作直接作用在你自己的数据库上，案例窗口不做真实数据的读写。</p>
+              : <p>运行离线评测脚本（仓库 eval/ 目录）查看检索、匹配与证据引用的质量，再配合可观测面板定位具体环节。</p>}
+            <p className="insight-note">公开案例只使用虚构资料，侧栏的重置案例即可清空本窗口全部内容。</p>
+          </section>
+          <section className="panel">
+            <h3>在本地体验完整能力</h3>
+            <p>用 Docker Compose 启动 Web、API 与数据库后，同一个界面会开放这里列出的全部能力，无需改动前端。</p>
+            <div className="import-form-actions">
+              <a className="site-button" href={siteHref("/start")}>查看本地使用方法</a>
+              <a className="site-button site-button-dark" href={siteHref("/demo/guide")}>回到案例引导</a>
+            </div>
+          </section>
+        </div>
       </section>}
       {!canOperate && !demoMode && activePane === "quality" && <section className="workspace" role="status">
         <h1>质量评测</h1><p>需要实例运维权限才能使用质量评测。</p>

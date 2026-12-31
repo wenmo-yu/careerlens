@@ -76,7 +76,7 @@ export function CommandPalette() {
             </Command.Empty>
 
             <Command.Group heading="跳转到工作区" className={groupClass}>
-              {workspaceAreas.flatMap((area) => area.entries.filter((entry) => !(demo && entry.id === "settings")).map((entry) => (
+              {workspaceAreas.flatMap((area) => area.entries.filter((entry) => !(demo && ["privacy", "quality", "settings"].includes(entry.id))).map((entry) => (
                 <Command.Item
                   key={entry.id}
                   value={`${area.label} ${entry.label} ${entry.id}`}
@@ -105,11 +105,24 @@ export function CommandPalette() {
             </Command.Group>
 
             <Command.Group heading="快捷操作" className={groupClass}>
+              {demo && (
+                <Command.Item
+                  value="案例引导 六步 查看进度 demo guide"
+                  className={itemClass}
+                  onSelect={() => run(() => router.push("/demo/guide"), "正在前往案例引导")}
+                >
+                  <Sparkles className="size-4 shrink-0 text-brand" aria-hidden="true" />
+                  <span>查看案例引导</span>
+                </Command.Item>
+              )}
               {demo ? (
                 <Command.Item
                   value="退出案例 重置案例 demo"
                   className={itemClass}
-                  onSelect={() => run(() => exitDemoCase(), "已重置虚构案例")}
+                  onSelect={() => {
+                    setOpen(false);
+                    if (exitDemoCase()) toast.success("已重置虚构案例");
+                  }}
                 >
                   <RotateCcw className="size-4 shrink-0 text-warn" aria-hidden="true" />
                   <span>重置虚构案例</span>
