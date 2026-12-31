@@ -273,9 +273,29 @@ function LocalModel() {
 export default function SettingsPage() {
   const caseActive = useDemoMode();
   if (caseActive) return <main className="site-page workspace-page">
-    <section className="workspace"><h1>案例中的设置</h1>
-      <p>连接服务器、配置模型及自启在自己的工作区中操作。</p>
-      <a href={siteHref("/start")}>查看本地启动说明</a></section>
+    <section className="workspace">
+      <div className="section-heading"><div><h1>案例中的设置</h1>
+        <p>完整的设置中心在本地工作区或 Windows 桌面客户端开放。</p></div></div>
+      <div className="two-column">
+        <section className="panel">
+          <h3>桌面端与本地部署提供的能力</h3>
+          <ul className="settings-points">
+            <li>本机与模型：切换模型提供方、配置密钥与上下文参数</li>
+            <li>外观与导航：侧栏折叠、减少动效等偏好会被记住</li>
+            <li>运行状态：worker 与 scheduler 心跳、活跃 Run 与事件流</li>
+          </ul>
+          <p className="insight-note">公开案例窗口不提供这些设置，演示数据只保存在当前浏览器窗口。</p>
+        </section>
+        <section className="panel">
+          <h3>开始使用</h3>
+          <p>用 Docker Compose 启动本地全栈，或安装 Windows 桌面客户端后，这个页面会变成完整的设置中心。</p>
+          <div className="import-form-actions">
+            <a className="site-button" href={siteHref("/start")}>查看本地使用方法</a>
+            <a className="site-button site-button-dark" href={siteHref("/demo")}>回到案例首页</a>
+          </div>
+        </section>
+      </div>
+    </section>
   </main>;
   return <SettingsContent />;
 }

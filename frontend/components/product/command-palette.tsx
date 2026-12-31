@@ -59,7 +59,14 @@ export function CommandPalette() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent hideClose className="w-[min(92vw,620px)] overflow-hidden p-0">
+      <DialogContent
+        hideClose
+        className="w-[min(92vw,620px)] overflow-hidden p-0"
+        onCloseAutoFocus={(event) => {
+          const trigger = document.querySelector<HTMLButtonElement>('button[aria-label="打开命令面板"]');
+          if (trigger) { event.preventDefault(); trigger.focus(); }
+        }}
+      >
         <DialogTitle className="sr-only">命令面板</DialogTitle>
         <Command label="命令面板" className="bg-surface text-ink">
           <div className="flex items-center gap-3 border-b border-line px-4">

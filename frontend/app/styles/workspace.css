@@ -2371,3 +2371,9 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
   .product-shell .match-row.head { display: none; }
   .ei-chain-flow { flex-wrap: wrap; }
 }
+
+.product-shell .agent-welcome { display: grid; gap: 10px; align-content: start; padding: 8px 4px; }
+.product-shell .agent-welcome p { margin: 0; color: var(--ink-2); }
+.product-shell .agent-welcome ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.product-shell .agent-welcome li { padding: 10px 14px; border: 1px dashed var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); color: var(--muted); font-size: var(--t-sm); }
+.settings-points { margin: 10px 0 0; padding: 0 0 0 18px; display: grid; gap: 8px; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.7; }

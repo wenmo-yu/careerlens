@@ -641,7 +641,14 @@ function Workbench({ userId }: { userId: string }) {
             <h3>{selectedSession?.title || "对话"}</h3>
             {!!runtime.model && <span>{runtime.model === "demo" ? "Demo" : "已配置模型"}</span>}
           </div>
-          {!selected && <p>新建会话或打开一个已有会话，继续整理职业资料。</p>}
+          {!selected && <div className="agent-welcome">
+            <p>从左侧打开一个会话，继续整理职业资料。会话与后台任务可以：</p>
+            <ul>
+              <li>在回答里引用证据原文，逐条核对</li>
+              <li>把导入、岗位分析、报告生成交给后台任务</li>
+              <li>涉及文件写入时先展示预期效果，等你确认</li>
+            </ul>
+          </div>}
           {selected && <div ref={historyPane} className="agent-history" aria-live="polite" onScroll={(event) => {
             const pane = event.currentTarget;
             followHistory.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 64;

@@ -191,6 +191,15 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
   useEffect(() => {
     if (anchor) document.getElementById(anchor)?.scrollIntoView({ block: "start" });
   }, [activePane, anchor]);
+  // 外部深链（如 /workspace#profile）按 hash 滚到对应分区。
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (!hash || hash === anchor) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById(hash)?.scrollIntoView({ block: "start" });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [activePane, anchor]);
   const workspace = useWorkspace(userId, canOperate, onDeleted, demoActive, location, activePane);
   const {
     recordAvailable, recordError, retryRecord, learningPlan, applySchedule, addCaseEvidence,
