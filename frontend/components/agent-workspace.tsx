@@ -533,6 +533,7 @@ function Workbench({ userId }: { userId: string }) {
     openedEvidence.current = id;
     setEvidence(null);
     setError("");
+    setAgentTab("files");
     try {
       const item = await getEvidence(id);
       if (openedEvidence.current === id) setEvidence(item);

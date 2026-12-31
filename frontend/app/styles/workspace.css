@@ -2359,3 +2359,15 @@ button.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset:
 
 .product-shell .application-empty { display: grid; justify-items: center; gap: 12px; padding: 28px 16px; }
 .product-shell .application-empty p { margin: 0; }
+
+/* ---------- 小屏适配：产品区多列栅格塌缩为单列 ---------- */
+@media (max-width: 900px) {
+  .product-shell .two-column,
+  .product-shell .insight-grid,
+  .product-shell .match-grid,
+  .product-shell .saved-jobs-grid,
+  .product-shell .tracking-fields { grid-template-columns: minmax(0, 1fr); }
+  .product-shell .match-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .product-shell .match-row.head { display: none; }
+  .ei-chain-flow { flex-wrap: wrap; }
+}

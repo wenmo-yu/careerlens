@@ -172,7 +172,7 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob, analys
           <label>目标名称<input name="title" required maxLength={255} defaultValue={editing?.title} /></label>
           <label>目标岗位<input name="target_role" maxLength={255} defaultValue={editing?.target_role} /></label>
           <label>目标月份<input name="target_date" type="month" min="2000-01" max="2100-12" defaultValue={editing?.target_date} /></label>
-          <label>每周投入（小时）<input name="weekly_hours" type="number" min="0" max="80" required defaultValue={editing?.weekly_hours ?? 6} /></label>
+          <label>每周投入（小时）<input name="weekly_hours" type="number" min="1" max="80" required defaultValue={editing?.weekly_hours ?? 6} /></label>
         </div>
         <fieldset className="tracking-references"><legend>关联收藏岗位</legend>
           {savedJobs.map((job) => <label key={job.id}><input type="checkbox" name="saved_jobs" value={job.id}
@@ -228,7 +228,7 @@ export function GoalPanel({ userId, busy, savedJobs, onNotice, onOpenJob, analys
             row.status === "active" ? "目标已归档。" : "目标已恢复。",
           )}>{row.status === "active" ? "归档" : "恢复"}</button>
           <button className="secondary" type="button" disabled={locked || !!edit} onClick={() => {
-            if (window.confirm(`删除目标「${row.title}」？`)) void perform(() => deleteCareerGoal(userId, row.id), "目标已删除。");
+            if (window.confirm(`删除目标「${row.title.length > 20 ? row.title.slice(0, 20) + "…" : row.title}」？删除后不可恢复。`)) void perform(() => deleteCareerGoal(userId, row.id), "目标已删除。");
           }}>删除目标</button>
         </div>
       </li>)}</ul>}
@@ -408,7 +408,8 @@ export function ApplicationPanel({ userId, busy, savedJobs, analysis, onNotice, 
           <div className="tracking-actions"><button className="secondary" type="button" disabled={locked || !!edit}
             onClick={() => { setError(""); setEdit(row); }}>编辑投递</button>
             <button className="secondary" type="button" disabled={locked || !!edit} onClick={() => {
-              if (window.confirm(`删除「${row.company} · ${row.role_title}」的投递记录？`)) {
+              const short = (t: string) => t.length > 20 ? t.slice(0, 20) + "…" : t;
+              if (window.confirm(`删除「${short(row.company)} · ${short(row.role_title)}」的投递记录？删除后不可恢复。`)) {
                 void perform(() => deleteJobApplication(userId, row.id), "投递记录已删除。");
               }
             }}>删除投递</button></div>

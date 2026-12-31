@@ -14,6 +14,8 @@ import { cn } from "@/lib/ui/cn";
 import { openCommandPalette } from "@/lib/ui/shell-events";
 import { exitDemoCase, useDemoMode, useLocalWorkspaceUser } from "@/lib/local-workspace";
 import { publicDemoForced } from "@/lib/demo-case";
+import { caseGuide } from "@/lib/workspace-routes";
+import { useCaseGuide } from "@/lib/demo-guide";
 import {
   openWorkspacePane, readWorkspaceLocation, siteHref, subscribeWorkspaceLocation,
   workspaceAreas, workspaceHref, workspacePane, workspaceRecord, type WorkspacePane,
@@ -112,10 +114,18 @@ export function SiteSidebar() {
   const demo = useDemoMode();
   const collapsed = useNavigationCollapsed();
   const shortcut = useCommandShortcut();
+  const guideReceipts = useCaseGuide();
+  const guideDone = caseGuide.filter(({ id }) => guideReceipts[id]?.status === "done").length;
 
   useEffect(() => {
     document.documentElement.dataset.nav = collapsed ? "collapsed" : "expanded";
   }, [collapsed]);
+  // 小屏首次访问默认收起侧栏，避免固定 264px 导航挤压内容区（保留用户已存偏好）。
+  useEffect(() => {
+    if (window.innerWidth < 768 && window.localStorage.getItem(NAV_STATE_KEY) === null) {
+      setNavigationCollapsed(true);
+    }
+  }, []);
 
   return <>
     <button type="button" id="nav-reveal" className={cn(
@@ -173,6 +183,14 @@ export function SiteSidebar() {
           <GraduationCap className="size-[17px] shrink-0 text-faint group-hover:text-ink-2" aria-hidden="true" />
           <span className="min-w-0 truncate">开发学习中心</span>
         </a>
+        {demo && <a className={cn(
+          "sidebar-link group rounded-xl px-3 py-2.5 text-[14px] font-medium text-ink-2",
+          "transition-colors hover:bg-surface-2 hover:text-ink",
+        )} href={siteHref("/demo/guide")}>
+          <Sparkles className="size-[17px] shrink-0 text-faint group-hover:text-ink-2" aria-hidden="true" />
+          <span className="min-w-0 truncate">案例引导</span>
+          <span className="ml-auto font-mono text-xs text-faint">{guideDone}/6</span>
+        </a>}
       </nav>
       <div className="sidebar-foot">
         <button type="button" onClick={openCommandPalette}

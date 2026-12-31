@@ -83,7 +83,7 @@ export default function ArchitecturePage() {
     <main className="relative">
       <section className="relative overflow-hidden">
         <PageBackdrop />
-        <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] items-center gap-14 px-6 pb-20 pt-20">
+        <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-1 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] items-center gap-14 px-6 pb-20 pt-20">
           <div>
             <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               SYSTEM DESIGN / BUILT TO BE INSPECTED
@@ -203,7 +203,7 @@ export default function ArchitecturePage() {
                 <ArrowDown className="size-4" />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <article className="rounded-[16px] border border-line bg-surface-2 p-5">
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-mono text-xs uppercase tracking-[0.14em] text-brand">
@@ -280,7 +280,7 @@ export default function ArchitecturePage() {
           </p>
         </Reveal>
 
-        <Reveal className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-stretch gap-3">
+        <Reveal className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
           {graphNodes.map((node, index) => (
             <React.Fragment key={node.index}>
               {index > 0 && (
@@ -325,7 +325,7 @@ export default function ArchitecturePage() {
             </p>
           </Reveal>
 
-          <Stagger className="grid grid-cols-2 gap-4">
+          <Stagger className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {boundaries.map((item) => (
               <StaggerItem key={item.tag}>
                 <div className="rounded-[18px] border border-line bg-surface p-6 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)]">

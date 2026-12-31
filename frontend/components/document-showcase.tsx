@@ -14,7 +14,13 @@ export function DocumentShowcase({ userId, demo }: { userId: string; demo?: bool
     void getCareerDocuments(userId).then((rows) => {
       if (active) {
         setVersions(rows);
-        setOpen(rows[0]?.document_id ?? null);
+        const latest = new Map<string, typeof rows[number]>();
+        for (const row of rows) {
+          const current = latest.get(row.document_id);
+          if (!current || row.version > current.version) latest.set(row.document_id, row);
+        }
+        const intro = [...latest.values()].find((row) => row.kind === "interview_intro");
+        setOpen((intro ?? rows[0])?.document_id ?? null);
       }
     }, () => undefined);
     return () => { active = false; };

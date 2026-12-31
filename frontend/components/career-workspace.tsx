@@ -211,6 +211,21 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
   const demoMode = demoActive;
   const storageWarning = demoMode && caseStorageWarning();
   const guideIndex = demoMode && guided ? caseGuide.findIndex((step) => step.pane === activePane) : -1;
+  // 引导第 2/4 步的目标入口不在首屏：进入对应页时滚到目标附近，减少盲滚。
+  const guideReceipts = useCaseGuide();
+  useEffect(() => {
+    if (!demoMode || !guided || guideIndex < 0) return;
+    const step = caseGuide[guideIndex];
+    if (guideReceipts[step.id]?.status === "done") return;
+    const timer = window.setTimeout(() => {
+      if (step.id === "job") document.querySelector('.match-row:not(.head) details > summary')
+        ?.scrollIntoView({ block: "center" });
+      if (step.id === "report") document.querySelector("#report .report-actions")
+        ?.scrollIntoView({ block: "center" });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [demoMode, guided, guideIndex, guideReceipts]);
+
   const goPane = openWorkspacePane;
 
   return (
@@ -501,6 +516,8 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
               onClick={() => setSelectedJobIds([])}>清除选择</button></p>}
           <button type="button" disabled={busy !== null || selectedJobIds.length < 2}
             onClick={() => handleCompareJobs(selectedJobIds)}>对比所选 JD</button>
+          {selectedJobIds.length > 0 && selectedJobIds.length < 2 &&
+            <small className="insight-note">对比需要先勾选两条以上岗位收藏。</small>}
           {jobComparison.length === selectedJobIds.length && jobComparison.length > 0 &&
             jobComparison.every((job) => selectedJobIds.includes(job.id)) &&
             <div className="role-grid">{jobComparison.map((job) => {
@@ -742,6 +759,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
           <GoalPanel userId={userId} busy={busy !== null} savedJobs={savedJobs} analysis={currentAnalysis}
             onPreviewBudget={(hours) => {
               if (currentAnalysis) setBudgetSuggestion({ planId: currentAnalysis.id, hours });
+              else setNotice({ kind: "ok", text: "先在「岗位匹配」完成一次岗位分析，预算预览才会出现在这里。" });
             }} onOpenJob={(job) => { if (!demoMode) goPane("matching"); handleOpenJob(job); }}
             onNotice={(text) => setNotice({ kind: "ok", text })} />
           {analysis && learningPlan?.effective_schedule?.stages.length ? <SchedulePreview

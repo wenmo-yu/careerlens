@@ -119,7 +119,7 @@ export default function Home() {
       {/* Hero */}
       <section className="relative overflow-hidden">
         <PageBackdrop />
-        <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] items-center gap-14 px-6 pb-24 pt-20">
+        <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-1 lg:grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] items-center gap-14 px-6 pb-24 pt-20">
           <div>
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 font-mono text-xs uppercase tracking-[0.14em] text-brand backdrop-blur">
               <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
@@ -268,7 +268,7 @@ export default function Home() {
             每一步都保留证据编号与版本，不把推测写成结论。
           </p>
         </Reveal>
-        <Stagger className="grid grid-cols-4 gap-4">
+        <Stagger className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {workflow.map((step) => (
             <StaggerItem key={step.index}>
               <div className="group h-full rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)] transition-[border-color,transform] duration-200 ease-[var(--ease)] hover:-translate-y-0.5 hover:border-brand-line">
@@ -378,7 +378,7 @@ export default function Home() {
         <Reveal className="relative overflow-hidden rounded-[28px] border border-line bg-surface p-10">
           <SoftGlow className="-right-24 -top-32 size-[420px]" />
           <PaperGrain />
-          <div className="relative grid grid-cols-[1.15fr_0.85fr] items-center gap-12">
+          <div className="relative grid grid-cols-1 items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
             <div>
               <Badge tone="brand">CASE · 林澈</Badge>
               <h2 className="m-0 mt-4 max-w-[560px] font-sans text-[clamp(28px,3vw,40px)] font-semibold leading-[1.18] tracking-[-0.02em] text-ink">
@@ -445,7 +445,7 @@ export default function Home() {
         </Reveal>
 
         <Reveal className="mb-6 rounded-[18px] border border-line bg-surface px-2 py-5">
-          <dl className="m-0 grid grid-cols-5">
+          <dl className="m-0 grid grid-cols-2 sm:grid-cols-5">
             {learningStats.map((stat, index) => (
               <div
                 key={stat.label}
@@ -463,7 +463,7 @@ export default function Home() {
           </dl>
         </Reveal>
 
-        <Stagger className="grid grid-cols-3 gap-4">
+        <Stagger className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {learningRoutes.map((route) => (
             <StaggerItem key={route.title}>
               <SpotlightCard className="flex h-full flex-col p-6">

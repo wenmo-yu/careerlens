@@ -165,7 +165,7 @@ function ScoreExperiment() {
         <p className="m-0">
           对应{" "}
           <a className={sourceLink} href={lessonHref("23")}>
-            第 23 课 匹配分与四档
+            第 23 课 匹配分与缺口
           </a>{" "}
           · 源码{" "}
           <a
@@ -301,11 +301,11 @@ function AgentReplay() {
         <p className="m-0">
           对应{" "}
           <a className={sourceLink} href={lessonHref("37")}>
-            第 37 课 租约与 fencing
+            第 37 课 Worker 租约与 fencing
           </a>{" "}
           ·{" "}
           <a className={sourceLink} href={lessonHref("38")}>
-            第 38 课 SSE 事件流
+            第 38 课 SSE 事件流与持久 seq
           </a>
         </p>
       }

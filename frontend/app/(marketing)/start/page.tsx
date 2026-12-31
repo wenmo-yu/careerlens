@@ -75,7 +75,7 @@ export default function StartPage() {
 
       <section className="relative overflow-hidden">
         <PageBackdrop />
-        <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] items-center gap-14 px-6 pb-20 pt-16">
+        <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] items-center gap-14 px-6 pb-20 pt-16">
           <div>
             <span className="font-mono text-xs uppercase tracking-[0.16em] text-brand">
               GET STARTED / LOCAL FIRST
@@ -186,7 +186,7 @@ export default function StartPage() {
             地址均为本机默认端口；无需公网 IP。
           </p>
         </Reveal>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {endpoints.map((endpoint) => (
             <a
               key={endpoint.name}
@@ -228,7 +228,7 @@ export default function StartPage() {
               工作台预填的个人经历与 JD 都是虚构内容。
             </p>
           </Reveal>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {walkthrough.map((step) => (
               <a
                 key={step.index}
@@ -268,7 +268,7 @@ export default function StartPage() {
             检索模型与生成模型分别配置，不必绑定同一提供方。
           </p>
         </Reveal>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {modes.map((mode) => (
             <SpotlightCard key={mode.title} className="flex h-full flex-col p-6">
               <div className="flex items-center justify-between">

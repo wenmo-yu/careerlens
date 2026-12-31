@@ -376,9 +376,20 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
             window.setTimeout(() => URL.revokeObjectURL(url), 1000);
           })}>下载 {format === "doc" ? "Word（.doc）" : format.toUpperCase()}</button>)}
         <button className="secondary" disabled={busy} onClick={() => void act(async () => {
-          await navigator.clipboard.writeText([version.content.title, ...version.content.sections
-            .filter((item) => item.visible).flatMap((item) => [item.heading, ...item.lines])].filter(Boolean).join("\n"));
-          setMessage("已复制文本。");
+          const text = [version.content.title, ...version.content.sections
+            .filter((item) => item.visible).flatMap((item) => [item.heading, ...item.lines])].filter(Boolean).join("\n");
+          try {
+            await navigator.clipboard.writeText(text);
+            setMessage("已复制文本。");
+          } catch {
+            const box = document.createElement("textarea");
+            box.value = text;
+            document.body.appendChild(box);
+            box.select();
+            const copied = document.execCommand("copy");
+            box.remove();
+            setMessage(copied ? "已复制文本。" : "复制失败，请手动选择文本后按 Ctrl+C。");
+          }
         })}>复制文本</button>
         <button className="secondary" disabled={busy} onClick={() => {
           if (window.confirm("删除这份产出的全部保存版本？")) void act(async () => {

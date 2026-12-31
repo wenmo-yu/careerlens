@@ -1,6 +1,6 @@
 import { readRunEvents } from "./run-events";
 import type { WorkspacePane } from "./workspace-routes";
-import { demoCaseActive, demoResponse, demoStreamEvents } from "./demo-case";
+import { demoCaseActive, demoResponse, demoStreamEvents, publicDemoForced } from "./demo-case";
 import {
   desktopAvailable, desktopServer, desktopSessionToken, LOCAL_DESKTOP_API, normalizeDesktopServer,
   selectDesktopServer,
@@ -612,7 +612,7 @@ async function scopedFetch(path: string, init: RequestInit = {}) {
   if (typeof window !== "undefined" && demoCaseActive()) {
     const mocked = demoResponse(path, init);
     if (mocked === undefined) {
-      throw new ApiError(409, "此操作在林澈案例中暂不可用。请返回自己的工作区后再试。", true);
+      throw new ApiError(409, publicDemoForced() ? "演示模式暂不开放此操作。" : "此操作在林澈案例中暂不可用。请返回自己的工作区后再试。", true);
     }
     if (mocked instanceof Response) return mocked;
     return typeof mocked === "string"

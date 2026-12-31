@@ -463,6 +463,7 @@ export function SchedulePreview({ planId, userId, schedule, initialHours, onAppl
     <p>按任务顺序估算整周。上次保存的预计工时会纳入下一次预览。</p>
     <label>每周学习小时<input type="number" min="1" max="80" step="1" required
       value={weeklyHours || ""} disabled={busy} onChange={(event) => { setWeeklyHours(Number(event.target.value)); setPreview(null); }} /></label>
+    {!valid && <p className="insight-note" role="status">每周学习小时需为 1–80 的整数，调整后才能预览。</p>}
     {!preview && <button type="button" className="secondary" disabled={!valid || busy}
       onClick={() => void run(async () => {
         setPreview(await previewLearningSchedule(planId, userId, weeklyHours));

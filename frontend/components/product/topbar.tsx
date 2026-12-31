@@ -54,8 +54,8 @@ export function ProductTopbar() {
           "hover:border-brand-line hover:text-ink",
         ].join(" ")}>
         <Search className="size-4 text-faint" aria-hidden="true" />
-        <span>搜索或跳转</span>
-        <Kbd>{shortcut}</Kbd>
+        <span className="hidden sm:inline">搜索或跳转</span>
+        <span className="hidden sm:inline"><Kbd>{shortcut}</Kbd></span>
       </button>
     </header>
   );

@@ -48,7 +48,7 @@ export function MarketingHeader() {
                 href={siteHref(link.href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors duration-200 ease-[var(--ease)]",
+                  "whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors duration-200 ease-[var(--ease)]",
                   active ? "bg-brand-soft text-ink" : "text-muted hover:bg-surface-2 hover:text-ink",
                 )}
               >

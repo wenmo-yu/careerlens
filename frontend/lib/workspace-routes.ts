@@ -159,7 +159,7 @@ export const caseGuide = [
     lesson: { label: "49 里程碑 M6 完整演示", href: "https://wenmo-yu.github.io/careerlens/#/tutorials/49-%E9%87%8C%E7%A8%8B%E7%A2%91M6%E5%AE%8C%E6%95%B4%E4%BA%A7%E5%93%81%E6%BC%94%E7%A4%BA.md" } },
   { id: "resume", pane: "dossier", title: "检查简历", task: "从产出预览打开已保存的个人简历版本。",
     lesson: { label: "56 讲清楚这个项目", href: "https://wenmo-yu.github.io/careerlens/#/tutorials/56-%E8%AE%B2%E6%B8%85%E6%A5%9A%E8%BF%99%E4%B8%AA%E9%A1%B9%E7%9B%AE.md" } },
-  { id: "followup", pane: "applications", title: "记录下一次跟进", task: "新建或更新一条虚构投递，查看保存后的跟进日期。",
+  { id: "followup", pane: "applications", title: "记录下一次跟进", task: "新建一条虚构投递，保存后可继续更新阶段与跟进日期。",
     lesson: { label: "49 里程碑 M6 完整演示", href: "https://wenmo-yu.github.io/careerlens/#/tutorials/49-%E9%87%8C%E7%A8%8B%E7%A2%91M6%E5%AE%8C%E6%95%B4%E4%BA%A7%E5%93%81%E6%BC%94%E7%A4%BA.md" } },
 ] as const;
 
