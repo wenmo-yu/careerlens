@@ -54,7 +54,7 @@ records = await ingest_source_document(
 
 **统一契约**（`backend/app/ingestion/contract.py`）：文件开头写明"每个解析器（PDF/DOCX/表格/OCR/ASR/纯文本）都产出同一种 `ParsedDocument`"。这是关键设计——上层不关心文件类型，只认这一份契约。所以第 1 块里 `parse_in_process` 之后的代码，对 DOCX 和 PDF 是一样的。
 
-**按后缀分派**（`parse_document`）：
+**按后缀分派**（`parse_document`，教学节选——真实实现在分派前还做后缀白名单与 office 压缩包校验）：
 
 ```python
 def parse_document(filename: str, content: bytes) -> ParsedDocument:

@@ -6,6 +6,8 @@
 
 **对应源码**：`backend/app/runtime/store.py::{claim_next,event,interrupt,live_claim}`、`backend/app/runtime/worker.py::keep_lease`、`backend/app/models/run.py`。
 **前置**：第 36 课的 `state/idempotency.json`。
+**前置**：第 36 课的 `state/idempotency.json`。开课时先接上它：`python3 -c "import sys; sys.path.insert(0, 'examples/tutorials'); from course.state import read; print(read('idempotency'))"`。
+
 **本篇产出**：`state/lease.json`——租约代次与 fencing 拒绝的对照。
 
 ---

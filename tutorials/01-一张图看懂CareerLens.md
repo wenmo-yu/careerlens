@@ -26,7 +26,9 @@ CareerLens 是一个**个人职业画像与求职决策应用**，不是自主�
 
 ## 一张地图：四层 + 两个存储
 
-| 层 | 它负责什么 | 代码入口 | 一句话记忆 |
+下表按组成块拆（7 块归入四层：Web+API 为交互层，Domain+Agent 对话+Retrieval 为服务与决策层，Runtime+Persistence 为数据层）：
+
+| 组成块 | 它负责什么 | 代码入口 | 一句话记忆 |
 | --- | --- | --- | --- |
 | Web 交互 | 导入、画像、岗位、报告、对话、评测的页面 | `frontend/components/career-workspace.tsx` | 用户看到和点到的地方 |
 | API 服务 | 请求校验、鉴权、HTTP 路由 | `backend/app/api/` | 门禁与入口，不装业务规则 |

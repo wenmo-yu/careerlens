@@ -94,7 +94,7 @@ if revision is None:
     raise WikiRevisionNotFound(...)              # ① 目标版本不存在
 if (not isinstance(revision.source_refs, list) or
         not isinstance(revision.chunk_refs, list) or ...):
-    raise WikiRevisionNotFound("no verifiable source lineage")  # ② 老快照无出处
+    raise WikiRevisionNotFound("this legacy revision has no verifiable source lineage")  # ② 老快照无出处
 source_ids = set(revision.source_refs + revision.chunk_refs)
 if source_ids:
     existing = set(await session.scalars(
@@ -104,7 +104,7 @@ if source_ids:
         ).with_for_update()                      # ③ 证据还在吗（加锁）
     ))
     if existing != source_ids:
-        raise WikiRevisionNotFound("references unavailable evidence")
+        raise WikiRevisionNotFound("this revision references unavailable evidence")
 if target_version == page.version:
     raise WikiRevisionNotFound("cannot revert to the current version")  # ④ 不回滚到当前
 return await update_page(

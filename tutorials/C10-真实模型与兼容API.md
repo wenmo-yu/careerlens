@@ -200,4 +200,4 @@ class LexicalReranker:
 
 ## 下一步
 
-继续 [评测与运维](../docs/evaluation-and-operations.md)，学会正确解读那些分数。术语见[术语表](附/术语表.md)。
+顺序读下一课 [C11 Wiki 怎样组织知识](C11-Wiki怎样组织知识.md)；也可以继续 [评测与运维](../docs/evaluation-and-operations.md)，学会正确解读那些分数。术语见[术语表](附/术语表.md)。

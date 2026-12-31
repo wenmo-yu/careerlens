@@ -62,7 +62,7 @@ def get_llm_provider(role: str = "answer") -> LLMProvider:
 2. **缓存键含解析后的 model**：注释明确 "role bindings take effect without touching other roles"——改一个角色的绑定不影响其他角色的缓存。这是个容易忽略的工程细节。
 3. **demo 短路配置校验**：demo 模式直接返回 `DemoProvider`，不要求 API key/base_url；非 demo 才 `validate_generation()`——保证切换到真实模型时配置完整，不会跑一半才发现缺 key。
 
-`DemoProvider.diagnostics()` 返回 `{"provider": "demo", "model": "deterministic", "fallback": False, "status": "demo"}`——明明白白告诉你"这是 demo 模式"。这种显式状态标注贯穿全项目。
+`DemoProvider.diagnostics` 属性返回 `{"provider": "demo", "model": "deterministic", "fallback": False, "status": "demo"}`——明明白白告诉你"这是 demo 模式"。这种显式状态标注贯穿全项目。
 
 **先预测，再核对**：
 

@@ -6,7 +6,7 @@
 
 **对应版本**：Qdrant 与 `backend/app/retrieval/` 当前源码。
 **对应源码**：`backend/app/retrieval/qdrant_store.py::rank_with_trace`、`backend/app/retrieval/hybrid.py::hybrid_search`、`examples/tutorials/lesson-05-rrf/main.py`。
-**前置**：第 11 课的 `state/index_report.json`；会读 Python 列表和字典。
+**前置**：第 11 课的 `state/index_report.json`；会读 Python 列表和字典。开课时先接上它：`python3 -c "import sys; sys.path.insert(0, 'examples/tutorials'); from course.state import read; print(read('index_report'))"`
 **本篇产出**：`state/hybrid_results.json`——默认、`--k 10`、`--drop-b` 三种跑法的排名对照。
 
 > **概念回链**：两路榜单怎么融合，就是 [C08 混合检索与排名融合](C08-混合检索与排名融合.md) 的内容；k 和名次的作用在 [C04 RAG 与检索](C04-RAG与检索.md) 里第一次出现。

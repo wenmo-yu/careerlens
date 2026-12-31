@@ -415,7 +415,7 @@ Agent 跑起来后，「它为什么这么答」很难靠猜。LangChain 提供 
 | 消息与角色 | `system_prompt` + 结构化的用户输入 JSON | 明确规则、防止岗位要求与候选人经历串味 |
 | 结构化输出 | 要求 JSON（含 `answer` / `cited_evidence_ids`），应用检查格式和引用 | 校验失败有回退，读者沿证据查语义 |
 | LCEL 链 | LangGraph 的节点与条件边 | 需要分支、暂停、续跑，流程图比管道更合适 |
-| 工具 `@tool` | MCP 跟做用 `langchain_core.tools.tool`，对话图调用应用内检索函数 | 对照客户端登记和后端检索的调用方式 |
+| 工具 `@tool` | MCP 同样用 `langchain_core.tools.tool` 登记，对话图调用应用内检索函数 | 对照客户端登记和后端检索的调用方式 |
 | Agent `create_agent` | 有限状态的对话图 + 后台角色子图 | 流程固定、结论要能核对 |
 | checkpointer / thread | 单独练习用 `InMemorySaver`，项目用 SQL `thread_id` 续接 | 分开观察一次执行和多轮消息 |
 | Retriever / RAG | Qdrant 混合检索（Dense + Sparse + RRF）或本地回退 | 精确词与语义都要，且要能回查原文 |

@@ -34,12 +34,17 @@ def request(
     path: str,
     *,
     body: dict[str, Any] | None = None,
+    params: dict[str, Any] | None = None,
     headers: dict[str, str] | None = None,
     base: str | None = None,
     timeout: float = 30,
 ) -> tuple[int, Any]:
     """返回 (HTTP 状态码, 已解析的 JSON)。失败抛 RuntimeError。"""
     url = (base or base_url()) + path
+    if params:
+        url = url + "?" + "&".join(
+            f"{key}={value}" for key, value in params.items() if value is not None
+        )
     data = json.dumps(body).encode("utf-8") if body is not None else None
     hdrs = {"Accept": "application/json"}
     if data is not None:
