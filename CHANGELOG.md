@@ -4,7 +4,7 @@ All notable changes to CareerLens are documented here.
 
 ## Unreleased
 
-- 深浅色主题：新增 Warm Paper 浅色主题与三态切换（深色 / 浅色 / 跟随系统），`<head>` 首屏脚本避免刷新闪色；产品顶栏、营销站头部、设置页与 Windows 托盘菜单均可切换，偏好按设备记住并在网页与客户端间同步；岗位匹配页等刻意深色的编辑面在浅色下保持原有配色，A4 简历纸在两种主题下都保持纸白版式。
+- 深浅色主题：新增 Warm Paper 浅色主题与三态切换（深色 / 浅色 / 跟随系统），`<head>` 首屏脚本避免刷新闪色；产品顶栏、营销站头部、设置页与 Windows 托盘菜单均可切换，偏好按设备记住并在网页与客户端间同步；岗位匹配页等刻意深色的编辑面在浅色下保持原有配色，A4 简历纸在两种主题下都保持纸白版式。Toast 与浏览器地址栏主题色跟随当前主题；全库统一「演示模式」称呼。
 
 - Agent 并发与资源公平：新增 `AGENT_MAX_RUNNING_PER_USER`（默认 2）限制单用户同时执行的 Agent Run，领取时优先选择当前运行数更少的用户、再按 `created_at,id` 先进先出，避免单一用户的多专家团队占满全部全局槽位；当关联父任务仍在等待专家时，协调者 Run（`interrupted / awaiting_experts`）不占用每用户 `AGENT_PENDING_PER_USER` 名额，其排队子任务仍各自计数；团队结束后协调者恢复计入 pending；`/api/v1/runtime/capabilities` 返回 `max_running_per_user` 与 `pending_per_user`；同步运行时/多 Agent 契约、ADR 0011、Agent 与配置文档及部署环境示例；新增并发公平、名额释放与配置读取测试。
 - 主/子 Agent 编排增强：`delegate_experts` 与团队创建 API 支持专家项可选 `depends_on`（同批角色、必须无环），有依赖的子任务以 `waiting` 创建并暂不可被领取；前置全部成功后释放为 `queued`，把前置专家的有界可回查结果摘要附到其首轮输入前；前置失败/取消时后续专家标为 `failed`/`error=dependency_failed` 并取消其排队 Run，父任务仍能收敛。调度器领取查询同时排除等待中的父子任务；重试父任务保留依赖图，重试单个叶子任务丢弃依赖。`delegation_playbook` 技能升至 v2，补同批依赖与两轮委派说明；工作台专家任务列表显示前置专家与等待状态；更新 multi-agent 契约与文档。新增测试覆盖依赖校验（未知/自依赖/环）、领取门控、结果交接与失败阻塞。
