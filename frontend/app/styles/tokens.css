@@ -5,7 +5,8 @@
    web and desktop. Local Geist Sans/Mono + system CJK stacks.
    Single source of truth. No second :root palette elsewhere.
    ============================================================ */
-:root {
+:root,
+:root[data-theme="dark"] {
   color-scheme: dark;
 
   /* surfaces — warm black, never blue-black */
@@ -106,8 +107,137 @@
   --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
   --mono: var(--font-geist-mono), ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
 
+  /* chrome */
+  --topbar-bg: rgba(11, 10, 8, 0.78);
+  --inset-hairline: rgba(242, 236, 223, 0.05);
+  --grid-line: rgba(242, 236, 223, 0.045);
+  --glow-brand: 255, 106, 61;
+  --glow-lime: 201, 242, 122;
+  --hero-glow: rgba(255, 106, 61, 0.16);
+  --hero-beam: rgba(255, 106, 61, 0.5);
+
   /* motion */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --fast: 0.18s;
   --normal: 0.3s;
+}
+
+/* ---------- Warm Paper（浅色主题）：同族暖色重标定，不是反色 ---------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f6f2e9;
+  --bg-subtle: #efe9dc;
+  --surface: #fffdf8;
+  --surface-2: #f7f2e7;
+  --surface-3: #ebe4d5;
+
+  --ink: #241e17;
+  --ink-2: #473e32;
+  --muted: #6e6456;
+  --faint: #766c5d;
+  --on-brand: #fffdf8;
+
+  --line: rgba(36, 30, 23, 0.10);
+  --line-strong: rgba(36, 30, 23, 0.20);
+
+  --brand: #c8461c;
+  --brand-hover: #ae3a15;
+  --brand-soft: rgba(200, 70, 28, 0.10);
+  --brand-line: rgba(200, 70, 28, 0.34);
+
+  --lime: #3d6b24;
+  --lime-soft: rgba(61, 107, 36, 0.11);
+
+  --tag-bg: #2a231b;
+  --tag-ink: #f7f2e7;
+
+  --series-1: #c8461c;
+  --series-2: #3d6b24;
+  --series-3: #2e5ba8;
+  --series-4: #9a5b00;
+  --series-5: #9b3f7a;
+  --series-6: #177a6b;
+  --series-7: #6449b8;
+  --series-8: #9a6e1e;
+  --series-9: #6e6456;
+
+  --pine: #3d6b24;
+  --pine-soft: rgba(61, 107, 36, 0.11);
+
+  --success: #3d6b24;
+  --success-soft: rgba(61, 107, 36, 0.11);
+  --warn: #9a5b00;
+  --warn-soft: rgba(154, 91, 0, 0.11);
+  --danger: #b83227;
+  --danger-soft: rgba(184, 50, 39, 0.10);
+  --info: #2e5ba8;
+  --info-soft: rgba(46, 91, 168, 0.10);
+  --unknown: #6e6456;
+  --unknown-soft: rgba(110, 100, 86, 0.10);
+
+  --scrim: rgba(28, 22, 15, 0.42);
+  --shadow-xs: 0 1px 2px rgba(36, 30, 23, 0.06);
+  --shadow-sm: 0 1px 2px rgba(36, 30, 23, 0.06), 0 6px 20px rgba(36, 30, 23, 0.06);
+  --shadow-md: 0 6px 18px rgba(36, 30, 23, 0.08), 0 18px 42px rgba(36, 30, 23, 0.07);
+  --shadow-lg: 0 12px 32px rgba(36, 30, 23, 0.10), 0 32px 72px rgba(36, 30, 23, 0.08);
+  --ring: 0 0 0 3px rgba(200, 70, 28, 0.22);
+
+  --topbar-bg: rgba(246, 242, 233, 0.88);
+  --inset-hairline: rgba(36, 30, 23, 0.045);
+  --grid-line: rgba(36, 30, 23, 0.05);
+  --glow-brand: 200, 70, 28;
+  --glow-lime: 61, 107, 36;
+  --hero-glow: rgba(200, 70, 28, 0.10);
+  --hero-beam: rgba(200, 70, 28, 0.32);
+}
+
+/* ---------- 浅色页面里的局部深色作用域 ----------
+   刻意深色的编辑带、预览卡在浅色页面内重声明深色变量。 */
+[data-theme-scope="dark"],
+:root[data-theme="light"] [data-theme-scope="dark"],
+:root[data-theme="light"] .dark-section {
+  color-scheme: dark;
+
+  --bg: #0b0a08;
+  --bg-subtle: #100e0b;
+  --surface: #161310;
+  --surface-2: #1d1915;
+  --surface-3: #26211b;
+  --ink: #f2ecdf;
+  --ink-2: #d3cbba;
+  --muted: #a79e8e;
+  --faint: #948b7c;
+  --on-brand: #1a0d08;
+  --line: rgba(242, 236, 223, 0.09);
+  --line-strong: rgba(242, 236, 223, 0.18);
+  --brand: #ff6a3d;
+  --brand-hover: #ff835f;
+  --brand-soft: rgba(255, 106, 61, 0.13);
+  --brand-line: rgba(255, 106, 61, 0.4);
+  --lime: #c9f27a;
+  --lime-soft: rgba(201, 242, 122, 0.12);
+  --pine: #c9f27a;
+  --pine-soft: rgba(201, 242, 122, 0.12);
+  --success: #c9f27a;
+  --success-soft: rgba(201, 242, 122, 0.12);
+  --warn: #f0b25c;
+  --warn-soft: rgba(240, 178, 92, 0.13);
+  --danger: #ff6b5e;
+  --danger-soft: rgba(255, 107, 94, 0.13);
+  --info: #8fb0ff;
+  --info-soft: rgba(143, 176, 255, 0.13);
+  --tag-bg: #efe6d3;
+  --tag-ink: #1a1611;
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45), 0 32px 72px rgba(0, 0, 0, 0.35);
+  --topbar-bg: rgba(11, 10, 8, 0.78);
+  --inset-hairline: rgba(242, 236, 223, 0.05);
+  --grid-line: rgba(242, 236, 223, 0.045);
+  --glow-brand: 255, 106, 61;
+  --glow-lime: 201, 242, 122;
+  --hero-glow: rgba(255, 106, 61, 0.16);
+  --hero-beam: rgba(255, 106, 61, 0.5);
 }

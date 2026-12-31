@@ -33,8 +33,9 @@ export function CopyCommand({
 
   return (
     <div
+      data-theme-scope="dark"
       className={cn(
-        "overflow-hidden rounded-[18px] border border-line bg-[#0d0c0a] shadow-[inset_0_1px_0_rgba(242,236,223,0.06),0_16px_40px_rgba(0,0,0,0.35)]",
+        "overflow-hidden rounded-[18px] border border-line bg-[#0d0c0a] shadow-[inset_0_1px_0_var(--inset-hairline),0_16px_40px_rgba(0,0,0,0.35)]",
         className,
       )}
     >

@@ -27,7 +27,7 @@ export function SectionTabs({ idPrefix, label, tabs, active, onSelect, note, cla
       className={cn("workspace-tabs flex flex-wrap items-center justify-between gap-3 pb-1", className)}
       aria-label={label}
     >
-      <div className="workspace-tabs-track inline-flex items-center gap-1 rounded-2xl border border-line bg-surface/80 p-1 shadow-[inset_0_1px_0_rgba(242,236,223,0.04)]">
+      <div className="workspace-tabs-track inline-flex items-center gap-1 rounded-2xl border border-line bg-surface/80 p-1 shadow-[inset_0_1px_0_var(--inset-hairline)]">
         {tabs.map((tab) => {
           const isActive = active === tab.id;
           return (

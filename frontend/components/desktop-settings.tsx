@@ -5,6 +5,7 @@ import { siteHref } from "@/lib/workspace-routes";
 import { SiteFooter } from "@/components/site-chrome";
 import { SectionTabs } from "@/components/product/section-tabs";
 import { setNavigationCollapsed, useNavigationCollapsed, WorkspaceTabs } from "@/components/site-sidebar";
+import { useTheme, type ThemePreference } from "@/components/theme/theme-provider";
 import {
   connectDesktopServer,
   getDesktopModel,
@@ -51,8 +52,15 @@ function BrowserNotice() {
   );
 }
 
+const appearanceOptions: { value: ThemePreference; label: string }[] = [
+  { value: "dark", label: "深色 · 暖墨黑" },
+  { value: "light", label: "浅色 · 暖纸白" },
+  { value: "system", label: "跟随系统" },
+];
+
 function Appearance() {
   const navCollapsed = useNavigationCollapsed();
+  const { preference: themePreference, setTheme } = useTheme();
   const [reducedMotion, setReducedMotion] = useState(
     () => typeof window !== "undefined" && window.localStorage.getItem("careerlens-motion") === "reduced",
   );
@@ -65,6 +73,18 @@ function Appearance() {
 
   return (
     <div className="settings-grid">
+      <section className="input-panel">
+        <div className="panel-title"><h3>外观主题</h3><span>{themePreference === "system" ? "跟随系统" : themePreference === "light" ? "浅色" : "深色"}</span></div>
+        <p>深色沿用暖墨黑配色，浅色采用暖纸白配色；偏好保存在当前设备，重新打开时自动应用。网页可点顶栏的太阳 / 月亮图标快速切换，Windows 客户端也可从托盘菜单切换。</p>
+        <div className="settings-options" role="group" aria-label="外观主题">
+          {appearanceOptions.map((option) => (
+            <button key={option.value} type="button"
+              className={themePreference === option.value ? "" : "secondary"}
+              aria-pressed={themePreference === option.value}
+              onClick={() => setTheme(option.value)}>{option.label}</button>
+          ))}
+        </div>
+      </section>
       <section className="input-panel">
         <div className="panel-title"><h3>侧边导航</h3><span>{navCollapsed ? "已收起" : "完整展开"}</span></div>
         <p>收起后用「展开导航」按钮找回侧栏。选择会立即生效并被记住。</p>
@@ -272,11 +292,24 @@ function LocalModel() {
 
 export default function SettingsPage() {
   const caseActive = useDemoMode();
+  const { preference: demoThemePreference, setTheme: setDemoTheme } = useTheme();
   if (caseActive) return <main className="site-page workspace-page">
     <section className="workspace">
       <div className="section-heading"><div><h1>案例中的设置</h1>
         <p>完整的设置中心在本地工作区或 Windows 桌面客户端开放。</p></div></div>
       <div className="two-column">
+        <section className="panel">
+          <h3>外观主题</h3>
+          <p>深色沿用暖墨黑配色，浅色采用暖纸白配色；偏好保存在当前浏览器窗口。</p>
+          <div className="settings-options" role="group" aria-label="外观主题">
+            {appearanceOptions.map((option) => (
+              <button key={option.value} type="button"
+                className={demoThemePreference === option.value ? "" : "secondary"}
+                aria-pressed={demoThemePreference === option.value}
+                onClick={() => setDemoTheme(option.value)}>{option.label}</button>
+            ))}
+          </div>
+        </section>
         <section className="panel">
           <h3>桌面端与本地部署提供的能力</h3>
           <ul className="settings-points">

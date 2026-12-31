@@ -38,7 +38,7 @@ export function SpotlightCard({
       onPointerMove={handlePointerMove}
       className={cn(
         "group/spotlight relative overflow-hidden rounded-[18px] border border-line bg-surface",
-        "shadow-[inset_0_1px_0_rgba(242,236,223,0.05),0_2px_10px_rgba(0,0,0,0.22)]",
+        "shadow-[inset_0_1px_0_var(--inset-hairline),0_2px_10px_rgba(0,0,0,0.22)]",
         "transition-[border-color,transform] duration-200 ease-[var(--ease)] hover:border-line-strong",
         "motion-reduce:transition-none",
         className,

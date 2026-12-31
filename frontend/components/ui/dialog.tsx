@@ -38,7 +38,7 @@ export function DialogContent({
         className={cn(
           "fixed left-1/2 top-1/2 z-50 w-[min(92vw,560px)] -translate-x-1/2 -translate-y-1/2",
           "max-h-[min(86vh,760px)] overflow-y-auto rounded-[20px] border border-line-strong bg-surface p-6 text-ink",
-          "shadow-[inset_0_1px_0_rgba(242,236,223,0.06),0_24px_64px_rgba(0,0,0,0.55)] outline-none",
+          "shadow-[inset_0_1px_0_var(--inset-hairline),0_24px_64px_rgba(0,0,0,0.55)] outline-none",
           "data-[state=open]:animate-dialog-in",
           className,
         )}

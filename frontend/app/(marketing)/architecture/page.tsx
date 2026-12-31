@@ -114,7 +114,7 @@ export default function ArchitecturePage() {
 
           <div className="relative">
             <SoftGlow className="-inset-6 size-auto" />
-            <div className="relative overflow-hidden rounded-[24px] border border-line-strong bg-surface p-8 shadow-[inset_0_1px_0_rgba(242,236,223,0.06),0_24px_64px_rgba(0,0,0,0.35)]">
+            <div className="relative overflow-hidden rounded-[24px] border border-line-strong bg-surface p-8 shadow-[inset_0_1px_0_var(--inset-hairline),0_24px_64px_rgba(0,0,0,0.35)]">
               <PaperGrain />
               <div className="relative">
                 <div className="flex items-center justify-between gap-3">
@@ -178,7 +178,7 @@ export default function ArchitecturePage() {
             </p>
           </Reveal>
 
-          <Reveal className="rounded-[24px] border border-line bg-surface p-7 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)]">
+          <Reveal className="rounded-[24px] border border-line bg-surface p-7 shadow-[inset_0_1px_0_var(--inset-hairline)]">
             <div className="grid gap-4">
               <div className="flex items-start gap-4 rounded-[16px] border border-line bg-surface-2 p-5">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-bg text-brand">
@@ -288,7 +288,7 @@ export default function ArchitecturePage() {
                   <ArrowRight className="size-4 text-brand" />
                 </div>
               )}
-              <div className="rounded-[18px] border border-line bg-surface p-6 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)]">
+              <div className="rounded-[18px] border border-line bg-surface p-6 shadow-[inset_0_1px_0_var(--inset-hairline)]">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-mono text-xs tracking-[0.14em] text-brand">{node.index}</span>
                   <span className="font-mono text-xs uppercase tracking-[0.12em] text-muted">
@@ -328,7 +328,7 @@ export default function ArchitecturePage() {
           <Stagger className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {boundaries.map((item) => (
               <StaggerItem key={item.tag}>
-                <div className="rounded-[18px] border border-line bg-surface p-6 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)]">
+                <div className="rounded-[18px] border border-line bg-surface p-6 shadow-[inset_0_1px_0_var(--inset-hairline)]">
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-mono text-xs uppercase tracking-[0.14em] text-brand">
                       {item.tag}

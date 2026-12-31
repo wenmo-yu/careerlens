@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { ChevronRight, Search } from "lucide-react";
 import { Kbd } from "@/components/ui/kbd";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { useNavigationCollapsed, useWorkspaceView } from "@/components/site-sidebar";
 import { useCommandShortcut } from "@/lib/hooks/use-command-shortcut";
 import { openCommandPalette } from "@/lib/ui/shell-events";
@@ -57,6 +58,7 @@ export function ProductTopbar() {
         <span className="hidden sm:inline">搜索或跳转</span>
         <span className="hidden sm:inline"><Kbd>{shortcut}</Kbd></span>
       </button>
+      <ThemeToggle variant="shell" />
     </header>
   );
 }

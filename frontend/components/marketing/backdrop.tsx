@@ -23,7 +23,7 @@ export function SoftGlow({
   className?: string;
   tone?: "brand" | "lime";
 }) {
-  const rgb = tone === "lime" ? "201,242,122" : "255,106,61";
+  const rgb = tone === "lime" ? "var(--glow-lime)" : "var(--glow-brand)";
   return (
     <div
       aria-hidden="true"
@@ -45,14 +45,14 @@ export function PageBackdrop({
     <div aria-hidden="true" className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}>
       <div
         className="absolute inset-0"
-        style={{ background: "radial-gradient(75% 55% at 50% -10%, rgba(255,106,61,0.16), transparent 62%)" }}
+        style={{ background: "radial-gradient(75% 55% at 50% -10%, var(--hero-glow), transparent 62%)" }}
       />
       {grid && (
         <div
           className="absolute inset-0"
           style={{
             backgroundImage:
-              "linear-gradient(to right, rgba(242,236,223,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(242,236,223,0.045) 1px, transparent 1px)",
+              "linear-gradient(to right, var(--grid-line) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)",
             backgroundSize: "64px 64px",
             maskImage: "radial-gradient(ellipse 70% 60% at 50% 30%, black, transparent)",
             WebkitMaskImage: "radial-gradient(ellipse 70% 60% at 50% 30%, black, transparent)",
@@ -61,7 +61,7 @@ export function PageBackdrop({
       )}
       <div
         className="absolute left-1/2 top-0 h-px w-[72%] -translate-x-1/2"
-        style={{ background: "linear-gradient(to right, transparent, rgba(255,106,61,0.5), transparent)" }}
+        style={{ background: "linear-gradient(to right, transparent, var(--hero-beam), transparent)" }}
       />
       <PaperGrain />
     </div>

@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { plainPath, siteHref } from "@/lib/workspace-routes";
 import { cn } from "@/lib/ui/cn";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 const NAV_LINKS = [
   { href: "/demo", label: "案例体验", prefix: true },
@@ -19,7 +20,7 @@ export function MarketingHeader() {
 
   return (
     <header className="sticky top-0 z-50 px-4 pt-4 sm:px-6">
-      <div className="mx-auto flex min-h-14 w-full max-w-[1200px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-[rgba(11,10,8,0.78)] px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:rounded-full sm:py-0">
+      <div className="mx-auto flex min-h-14 w-full max-w-[1200px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-[var(--topbar-bg)] px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:rounded-full sm:py-0">
         <a
           href={siteHref("/")}
           className="flex items-center gap-2.5 rounded-full px-1.5 py-1"
@@ -59,6 +60,7 @@ export function MarketingHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle variant="hero" />
           <a
             href="https://github.com/wenmo-yu/careerlens"
             target="_blank"

@@ -61,7 +61,7 @@ export function ArchitectureLayers() {
                 "group flex w-full items-start gap-4 rounded-[18px] border p-5 text-left transition-[border-color,background-color] duration-200 ease-[var(--ease)]",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                 selected
-                  ? "border-brand-line bg-surface shadow-[inset_0_1px_0_rgba(242,236,223,0.06)]"
+                  ? "border-brand-line bg-surface shadow-[inset_0_1px_0_var(--inset-hairline)]"
                   : "border-line bg-surface/60 hover:border-line-strong hover:bg-surface",
               )}
             >
@@ -95,7 +95,7 @@ export function ArchitectureLayers() {
       </div>
 
       <aside
-        className="sticky top-24 rounded-[20px] border border-line bg-surface p-6 shadow-[inset_0_1px_0_rgba(242,236,223,0.06)]"
+        className="sticky top-24 rounded-[20px] border border-line bg-surface p-6 shadow-[inset_0_1px_0_var(--inset-hairline)]"
         aria-label={`${current.title}职责`}
       >
         <div className="flex items-center justify-between gap-3">

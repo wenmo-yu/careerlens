@@ -271,7 +271,7 @@ export default function Home() {
         <Stagger className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {workflow.map((step) => (
             <StaggerItem key={step.index}>
-              <div className="group h-full rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)] transition-[border-color,transform] duration-200 ease-[var(--ease)] hover:-translate-y-0.5 hover:border-brand-line">
+              <div className="group h-full rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_var(--inset-hairline)] transition-[border-color,transform] duration-200 ease-[var(--ease)] hover:-translate-y-0.5 hover:border-brand-line">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs tracking-[0.14em] text-brand">{step.index}</span>
                   <step.icon className="size-4 text-muted transition-colors group-hover:text-brand" aria-hidden="true" />

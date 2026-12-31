@@ -193,7 +193,7 @@ export default function StartPage() {
               href={endpoint.url}
               target="_blank"
               rel="noreferrer"
-              className="group block rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)] transition-[border-color,transform] duration-200 ease-[var(--ease)] hover:-translate-y-0.5 hover:border-brand-line"
+              className="group block rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_var(--inset-hairline)] transition-[border-color,transform] duration-200 ease-[var(--ease)] hover:-translate-y-0.5 hover:border-brand-line"
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted">

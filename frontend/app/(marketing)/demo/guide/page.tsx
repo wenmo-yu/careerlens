@@ -47,7 +47,7 @@ export default function DemoGuide() {
         </p>
 
         {complete && (
-          <div className="mt-7 rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)]">
+          <div className="mt-7 rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_var(--inset-hairline)]">
             <div className="flex items-center justify-between gap-4 text-xs text-muted">
               <span>案例进度</span>
               <span className="font-mono tracking-[0.08em]">
@@ -75,7 +75,7 @@ export default function DemoGuide() {
               <li key={step.id}>
                 <a
                   href={caseGuideHref(step.pane)}
-                  className="flex items-start gap-4 rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_rgba(242,236,223,0.05)] transition-colors hover:border-brand/60 hover:bg-surface-2"
+                  className="flex items-start gap-4 rounded-[18px] border border-line bg-surface p-5 shadow-[inset_0_1px_0_var(--inset-hairline)] transition-colors hover:border-brand/60 hover:bg-surface-2"
                 >
                   <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-paper font-mono text-[12px] font-semibold text-paper-ink">
                     {String(index + 1).padStart(2, "0")}

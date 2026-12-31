@@ -6,13 +6,15 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{App, Manager, Runtime};
 
 const MENU_OPEN: &str = "open_main_window";
+const MENU_THEME: &str = "toggle_theme";
 const MENU_QUIT: &str = "quit";
 const MAIN_WINDOW: &str = "main";
 
 pub fn setup<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, MENU_OPEN, "打开主窗口", true, None::<&str>)?;
+    let theme = MenuItem::with_id(app, MENU_THEME, "切换深浅色", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "退出", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &theme, &quit])?;
 
     let tray = TrayIconBuilder::with_id("careerlens-main")
         .icon(icon_image())
@@ -21,6 +23,7 @@ pub fn setup<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             MENU_OPEN => show_main_window(app),
+            MENU_THEME => toggle_theme(app),
             MENU_QUIT => {
                 app.state::<DaemonState>().shutdown();
                 app.exit(0);
@@ -42,6 +45,15 @@ pub fn setup<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
     // Keep ownership inside the app so the icon lives as long as the process.
     app.manage(tray);
     Ok(())
+}
+
+pub fn toggle_theme<R: Runtime>(app: &tauri::AppHandle<R>) {
+    show_main_window(app);
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        let _ = window.eval(
+            "(() => { try { const k = 'careerlens:theme'; const cur = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'; const next = cur === 'dark' ? 'light' : 'dark'; localStorage.setItem(k, next); document.documentElement.dataset.theme = next; document.documentElement.style.colorScheme = next; window.dispatchEvent(new Event('careerlens:theme-change')); } catch (e) {} })();",
+        );
+    }
 }
 
 pub fn show_main_window<R: Runtime>(app: &tauri::AppHandle<R>) {
