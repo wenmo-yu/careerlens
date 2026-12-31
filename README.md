@@ -77,7 +77,7 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 
 ![CareerLens 职业工作台：当前目标、建议下一步、投递跟进与已整理材料](docs/assets/workbench-overview-ui.jpg)
 
-这是当前 Web 与 Windows 桌面共用的工作台，使用林澈的虚构案例数据。界面统一采用 **Warm Obsidian 全深色设计系统**（暖墨黑底 `#0B0A08`、暖纸白文字、Ember 橙主行动色与青柠证据色），由 Tailwind CSS v4、Radix UI 原语、Motion 交互与本地打包的 Geist 字体构成，离线与桌面端不请求远程字体或 CDN。想不安装先体验，打开[免安装公开案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/)：按六步引导核对证据、判断岗位、调整排期、下载报告和简历，每一步都可以操作或跳过。想动手做决策，再试[四关互动实验](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/)——证据判断题、按公式实算的计分实验、开发者视角和 Agent 执行回放。看完整界面截图与组件栈说明，见[界面导览](docs/showcase.md)。
+这是当前 Web 与 Windows 桌面共用的工作台，使用林澈的虚构案例数据。界面提供 **Warm Obsidian 暖墨黑（深）与 Warm Paper 暖纸白（浅）双主题**（默认深色：底 `#0B0A08`、暖纸白文字、Ember 橙主行动色与青柠证据色），顶栏太阳 / 月亮图标、设置页与 Windows 托盘均可切换，由 Tailwind CSS v4、Radix UI 原语、Motion 交互与本地打包的 Geist 字体构成，离线与桌面端不请求远程字体或 CDN。想不安装先体验，打开[免安装公开案例](https://wenmo-yu.github.io/careerlens/demo-case/demo/)：按六步引导核对证据、判断岗位、调整排期、下载报告和简历，每一步都可以操作或跳过。想动手做决策，再试[四关互动实验](https://wenmo-yu.github.io/careerlens/demo-case/demo/experiments/)——证据判断题、按公式实算的计分实验、开发者视角和 Agent 执行回放。看完整界面截图与组件栈说明，见[界面导览](docs/showcase.md)。
 
 ![林澈案例首页：同一份虚构资料贯穿证据、岗位匹配、报告与投递](docs/assets/demo.jpg)
 
@@ -117,7 +117,7 @@ python3 examples/tutorials/course/mini_agent/main.py --question "查一下 Pytho
 | 可靠运行时 | Run、Step、Event、幂等、租约、fencing | [后台任务与恢复](docs/phase-3-runtime.md) | [34 为什么需要 Run](tutorials/34-为什么需要Run长任务不可靠.md) · [36 幂等](tutorials/36-幂等同键返回同任务.md) · [37 租约与 fencing](tutorials/37-Worker租约与fencing.md) |
 | MCP 与权限 | 工具准入、白名单、审批、Windows 沙箱 | [接入、MCP 与安全](docs/integrations-and-security.md) | [50 MCP 与 ACP](tutorials/50-MCP服务与ACP对照.md) · [51 连接器准入](tutorials/51-MCP连接器准入.md) · [53 沙箱与攻击矩阵](tutorials/53-AppContainer沙箱与攻击矩阵.md) |
 | 评测 | 检索指标、回归测试、对照实验与数据集指纹 | [评测与运维](docs/evaluation-and-operations.md) | [55 做可复跑练习](tutorials/55-做一个别人能复跑的练习.md) · [57 面试题库互链](tutorials/57-面试题库互链.md) |
-| 前端体验与设计系统 | Next.js 16、React 19、Tailwind CSS v4、Radix UI 原语、Motion 交互、Lucide 图标、Sonner 通知、cmdk 命令面板、本地 Geist 字体；Warm Obsidian 深色 token、桌面优先布局与减少动效降级 | [界面导览](docs/showcase.md) · [前端源码](frontend/) | [48 把全部接进工作台](tutorials/48-把全部接进工作台.md) · [C18 桌面版与 daemon](tutorials/C18-桌面版与daemon.md) |
+| 前端体验与设计系统 | Next.js 16、React 19、Tailwind CSS v4、Radix UI 原语、Motion 交互、Lucide 图标、Sonner 通知、cmdk 命令面板、本地 Geist 字体；Warm Obsidian / Warm Paper 双主题 token、桌面优先布局与减少动效降级 | [界面导览](docs/showcase.md) · [前端源码](frontend/) | [48 把全部接进工作台](tutorials/48-把全部接进工作台.md) · [C18 桌面版与 daemon](tutorials/C18-桌面版与daemon.md) |
 | 全栈交付 | FastAPI、Next.js、Tailwind CSS、PostgreSQL、Docker、Tauri | [系统架构](docs/architecture.md) | [49 里程碑 M6 完整演示](tutorials/49-里程碑M6完整产品演示.md) · [54 里程碑 M7 与 daemon](tutorials/54-里程碑M7与daemon托盘.md) |
 
 ## 项目主线：58 课，9 个里程碑

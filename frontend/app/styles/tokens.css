@@ -1,10 +1,10 @@
 /* ============================================================
    CareerLens · design tokens
-   Warm Obsidian (暖墨黑辑): warm-black canvas, paper-white ink,
-   Ember signal brand, lime evidence accent. One dark system for
-   web and desktop. Local Geist Sans/Mono + system CJK stacks.
-   Single source of truth. No second :root palette elsewhere.
-   ============================================================ */
+   Two warm themes: Warm Obsidian (暖墨黑辑, dark) and Warm Paper (暖纸白辑,
+   light) — warm-black/paper canvases, Ember signal brand, lime evidence
+   accent. Web and desktop share both token tables; [data-theme-scope="dark"]
+   re-declares dark locally inside light pages. Local Geist Sans/Mono +
+   system CJK stacks. Single source of truth. No second :root palette.
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;

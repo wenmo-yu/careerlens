@@ -10,7 +10,7 @@
 
 | 层面 | 当前实现与特点 |
 | --- | --- |
-| 设计语言 | **Warm Obsidian（暖墨黑辑）** 全深色体系：暖墨黑画布 `#0B0A08`、卡片 `#161310`、暖纸白文字 `#F2ECDF`、Ember 橙主行动色 `#FF6A3D`、青柠证据色 `#C9F27A`、奶油纸标签 `#EFE6D3`。正文与辅助文字在各表面保持 ≥4.6:1 对比度；暖纸编辑感只用于纸标签、衬线标题与少量纸点纹理。 |
+| 设计语言 | **双主题暖色体系**：Warm Obsidian（暖墨黑辑，默认）暖墨黑画布 `#0B0A08`、卡片 `#161310`、暖纸白文字 `#F2ECDF`、Ember 橙主行动色 `#FF6A3D`、青柠证据色 `#C9F27A`；Warm Paper（暖纸白辑，浅色）画布 `#F6F2E9`、卡片 `#FFFDF8`、墨字 `#241E17`、品牌橙加深 `#C8461C`。顶栏图标、设置页与 Windows 托盘均可切换；正文与辅助文字在各表面保持 ≥4.6:1 对比度。 |
 | 组件与交互 | Tailwind CSS v4（`@theme inline` + `theme/base/components/legacy/utilities` 级联层）、Radix UI 无障碍原语（Dialog / Tabs 等）、Motion（Reveal / Stagger / BlurText / CountUp / SpotlightCard / Marquee / BentoGrid）、Lucide 图标、Sonner 通知、cmdk 命令面板。 |
 | 字体与资源 | 本地打包 Geist Sans / Geist Mono（`next/font/local`），中文回退系统字体；无远程字体、无 CDN，离线与 Tauri CSP 下可用。 |
 | 布局与响应 | 桌面优先：固定图标侧栏 + 吸顶上下文栏 + 工作区分区 Tab；设计基准 1440，1024–1280 可用，桌面窗口最小 1024×640；不维护移动端断点或汉堡菜单。 |
