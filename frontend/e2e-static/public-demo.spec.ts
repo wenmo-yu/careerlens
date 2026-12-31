@@ -200,7 +200,7 @@ test("guide receipts require operations, and direct completion starts empty", as
   await guide.getByRole("link", { name: "查看案例小结" }).click();
   await expect(page.getByRole("status")).toContainText("已体验 6 / 6 · 已跳过 0 · 未体验 0");
   await page.getByRole("link", { name: "进入开发学习中心", exact: true }).click();
-  await expect(page.getByRole("link", { name: "查看 A1–A8 任务" })).toHaveAttribute("href", /个人作品\/改造任务库$/);
+  await expect(page.getByRole("link", { name: "查看 A1–A8 任务" })).toHaveAttribute("href", /个人作品\/改造任务库\.md$/);
   expect(problems).toEqual([]);
 });
 

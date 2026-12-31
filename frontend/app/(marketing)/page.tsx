@@ -89,8 +89,8 @@ const learningRoutes = [
     title: "系统学习",
     description: "概念 C00–C18 → 58 课主线，九个里程碑逐步搭出 my-careerlens。",
     links: [
-      { label: "三条学习路线", href: COURSE_BASE + "学习路线选择" },
-      { label: "从概念篇开始", href: COURSE_BASE + "C00-概念篇导读" },
+      { label: "三条学习路线", href: COURSE_BASE + "学习路线选择.md" },
+      { label: "从概念篇开始", href: COURSE_BASE + "C00-概念篇导读.md" },
     ],
   },
   {
@@ -98,7 +98,7 @@ const learningRoutes = [
     title: "准备面试",
     description: "源码精读索引 + 54 题面试问答，用你自己的改造内容组织回答。",
     links: [
-      { label: "面试问答参考", href: COURSE_BASE + "附/面试问答参考" },
+      { label: "面试问答参考", href: COURSE_BASE + "附/面试问答参考.md" },
       { label: "项目架构", href: siteHref("/architecture") },
     ],
   },
@@ -107,8 +107,8 @@ const learningRoutes = [
     title: "打造项目",
     description: "A1–A8 改造任务，每项区分教学版与完整源码版，按 L1/L2/L3 选深度。",
     links: [
-      { label: "查看 A1–A8 任务", href: COURSE_BASE + "个人作品/改造任务库" },
-      { label: "个人作品路线", href: COURSE_BASE + "个人作品/README" },
+      { label: "查看 A1–A8 任务", href: COURSE_BASE + "个人作品/改造任务库.md" },
+      { label: "个人作品路线", href: COURSE_BASE + "个人作品/README.md" },
     ],
   },
 ] as const;

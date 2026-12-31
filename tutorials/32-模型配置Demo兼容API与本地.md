@@ -68,7 +68,7 @@ def get_llm_provider(role: str = "answer") -> LLMProvider:
 
 | 说法 | 对不对 | 依据 |
 | --- | --- | --- |
-| Demo 模式需要 API key | 错 | 确定性输出，无需密钥 |
+| 演示模式需要 API key | 错 | 确定性输出，无需密钥 |
 | 兼容 API 能接 DeepSeek 等 | 对 | 走 OpenAI 兼容协议 |
 | 三种路线的输出质量一样 | 错 | Demo 是示意，本地/真实模型各异 |
 | 默认配置会用真实供应商 | 错，默认 Demo | 可复优先 |

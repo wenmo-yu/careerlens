@@ -26,8 +26,8 @@ const routes = [
     title: "系统学习",
     description: "概念 C00–C18 → 58 课主线，九个里程碑逐步搭出 my-careerlens。",
     links: [
-      { label: "三条学习路线", href: course + "学习路线选择" },
-      { label: "从概念篇开始", href: course + "C00-概念篇导读" },
+      { label: "三条学习路线", href: course + "学习路线选择.md" },
+      { label: "从概念篇开始", href: course + "C00-概念篇导读.md" },
     ],
   },
   {
@@ -35,7 +35,7 @@ const routes = [
     title: "准备面试",
     description: "源码精读索引 + 54 题面试问答，用你自己的改造内容组织回答。",
     links: [
-      { label: "面试问答参考", href: course + "附/面试问答参考" },
+      { label: "面试问答参考", href: course + "附/面试问答参考.md" },
       { label: "项目架构", href: siteHref("/architecture") },
     ],
   },
@@ -44,8 +44,8 @@ const routes = [
     title: "打造项目",
     description: "A1–A8 改造任务，每项区分教学版与完整源码版，按 L1/L2/L3 选深度。",
     links: [
-      { label: "查看 A1–A8 任务", href: course + "个人作品/改造任务库" },
-      { label: "个人作品路线", href: course + "个人作品/README" },
+      { label: "查看 A1–A8 任务", href: course + "个人作品/改造任务库.md" },
+      { label: "个人作品路线", href: course + "个人作品/README.md" },
     ],
   },
 ] as const;
@@ -55,25 +55,25 @@ const directions = [
     title: "AI Agent 应用开发",
     topics: "Agent · RAG · 工具调用 · FastAPI",
     linkLabel: "Agent 核心 26–33",
-    href: course + "26-从空目录写一个证据助手",
+    href: course + "26-从空目录写一个证据助手.md",
   },
   {
     title: "RAG 与知识库开发",
     topics: "文档解析 · 检索 · 重排 · 评测",
     linkLabel: "检索与知识 10–17",
-    href: course + "10-相似不等于支持",
+    href: course + "10-相似不等于支持.md",
   },
   {
     title: "Agent Harness 开发",
     topics: "运行时 · 上下文 · MCP · IPC",
     linkLabel: "可靠运行时 34–41",
-    href: course + "34-为什么需要Run长任务不可靠",
+    href: course + "34-为什么需要Run长任务不可靠.md",
   },
   {
     title: "AI 全栈应用开发",
     topics: "前后端 · 数据库 · SSE · 部署",
     linkLabel: "完整产品 42–49",
-    href: course + "42-模型网关与流式SSE",
+    href: course + "42-模型网关与流式SSE.md",
   },
 ] as const;
 
@@ -210,7 +210,7 @@ export default function LearnPage() {
                 ：选定固定评测集，记录基线，设计自己的检索增强策略，完成实验对照与面试讲解。课程会先核对项目已有能力，再找真正的增量点。
               </p>
               <a
-                href={course + "个人作品/改造任务库"}
+                href={course + "个人作品/改造任务库.md"}
                 className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand transition-colors hover:text-brand-hover"
               >
                 查看改造任务与对应课程 <span aria-hidden="true">→</span>
@@ -222,7 +222,7 @@ export default function LearnPage() {
               <p className="m-0 mt-2 text-sm leading-relaxed text-muted">
                 可看
                 <a
-                  href={course + "学习路线选择"}
+                  href={course + "学习路线选择.md"}
                   className="font-medium text-brand underline-offset-4 hover:text-brand-hover hover:underline"
                 >
                   面试冲刺路线
