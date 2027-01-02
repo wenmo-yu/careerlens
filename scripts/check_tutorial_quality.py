@@ -36,7 +36,8 @@ PATH_ALLOWLIST = (
     "backend/app/api/routes/career-workspace.tsx",  # historical task text only
 )
 PRIVATE_DOC_PATTERNS = (
-    r"(?:本地|仓库外).{0,6}(?:管理文档|台账|导航|方案)",
+    r"(?:仓库外|本地).{0,6}(?:管理文档|台账|导航)",
+    r"(?:管理文档|台账|导航|推进方案|实施方案|整改方案|交接方案)\.md",
     r"AI\s*(?:查阅|上下文|CONTEXT)",
     r"(?:[A-Za-z]:/work|[A-Za-z]:/Users/)",
 )
@@ -57,7 +58,7 @@ def check_private_docs(files: list[Path]) -> list[str]:
     for path in files:
         text = path.read_text(encoding="utf-8", errors="replace")
         for pattern in PRIVATE_DOC_PATTERNS:
-            if pattern in text:
+            if re.search(pattern, text):
                 problems.append(f"{rel(path)} references repository-external document: {pattern}")
     return problems
 
