@@ -47,12 +47,34 @@ pub fn setup<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Theme sync script. It stores the *preference* under the same key the
+/// frontend theme-provider reads (`careerlens:theme`) and fires the same
+/// `careerlens:theme-change` event, so a toggle that lands before the page
+/// finished loading is still honoured by THEME_INIT_SCRIPT on load.
+const THEME_TOGGLE_SCRIPT: &str = "(() => { try { const k = 'careerlens:theme'; const cur = localStorage.getItem(k) === 'light' ? 'light' : 'dark'; const next = cur === 'dark' ? 'light' : 'dark'; localStorage.setItem(k, next); document.documentElement.dataset.theme = next; document.documentElement.style.colorScheme = next; window.dispatchEvent(new Event('careerlens:theme-change')); } catch (e) {} })();";
+
 pub fn toggle_theme<R: Runtime>(app: &tauri::AppHandle<R>) {
     show_main_window(app);
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-        let _ = window.eval(
-            "(() => { try { const k = 'careerlens:theme'; const cur = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'; const next = cur === 'dark' ? 'light' : 'dark'; localStorage.setItem(k, next); document.documentElement.dataset.theme = next; document.documentElement.style.colorScheme = next; window.dispatchEvent(new Event('careerlens:theme-change')); } catch (e) {} })();",
-        );
+        if window.eval(THEME_TOGGLE_SCRIPT).is_ok() {
+            return;
+        }
+        // The webview may not be loaded yet (fresh start or a source switch):
+        // eval is dropped in that case, so retry briefly until it lands.
+        let handle = app.clone();
+        std::thread::spawn(move || {
+            for _ in 0..5 {
+                std::thread::sleep(std::time::Duration::from_millis(400));
+                match handle.get_webview_window(MAIN_WINDOW) {
+                    Some(window) => {
+                        if window.eval(THEME_TOGGLE_SCRIPT).is_ok() {
+                            return;
+                        }
+                    }
+                    None => return,
+                }
+            }
+        });
     }
 }
 

@@ -272,7 +272,15 @@ impl DaemonState {
         if self.stopping.swap(true, Ordering::SeqCst) {
             return Ok(json!({ "stopping": true, "already_requested": true }));
         }
-        control::send(&self.pipe_name, "stop", json!({}))
+        match control::send(&self.pipe_name, "stop", json!({})) {
+            Ok(response) => Ok(response),
+            Err(error) => {
+                // The stop request never reached the daemon, so the exit path
+                // must stay allowed to retry and finally kill the child.
+                self.stopping.store(false, Ordering::SeqCst);
+                Err(error)
+            }
+        }
     }
 
     /// Exit path: send `stop`, then make sure an unreachable daemon does not
@@ -288,13 +296,15 @@ impl DaemonState {
     }
 }
 
+// Tauri async commands run on the async runtime worker pool instead of the
+// main thread, so a slow daemon pipe or a hung read can never freeze the UI.
 #[tauri::command]
-pub fn daemon_status(state: tauri::State<'_, DaemonState>) -> Result<Value, String> {
+pub async fn daemon_status(state: tauri::State<'_, DaemonState>) -> Result<Value, String> {
     control::send(&state.pipe_name, "status", json!({}))
 }
 
 #[tauri::command]
-pub fn daemon_restart(role: String, state: tauri::State<'_, DaemonState>) -> Result<Value, String> {
+pub async fn daemon_restart(role: String, state: tauri::State<'_, DaemonState>) -> Result<Value, String> {
     if !matches!(role.as_str(), "api" | "worker" | "scheduler") {
         return Err("invalid daemon role (expected api, worker or scheduler)".to_string());
     }
@@ -302,7 +312,7 @@ pub fn daemon_restart(role: String, state: tauri::State<'_, DaemonState>) -> Res
 }
 
 #[tauri::command]
-pub fn daemon_stop(state: tauri::State<'_, DaemonState>) -> Result<Value, String> {
+pub async fn daemon_stop(state: tauri::State<'_, DaemonState>) -> Result<Value, String> {
     state.stop()
 }
 
@@ -316,6 +326,8 @@ mod control {
     const MAX_FRAME_BYTES: usize = 65_536;
     const PIPE_TIMEOUT_MS: u32 = 1500;
     const HANDSHAKE_ATTEMPTS: u32 = 3;
+    // Upper bound for one full hello+command exchange across all attempts.
+    const CONTROL_TIMEOUT: Duration = Duration::from_secs(10);
     const GENERIC_READ: u32 = 0x8000_0000;
     const GENERIC_WRITE: u32 = 0x4000_0000;
     const OPEN_EXISTING: u32 = 3;
@@ -439,7 +451,20 @@ mod control {
     /// One connection carries `hello` and the actual command. The daemon's
     /// session state is per connection, so splitting frames across connections
     /// would always produce `not_ready`.
+    ///
+    /// Every exchange runs on a worker thread with a hard deadline: a daemon
+    /// that accepts the pipe but never answers must not block a caller forever.
     pub fn send(pipe_name: &str, command: &str, params: Value) -> Result<Value, String> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let owned = (pipe_name.to_string(), command.to_string(), params);
+        thread::spawn(move || {
+            let _ = tx.send(send_blocking(&owned.0, &owned.1, owned.2));
+        });
+        rx.recv_timeout(CONTROL_TIMEOUT)
+            .map_err(|_| "daemon control timed out".to_string())?
+    }
+
+    fn send_blocking(pipe_name: &str, command: &str, params: Value) -> Result<Value, String> {
         let hello = json!({
             "command": "hello",
             "params": {

@@ -97,8 +97,8 @@ mod base64_lite {
     }
 }
 
-#[tauri::command]
-pub fn notify(title: String, body: String) -> Result<(), String> {
+/// Synchronous toast delivery, executed off the main thread by `notify`.
+fn notify_blocking(title: String, body: String) -> Result<(), String> {
     if clean(&title, MAX_TITLE).is_empty() {
         return Err("notification title is empty".into());
     }
@@ -128,6 +128,15 @@ pub fn notify(title: String, body: String) -> Result<(), String> {
         let _ = (xml, encoded);
         Err("toast delivery is Windows-only".into())
     }
+}
+
+/// Async command: the PowerShell child process is waited on in a blocking
+/// worker thread so the UI thread never waits on a spawned toast helper.
+#[tauri::command]
+pub async fn notify(title: String, body: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || notify_blocking(title, body))
+        .await
+        .map_err(|error| format!("toast helper task failed: {error}"))?
 }
 
 #[cfg(test)]
@@ -167,6 +176,6 @@ mod tests {
 
     #[test]
     fn empty_title_is_rejected() {
-        assert!(notify("   ".into(), "body".into()).is_err());
+        assert!(notify_blocking("   ".into(), "body".into()).is_err());
     }
 }

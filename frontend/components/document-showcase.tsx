@@ -5,7 +5,9 @@ import { recordGuideStep } from "@/lib/demo-guide";
 import { getCareerDocuments, type CareerDocumentVersion } from "@/lib/api";
 
 /** 展示简历与自我介绍，让案例用户直接看到产出效果。 */
-export function DocumentShowcase({ userId, demo }: { userId: string; demo?: boolean }) {
+export function DocumentShowcase({ userId, demo, refreshKey = 0 }: {
+  userId: string; demo?: boolean; refreshKey?: number;
+}) {
   const [versions, setVersions] = useState<CareerDocumentVersion[]>([]);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -24,7 +26,7 @@ export function DocumentShowcase({ userId, demo }: { userId: string; demo?: bool
       }
     }, () => undefined);
     return () => { active = false; };
-  }, [userId]);
+  }, [userId, refreshKey]);
 
   if (!versions.length) return null;
 

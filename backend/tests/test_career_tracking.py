@@ -64,6 +64,23 @@ async def test_goal_crud_and_validation(client):
     assert listed.json()["items"] == []
 
 
+async def test_goal_weekly_hours_must_be_positive(client):
+    """weekly_hours=0 会在排期计算里除零；创建与更新目标时即拒绝（P0-1）。"""
+    uid = "goal-zero-hours"
+    created = await client.post("/api/v1/career-goals", json={
+        **await _goal_payload(uid), "weekly_hours": 0,
+    })
+    assert created.status_code == 422
+    updated = await client.post("/api/v1/career-goals", json=await _goal_payload(uid))
+    assert updated.status_code == 200
+    goal_id = updated.json()["id"]
+    bad = await client.put(f"/api/v1/career-goals/{goal_id}", json={
+        "user_id": uid, "expected_revision": 1,
+        "fields": {**await _goal_payload(uid), "weekly_hours": 0},
+    })
+    assert bad.status_code == 422
+
+
 async def test_goal_links_only_own_saved_jobs(client):
     user_id = "goal-link-user"
     mine = await client.post("/api/v1/saved-jobs", json={
@@ -146,6 +163,7 @@ async def test_application_stage_flow_and_refs(client):
 
 
 async def test_tracking_records_exported_and_deleted(session_factory):
+    from app.models.conversation import ConversationMessage, ConversationThread
     from app.security import Principal
     from app.services.privacy import delete_user_account, export_user_data
 
@@ -158,6 +176,12 @@ async def test_tracking_records_exported_and_deleted(session_factory):
                 stage="待评估",
                 history=[{"stage": "待评估", "at": "2026-12-07", "note": ""}],
             ),
+            # 对话记录也属于用户数据，导出必须包含（P2 回归）。
+            ConversationThread(id="ct1", user_id=user_id, thread_id="thread-1"),
+            ConversationMessage(
+                id="cm1", user_id=user_id, thread_id="thread-1",
+                role="user", content="这段经历能证明什么？", evidence_ids=[],
+            ),
         ])
         await session.commit()
         principal = Principal(
@@ -167,10 +191,13 @@ async def test_tracking_records_exported_and_deleted(session_factory):
         exported = await export_user_data(session, principal=principal)
         assert exported["career_goals"][0]["title"] == "目标"
         assert exported["job_applications"][0]["company"] == "清理测试"
+        assert exported["conversation_threads"][0]["thread_id"] == "thread-1"
+        assert exported["conversation_messages"][0]["content"] == "这段经历能证明什么？"
 
         deleted = await delete_user_account(session, principal=principal)
         assert deleted["deleted_counts"]["career_goals"] == 1
         assert deleted["deleted_counts"]["job_applications"] == 1
+        assert deleted["deleted_counts"]["conversation_messages"] == 1
         assert await session.get(CareerGoal, "cg1") is None
         assert await session.get(JobApplication, "ja1") is None
 

@@ -1,40 +1,74 @@
 export function capturePage(kind) {
   const host = location.hostname.toLowerCase();
-  const platform = host === "bilibili.com" || host.endsWith(".bilibili.com")
-    ? "bilibili"
-    : host === "weibo.com" || host.endsWith(".weibo.com") || host === "weibo.cn" || host.endsWith(".weibo.cn")
-      ? "weibo"
-      : host === "douyin.com" || host.endsWith(".douyin.com")
-        ? "douyin"
-        : host === "juejin.cn" || host.endsWith(".juejin.cn")
-          ? "juejin"
-          : host === "csdn.net" || host.endsWith(".csdn.net")
-            ? "csdn"
-            : host === "zhihu.com" || host.endsWith(".zhihu.com")
-              ? "zhihu"
-              : host === "xiaohongshu.com" || host.endsWith(".xiaohongshu.com")
-                ? "xiaohongshu"
-                : host === "github.com" || host.endsWith(".github.com")
-                  ? "github"
-                  : null;
-  if (!platform) {
+
+  // Each rule matches one platform. Host matching is exact / suffix-anchored
+  // (audit D9: a bare substring regex like /bilibili\.com\// also matched
+  // third-party hosts such as evil-bilibili.com) and every path pattern is
+  // anchored to the start of the pathname.
+  const hostMatchesDomain = (candidate, domain) =>
+    candidate === domain || candidate.endsWith(`.${domain}`);
+
+  const SITES = [
+    {
+      platform: "bilibili",
+      host: (candidate) => hostMatchesDomain(candidate, "bilibili.com"),
+      paths: (kind) => kind === "following"
+        ? [{ host: (candidate) => candidate === "space.bilibili.com", path: /^\/\d+/ }]
+        : [{ path: /^\/video\/BV\w+/i }],
+    },
+    {
+      platform: "weibo",
+      host: (candidate) => hostMatchesDomain(candidate, "weibo.com")
+        || hostMatchesDomain(candidate, "weibo.cn"),
+      paths: (kind) => kind === "following"
+        ? [{ path: /^\/(?:u\/)?\d+/ }]
+        : [
+          { path: /^\/(?:status|detail)\// },
+          { path: /^\/\d{5,}\/[A-Za-z0-9]{5,}/ },
+        ],
+    },
+    {
+      platform: "douyin",
+      host: (candidate) => hostMatchesDomain(candidate, "douyin.com"),
+      paths: () => [{ path: /^\/user\// }, { path: /^\/video\// }],
+    },
+    {
+      platform: "juejin",
+      host: (candidate) => hostMatchesDomain(candidate, "juejin.cn"),
+      paths: () => [{ path: /^\/post\/\d+/ }],
+    },
+    {
+      platform: "csdn",
+      host: (candidate) => candidate === "blog.csdn.net",
+      paths: () => [{ path: /^\/[^/]+\/article\/details\/\d+/ }],
+    },
+    {
+      platform: "zhihu",
+      host: (candidate) => hostMatchesDomain(candidate, "zhihu.com"),
+      paths: () => [
+        { path: /^\/question\/\d+\/answer\/\d+/ },
+        { path: /^\/p\/\d+/ },
+      ],
+    },
+    {
+      platform: "xiaohongshu",
+      host: (candidate) => hostMatchesDomain(candidate, "xiaohongshu.com"),
+      paths: () => [{ path: /^\/explore\/\w+/ }],
+    },
+    {
+      platform: "github",
+      host: (candidate) => candidate === "github.com",
+      paths: () => [{ path: /^\/[^/]+\/[^/]+\/(?:pull|issues)\/\d+/ }],
+    },
+  ];
+
+  const site = SITES.find((entry) => entry.host(host));
+  if (!site) {
     throw new Error("请打开 Bilibili、微博、抖音、掘金、CSDN、知乎、小红书或 GitHub 的个人页面。");
   }
+  const rules = site.paths(kind);
 
   // Patterns match the current page's visible cards only. No navigation, no polling.
-  const patterns = {
-    bilibili: kind === "following" ? [/^space\.bilibili\.com\/\d+/] : [/bilibili\.com\/video\/BV[\w]+/i],
-    weibo: kind === "following" ? [/weibo\.(?:com|cn)\/(?:u\/)?\d+/] : [
-      /weibo\.(?:com|cn)\/(?:status|detail)\//,
-      /weibo\.(?:com|cn)\/\d{5,}\/[A-Za-z0-9]{5,}/,
-    ],
-    douyin: kind === "following" ? [/douyin\.com\/user\//] : [/douyin\.com\/video\//],
-    juejin: [/juejin\.cn\/post\/\d+/],
-    csdn: [/blog\.csdn\.net\/[^/]+\/article\/details\/\d+/],
-    zhihu: [/zhihu\.com\/(?:question\/\d+\/answer\/\d+|p\/\d+)/],
-    xiaohongshu: [/xiaohongshu\.com\/explore\/[\w]+/],
-    github: [/github\.com\/[^/]+\/[^/]+\/(?:pull\/\d+|issues\/\d+)/],
-  };
   const cardSelector = [
     "article", "[data-testid*='post']", "[class*='video-card']", "[class*='VideoCard']",
     "[class*='card-wrap']", "[class*='feed-card']", "[class*='FeedCard']",
@@ -45,7 +79,14 @@ export function capturePage(kind) {
   for (const anchor of document.querySelectorAll("a[href]")) {
     let url;
     try { url = new URL(anchor.getAttribute("href"), location.href); } catch { continue; }
-    if (url.protocol !== "https:" || !patterns[platform].some((pattern) => pattern.test(url.hostname + url.pathname))) continue;
+    if (url.protocol !== "https:") continue;
+    const linkHost = url.hostname.toLowerCase();
+    if (!site.host(linkHost)) continue;
+    if (!rules.some((rule) =>
+      (!rule.host || rule.host(linkHost)) && rule.path.test(url.pathname)
+    )) {
+      continue;
+    }
     url.hash = "";
     url.search = "";
     const normalized = url.toString();
@@ -61,7 +102,7 @@ export function capturePage(kind) {
   }
   return {
     format: "careerlens-browser-capture-v1",
-    platform,
+    platform: site.platform,
     kind,
     source_url: location.origin + location.pathname,
     captured_at: new Date().toISOString(),

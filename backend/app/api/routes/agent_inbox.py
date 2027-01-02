@@ -57,5 +57,12 @@ async def search_agent_items(
     q: Annotated[str, Query(min_length=1, max_length=200)],
     authorization: Authorization = None,
 ):
+    # A whitespace-only query passes min_length=1 but would 500 inside the
+    # search service; reject it here with an explicit 400.
+    if not q.strip():
+        raise HTTPException(400, "query must not be blank")
     await _authorize(session, user_id, authorization, "read")
-    return await inbox_service.search(session, user_id=user_id, query=q)
+    try:
+        return await inbox_service.search(session, user_id=user_id, query=q)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc

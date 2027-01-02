@@ -131,6 +131,17 @@ async def export_user_data(
     extensions = list(
         await session.scalars(select(ProfileExtension).where(ProfileExtension.user_id == user_id))
     )
+    # 对话记录属于用户数据，导出必须包含线程与消息（消息引用的证据已脱敏场景见删除流程）。
+    conversation_threads = list(
+        await session.scalars(
+            select(ConversationThread).where(ConversationThread.user_id == user_id)
+        )
+    )
+    conversation_messages = list(
+        await session.scalars(
+            select(ConversationMessage).where(ConversationMessage.user_id == user_id)
+        )
+    )
     add_audit_event(
         session,
         principal=principal,
@@ -154,6 +165,8 @@ async def export_user_data(
             "user_constraint_count": len(constraints),
             "dimension_definition_count": len(dimensions),
             "profile_extension_count": len(extensions),
+            "conversation_thread_count": len(conversation_threads),
+            "conversation_message_count": len(conversation_messages),
         },
     )
     await session.commit()
@@ -461,7 +474,40 @@ async def export_user_data(
         "run_events": [_serialize(item, (
             "run_id", "seq", "generation", "event_type", "data", "created_at",
         )) for item in events],
+        "conversation_threads": [_serialize(item, (
+            "thread_id", "created_at", "updated_at",
+        )) for item in conversation_threads],
+        "conversation_messages": [_serialize(item, (
+            "thread_id", "role", "content", "intent", "evidence_ids", "created_at",
+        )) for item in conversation_messages],
     }
+
+
+async def _prune_dossier_projections(session: AsyncSession, user_id: str, evidence_id: str) -> int:
+    """Drop dangling projection references from dossier entries.
+
+    Dossier entries project themselves into self_statement evidence; if that
+    evidence is deleted directly, stale projection_ids would leave the entry
+    without usable evidence (interview story drafts would 409 forever).
+    """
+    dossier = await session.get(CareerDossier, user_id)
+    if dossier is None:
+        return 0
+    pruned = 0
+    changed = False
+    for entry in dossier.entries:
+        ids = entry.get("projection_ids") or []
+        if evidence_id not in ids:
+            continue
+        entry["projection_ids"] = [value for value in ids if value != evidence_id]
+        pruned += 1
+        changed = True
+    if changed:
+        # Flag the JSON column explicitly so SQLAlchemy persists the mutation.
+        from sqlalchemy.orm.attributes import flag_modified
+
+        flag_modified(dossier, "entries")
+    return pruned
 
 
 async def delete_evidence_record(
@@ -509,6 +555,9 @@ async def delete_evidence_record(
         state = await writable_build_state(session, record.user_id)
         state.profile_revision += 1
     affected_analyses = await _redact_derived_data(session, record)
+    pruned_dossier_projections = await _prune_dossier_projections(
+        session, record.user_id, evidence_id
+    )
     reports = list(
         await session.scalars(
             select(CareerReport).where(CareerReport.user_id == record.user_id)
@@ -594,6 +643,7 @@ async def delete_evidence_record(
             "vector_index": vector,
             "stale_reports": stale_reports,
             "removed_wiki_pages": len(removed_pages),
+            "pruned_dossier_projections": pruned_dossier_projections,
         },
     )
     checkpoint = {"status": "queued" if checkpoint_count else "deleted", "deleted": 0}
@@ -611,6 +661,7 @@ async def delete_evidence_record(
         "checkpoint_result": checkpoint,
         "stale_reports": stale_reports,
         "removed_wiki_pages": len(removed_pages),
+        "pruned_dossier_projections": pruned_dossier_projections,
     }
 
 

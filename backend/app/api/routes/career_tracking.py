@@ -84,7 +84,8 @@ class GoalFields(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     target_role: str = Field(default="", max_length=255)
     target_date: str = Field(default="", max_length=7)
-    weekly_hours: int = Field(default=0, ge=0, le=80)
+    # ge=1：周工时为 0 会让预算/排期计算除零；创建与更新目标时即拒绝。
+    weekly_hours: int = Field(default=1, ge=1, le=80)
     status: str = Field(default="active", max_length=20)
     saved_job_ids: list[str] = Field(default_factory=list)
     note: str = Field(default="", max_length=4000)

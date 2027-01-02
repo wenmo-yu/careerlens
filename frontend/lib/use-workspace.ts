@@ -107,6 +107,9 @@ export function useWorkspace(
   const [roleSuggestions, setRoleSuggestions] = useState<RoleSuggestion[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [savedJobs, setSavedJobs] = useState<SavedJob[]>([]);
+  // F9: 匹配页的搜索结果单独存放；savedJobs 始终是未过滤的收藏列表，
+  // 供目标选择器与投递关联使用，不会被搜索关键词覆盖。
+  const [savedJobResults, setSavedJobResults] = useState<SavedJob[] | null>(null);
   const [savedFilter, setSavedFilter] = useState({ q: "", offset: 0 });
   const [jobHistory, setJobHistory] = useState<{
     items: JobHistoryEntry[]; q: string; offset: number; has_more: boolean;
@@ -270,14 +273,30 @@ export function useWorkspace(
     return () => { active = false; };
   }, [activePane, canOperate, demoCase, resourceRefresh]);
 
+  const [savedJobsRefresh, setSavedJobsRefresh] = useState(0);
   useEffect(() => {
     let active = true;
-    void listSavedJobs(userId, savedFilter.q, savedFilter.offset).then(
+    void listSavedJobs(userId, "", 0, 100).then(
       (rows) => { if (active) setSavedJobs(rows); },
       () => { if (active) setNotice({ kind: "error", text: "读取岗位收藏失败。" }); },
     );
     return () => { active = false; };
+  }, [userId, resourceRefresh, savedJobsRefresh]);
+
+  useEffect(() => {
+    // 非搜索态直接复用完整收藏列表，无需清空历史搜索结果。
+    if (!savedFilter.q.trim() && !savedFilter.offset) return;
+    let active = true;
+    void listSavedJobs(userId, savedFilter.q, savedFilter.offset).then(
+      (rows) => { if (active) setSavedJobResults(rows); },
+      () => { if (active) setNotice({ kind: "error", text: "搜索岗位收藏失败。" }); },
+    );
+    return () => { active = false; };
   }, [userId, savedFilter, resourceRefresh]);
+
+  // 匹配页展示视图：有搜索或翻页时用搜索结果，否则直接展示完整收藏列表。
+  const savedJobView = savedFilter.q.trim() || savedFilter.offset
+    ? savedJobResults ?? [] : savedJobs;
 
   function retryResources() {
     setJobComparison([]);
@@ -496,6 +515,7 @@ export function useWorkspace(
         ...(sourceAnalysis ? { analysis_id: sourceAnalysis.id } : {}),
       });
       setSavedFilter({ q: "", offset: 0 });
+      setSavedJobsRefresh((value) => value + 1);
       setSavedJobTitle("");
       if (sourceAnalysis) {
         const refreshed = await getJobAnalysis(sourceAnalysis.id);
@@ -523,6 +543,7 @@ export function useWorkspace(
     return run("edit-saved-job", async () => {
       await updateSavedJob(userId, row);
       setSavedFilter((filter) => ({ ...filter }));
+      setSavedJobsRefresh((value) => value + 1);
       setJobComparison([]);
       onSaved();
       setNotice({ kind: "ok", text: "岗位收藏已更新。历史分析保留原始输入。" });
@@ -533,6 +554,7 @@ export function useWorkspace(
     return run("delete-saved-job", async () => {
       await deleteSavedJob(id, userId);
       setSavedFilter((filter) => ({ ...filter }));
+      setSavedJobsRefresh((value) => value + 1);
       setJobComparison([]);
       onDeleted();
       setNotice({ kind: "ok", text: "岗位已从收藏移除。" });
@@ -825,39 +847,46 @@ export function useWorkspace(
     void run("audit", async () => setAuditEvents(await getAuditLog(userId)));
   }
 
+  // F3: 真正的删除动作按 Evidence ID 执行；隐私分区与导入结果卡共用同一数据流。
+  async function removeEvidenceById(id: string) {
+    const result = await deleteEvidence(id);
+    const generation = ++deleteGeneration.current;
+    setDeleteEvidenceId("");
+    // F24: deletion is authoritative. Clear every derived sensitive view
+    // before any follow-up read so a later refresh failure cannot restore it.
+    setOpenedWiki(null);
+    setChat(null);
+    setAnalysis(null);
+    setReport(null);
+    setProfile(null);
+    setOverview(null);
+    setEvidenceList([]);
+    setWikiSources(null);
+    setWikiSelection([]);
+    setAuditEvents([]);
+    setResourceRefresh((value) => value + 1);
+    const [profileResult, overviewResult, evidenceResult, auditResult] = await Promise.allSettled([
+      getProfile(userId), getProfileOverview(userId), listEvidence(userId), getAuditLog(userId),
+    ]);
+    if (generation !== deleteGeneration.current) return;
+    if (profileResult.status === "fulfilled") setProfile(profileResult.value);
+    if (overviewResult.status === "fulfilled") setOverview(overviewResult.value);
+    if (evidenceResult.status === "fulfilled") setEvidenceList(evidenceResult.value.items);
+    if (auditResult.status === "fulfilled") setAuditEvents(auditResult.value);
+    const failed = [profileResult, overviewResult, evidenceResult, auditResult]
+      .filter((item) => item.status === "rejected").length;
+    setNotice(failed ? { kind: "error", text:
+      `Evidence 已删除，但 ${failed} 项刷新失败；已清除旧内容，请重试读取。` }
+      : { kind: "ok", text: `Evidence 已删除，并清理 ${result.removed_profile_items} 个失去证据的画像条目。` });
+  }
+
   function handleDeleteEvidence() {
     if (!deleteEvidenceId || !window.confirm("确认删除这条 Evidence？关联的解析块、Wiki 专题和版本也可能被删除。")) return;
-    void run("delete", async () => {
-      const result = await deleteEvidence(deleteEvidenceId);
-      const generation = ++deleteGeneration.current;
-      setDeleteEvidenceId("");
-      // F24: deletion is authoritative. Clear every derived sensitive view
-      // before any follow-up read so a later refresh failure cannot restore it.
-      setOpenedWiki(null);
-      setChat(null);
-      setAnalysis(null);
-      setReport(null);
-      setProfile(null);
-      setOverview(null);
-      setEvidenceList([]);
-      setWikiSources(null);
-      setWikiSelection([]);
-      setAuditEvents([]);
-      setResourceRefresh((value) => value + 1);
-      const [profileResult, overviewResult, evidenceResult, auditResult] = await Promise.allSettled([
-        getProfile(userId), getProfileOverview(userId), listEvidence(userId), getAuditLog(userId),
-      ]);
-      if (generation !== deleteGeneration.current) return;
-      if (profileResult.status === "fulfilled") setProfile(profileResult.value);
-      if (overviewResult.status === "fulfilled") setOverview(overviewResult.value);
-      if (evidenceResult.status === "fulfilled") setEvidenceList(evidenceResult.value.items);
-      if (auditResult.status === "fulfilled") setAuditEvents(auditResult.value);
-      const failed = [profileResult, overviewResult, evidenceResult, auditResult]
-        .filter((item) => item.status === "rejected").length;
-      setNotice(failed ? { kind: "error", text:
-        `Evidence 已删除，但 ${failed} 项刷新失败；已清除旧内容，请重试读取。` }
-        : { kind: "ok", text: `Evidence 已删除，并清理 ${result.removed_profile_items} 个失去证据的画像条目。` });
-    });
+    void run("delete", () => removeEvidenceById(deleteEvidenceId));
+  }
+
+  function handleDeleteEvidenceById(id: string) {
+    return run("delete", () => removeEvidenceById(id));
   }
 
   function handleDeleteAccount() {
@@ -875,6 +904,6 @@ export function useWorkspace(
     userId, retryRecord: () => { setRecordError(null); setRecordRetry((value) => value + 1); },
     addCaseEvidence, askCaseQuestion, learningPlan, applySchedule, recordAvailable, recordError: recordFailure,
     focusedRequirement, focusedApplication, focusedGoalId, focusedAction: action,
-    evidenceText, setEvidenceText, profile, setProfile, overview, setOverview, evidenceList, setEvidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, setAnalysis, roleSuggestions, setRoleSuggestions, courses, setCourses, savedJobs, setSavedJobs, savedJobTitle, setSavedJobTitle, report, setReport, chatInput, setChatInput, chat, setChat, knowledgeMode, setKnowledgeMode, wikiSources, setWikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, setOpenedWiki, memoryInput, setMemoryInput, proposal, setProposal, evaluation, setEvaluation, telemetry, setTelemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, setAuditEvents, busy, setBusy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, setLatestRun, importResult, setImportResult, tasksVersion, setTasksVersion, run, submitTask, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, savedFilter, setSavedFilter, handleEditSavedJob, handleDeleteSavedJob, jobHistory, loadJobHistory, handleRecommendRoles, planProgress, handleProgress, handleChat, loadWikiSources, handleWikiCompile, openWiki, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleUpload, submitFile, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
+    evidenceText, setEvidenceText, profile, setProfile, overview, setOverview, evidenceList, setEvidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, setAnalysis, roleSuggestions, setRoleSuggestions, courses, setCourses, savedJobs, savedJobView, setSavedJobs, savedJobTitle, setSavedJobTitle, report, setReport, chatInput, setChatInput, chat, setChat, knowledgeMode, setKnowledgeMode, wikiSources, setWikiSources, wikiSelection, setWikiSelection, wikiTitle, setWikiTitle, confirmWiki, setConfirmWiki, openedWiki, setOpenedWiki, memoryInput, setMemoryInput, proposal, setProposal, evaluation, setEvaluation, telemetry, setTelemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, setAuditEvents, busy, setBusy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, setLatestRun, importResult, setImportResult, tasksVersion, setTasksVersion, run, submitTask, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, savedFilter, setSavedFilter, handleEditSavedJob, handleDeleteSavedJob, jobHistory, loadJobHistory, handleRecommendRoles, planProgress, handleProgress, handleChat, loadWikiSources, handleWikiCompile, openWiki, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleUpload, submitFile, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteEvidenceById, handleDeleteAccount, skills,
   };
 }

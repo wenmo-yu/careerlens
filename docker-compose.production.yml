@@ -11,6 +11,10 @@ services:
       AUTH_TOKEN_PEPPER: ${AUTH_TOKEN_PEPPER:?Set AUTH_TOKEN_PEPPER in .env}
       AUTO_CREATE_SCHEMA: "false"
       MCP_AUTH_MODE: required
+      # 显式声明模型 gateway，默认 demo；生产开启持久 Agent 时须为真实 provider，
+      # 否则 preflight 的 demo_agent_model 检查会拒绝启动。
+      AGENT_MODEL_PROVIDER: ${AGENT_MODEL_PROVIDER:-demo}
+      AGENT_MODEL_NAME: ${AGENT_MODEL_NAME:-}
       AUTH_REGISTRATION_ENABLED: ${AUTH_REGISTRATION_ENABLED:-false}
       AUTH_REGISTRATION_SECRET: ${AUTH_REGISTRATION_SECRET:-}
       METRICS_ENABLED: ${METRICS_ENABLED:-false}
@@ -22,6 +26,15 @@ services:
       DATABASE_URL: postgresql+asyncpg://career:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/career
       AUTH_MODE: required
       AUTH_TOKEN_PEPPER: ${AUTH_TOKEN_PEPPER:?Set AUTH_TOKEN_PEPPER in .env}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}
+
+  scheduler:
+    environment:
+      APP_ENV: production
+      # 覆盖锚点里硬编码的 career:career，引用同一生产数据库变量。
+      DATABASE_URL: postgresql+asyncpg://career:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/career
+      AGENT_MODEL_PROVIDER: ${AGENT_MODEL_PROVIDER:-demo}
+      AGENT_MODEL_NAME: ${AGENT_MODEL_NAME:-}
       QDRANT_API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}
 
   mcp:

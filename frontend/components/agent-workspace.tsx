@@ -214,6 +214,10 @@ function Workbench({ userId }: { userId: string }) {
   const dnd = dndOverride ?? storedDnd;
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [error, setError] = useState("");
+  // F10: 轮询刷新的连续失败计数与独立错误条；瞬时失败静默重试，连续失败才提示且可关闭。
+  const [refreshError, setRefreshError] = useState("");
+  const pollFailures = useRef(0);
+  const messageFailures = useRef(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [agentTab, setAgentTab] = useState("chat");
@@ -246,25 +250,35 @@ function Workbench({ userId }: { userId: string }) {
     async function refresh() {
       if (pending || !mounted) return;
       pending = true;
-      try {
-        const [nextSessions, nextApprovals, capabilities, status, inbox, upcoming] = await Promise.all([
-          listAgentSessions(userId), listAgentApprovals(userId), getRuntimeCapabilities(userId),
-          getRuntimeStatus(userId), listAgentNotifications(userId), listAgentSchedules(userId),
-        ]);
-        if (!mounted) return;
-        setSessions(nextSessions);
-        setApprovals(nextApprovals);
-        setRuntime({
-          ready: capabilities.agent_runtime_enabled && Boolean(status.heartbeats?.scheduler?.healthy),
-          model: capabilities.model_provider,
-        });
-        setNotifications(inbox);
-        setSchedules(upcoming);
-      } catch (caught) {
-        if (mounted) setError(describeError(caught, "刷新工作区失败。"));
-      } finally {
-        pending = false;
+      // F10: 任一接口失败不再让整页停更；成功的部分照常更新。
+      const results = await Promise.allSettled([
+        listAgentSessions(userId), listAgentApprovals(userId), getRuntimeCapabilities(userId),
+        getRuntimeStatus(userId), listAgentNotifications(userId), listAgentSchedules(userId),
+      ]);
+      if (mounted) {
+        const [nextSessions, nextApprovals, capabilities, status, inbox, upcoming] = results;
+        if (nextSessions.status === "fulfilled") setSessions(nextSessions.value);
+        if (nextApprovals.status === "fulfilled") setApprovals(nextApprovals.value);
+        if (capabilities.status === "fulfilled" && status.status === "fulfilled") {
+          setRuntime({
+            ready: capabilities.value.agent_runtime_enabled
+              && Boolean(status.value.heartbeats?.scheduler?.healthy),
+            model: capabilities.value.model_provider,
+          });
+        }
+        if (inbox.status === "fulfilled") setNotifications(inbox.value);
+        if (upcoming.status === "fulfilled") setSchedules(upcoming.value);
+        if (results.every((item) => item.status === "fulfilled")) {
+          pollFailures.current = 0;
+          setRefreshError("");
+        } else {
+          pollFailures.current += 1;
+          if (pollFailures.current >= 3) {
+            setRefreshError("工作区状态刷新连续失败，显示的可能不是最新数据。");
+          }
+        }
       }
+      pending = false;
     }
     queueMicrotask(() => void refresh());
     const timer = setInterval(refresh, 2500);
@@ -279,28 +293,36 @@ function Workbench({ userId }: { userId: string }) {
     async function refresh() {
       if (controller.signal.aborted || polling) return;
       polling = true;
-      try {
-        const firstPage = cursor === undefined;
-        const [page, nextRuns] = await Promise.all([
-          listAgentMessages(userId, selected, {
-            after: cursor, latest: firstPage, limit: HISTORY_PAGE, signal: controller.signal,
-          }),
-          listRuns(userId, controller.signal, selected),
-        ]);
-        if (controller.signal.aborted) return;
-        cursor = page.at(-1)?.message_seq ?? cursor ?? 0;
+      // F10: 消息与任务列表逐项容错，任一失败不阻塞另一项的更新。
+      const [page, nextRuns] = await Promise.allSettled([
+        listAgentMessages(userId, selected, {
+          after: cursor, latest: cursor === undefined, limit: HISTORY_PAGE, signal: controller.signal,
+        }),
+        listRuns(userId, controller.signal, selected),
+      ]);
+      if (controller.signal.aborted) return;
+      const firstPage = cursor === undefined;
+      if (page.status === "fulfilled") {
+        const messages = page.value;
+        cursor = messages.at(-1)?.message_seq ?? cursor ?? 0;
         if (firstPage) {
-          setHistory({ key: historyKey, messages: page, older: (page[0]?.message_seq ?? 0) > 1 });
-        } else if (page.length) {
+          setHistory({ key: historyKey, messages, older: (messages[0]?.message_seq ?? 0) > 1 });
+        } else if (messages.length) {
           setHistory((active) => active?.key === historyKey
-            ? { ...active, messages: mergeMessages(active.messages, page) } : active);
+            ? { ...active, messages: mergeMessages(active.messages, messages) } : active);
         }
-        setRuns(nextRuns);
-      } catch (caught) {
-        if (!controller.signal.aborted) setError(describeError(caught, "刷新会话失败。"));
-      } finally {
-        polling = false;
       }
+      if (nextRuns.status === "fulfilled") setRuns(nextRuns.value);
+      if (page.status === "rejected" && nextRuns.status === "rejected") {
+        messageFailures.current += 1;
+        if (messageFailures.current >= 3) {
+          setRefreshError("会话消息刷新连续失败，显示的可能不是最新记录。");
+        }
+      } else if (page.status === "fulfilled" && nextRuns.status === "fulfilled") {
+        messageFailures.current = 0;
+        setRefreshError("");
+      }
+      polling = false;
     }
     queueMicrotask(() => void refresh());
     const timer = setInterval(refresh, 2000);
@@ -605,6 +627,8 @@ function Workbench({ userId }: { userId: string }) {
     (task) => task.owner_task_id && rootTaskIds.has(task.owner_task_id),
   ).map(({ team_id }) => team_id));
   return <>
+    {refreshError && <p className="agent-feedback" role="alert">{refreshError}{" "}
+      <button type="button" className="secondary" onClick={() => setRefreshError("")}>关闭</button></p>}
     {error && <p className="agent-feedback" role="alert">{error}</p>}
     {notice && <p className="agent-feedback" role="status">{notice}</p>}
     {!caseActive && <AgentTabs

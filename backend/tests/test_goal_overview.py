@@ -135,6 +135,34 @@ async def test_linked_job_beyond_first_page_is_included(session_factory):
     assert overview["goal"]["revision"] == 1
 
 
+async def test_legacy_zero_weekly_hours_goal_does_not_divide_by_zero(session_factory):
+    """旧校验允许 weekly_hours=0 的存量目标：预算预览按 1 周处理，不再除零 500（P0-1）。"""
+    await _seed(session_factory)
+    jd = "必须精通 Docker 部署。"
+    async with session_factory() as session:
+        _job(session, "job-zero", "岗位 Zero", jd)
+        goal = CareerGoal(
+            user_id=USER, title="零工时目标", target_role="后端", weekly_hours=0,
+            status="active", saved_job_ids=["job-zero"], revision=1,
+        )
+        session.add(goal)
+        await _analyze(
+            session, "岗位 Zero", jd, requirements=[_req("r1", "Docker")],
+            saved_job_id="job-zero", self_assessment={"confirmed_gaps": ["Docker"]},
+        )
+        await session.commit()
+        overview = await build_goal_overview(session, user_id=USER, goal_id=goal.id)
+
+    stages = overview["budget_preview"]["stages"]
+    assert stages, "确认缺口应产生可排的学习任务"
+    # weekly_hours=0 视为 1 周处理：每周工时不少于估算，不再抛 ZeroDivisionError。
+    assert overview["budget_preview"]["weekly_hours"] == 0
+    assert overview["budget_preview"]["total_hours"] > 0
+    assert overview["budget_preview"]["total_weeks"] >= sum(
+        row["estimated_hours"] for row in stages
+    )
+
+
 async def test_identical_jd_jobs_are_not_cross_attributed(session_factory):
     await _seed(session_factory)
     jd = "必须精通 Python，负责服务开发。"

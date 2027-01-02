@@ -1,6 +1,7 @@
 mod autostart;
 mod daemon;
 mod notifications;
+mod single_instance;
 mod tray;
 
 use daemon::{DaemonState, SOURCE_URL};
@@ -72,6 +73,11 @@ mod tests {
 }
 
 fn main() {
+    // A second Host must not spawn a second daemon or a second tray icon: it
+    // focuses the running window and exits (audit D4).
+    if !single_instance::acquire_or_focus_existing() {
+        return;
+    }
     let launched_by_autostart = autostart::launched_by_autostart(std::env::args());
     let app = tauri::Builder::default()
         .manage(DaemonState::from_env())

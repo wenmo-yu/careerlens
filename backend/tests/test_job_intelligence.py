@@ -446,3 +446,34 @@ async def test_report_rejects_fabricated_inline_evidence_citation(monkeypatch):
     )
     assert narrative["executive_summary"] == "经规则核验的摘要"
     assert diagnostics["fallback"] is True
+
+
+async def test_report_keeps_validated_model_narrative(monkeypatch):
+    """校验通过的模型 summary/pitch 原样采用，不再回退规则文本（P1-4）。"""
+    monkeypatch.setattr(
+        reports,
+        "get_llm_provider",
+        lambda *a, **k: StubProvider(
+            {
+                "executive_summary": "项目能力可回溯。[Evidence: e1]",
+                "interview_pitch": "我做过 Python 项目。",
+                "action_suggestions": [],
+                "cited_evidence_ids": ["e1"],
+            }
+        ),
+    )
+    narrative, diagnostics = await reports._generate_narrative(
+        {
+            "summary": "经规则核验的摘要",
+            "target_role": "Agent 工程师",
+            "score": 50,
+            "actions": ["补充项目证据"],
+        },
+        {"e1"},
+    )
+    assert narrative["executive_summary"] == "项目能力可回溯。[Evidence: e1]"
+    assert narrative["interview_pitch"] == "我做过 Python 项目。"
+    # 模型未给行动建议时仍回退确定性建议。
+    assert narrative["action_suggestions"] == ["补充项目证据"]
+    assert narrative["cited_evidence_ids"] == ["e1"]
+    assert diagnostics.get("fallback") is not True

@@ -32,12 +32,14 @@ const SESSION_STORAGE_KEY = "careerlens_access_token";
 let requestScope = new AbortController();
 
 export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    readonly submissionRejected = false,
-  ) {
+  // 不用构造器参数属性（parameter properties）：
+  // 单测的 node --experimental-strip-types 只做类型剥离，不支持该语法。
+  readonly status: number;
+  readonly submissionRejected: boolean;
+  constructor(status: number, message: string, submissionRejected = false) {
     super(message);
+    this.status = status;
+    this.submissionRejected = submissionRejected;
   }
 }
 
@@ -660,7 +662,14 @@ async function responseError(response: Response) {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (typeof window !== "undefined") {
     const mocked = demoResponse(path, init);
-    if (mocked !== undefined) return mocked as T;
+    if (mocked !== undefined) {
+      // F2: 演示模式也会返回 409/422 等错误响应，必须与真实分支走同一套错误处理。
+      if (mocked instanceof Response) {
+        if (!mocked.ok) throw await responseError(mocked);
+        return mocked.json() as Promise<T>;
+      }
+      return mocked as T;
+    }
   }
   const response = await scopedFetch(path, {
     ...init,
@@ -673,7 +682,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 async function upload<T>(path: string, form: FormData, headers?: Record<string, string>): Promise<T> {
   if (typeof window !== "undefined") {
     const mocked = demoResponse(path, { method: "POST", body: form });
-    if (mocked !== undefined) return mocked as T;
+    if (mocked !== undefined) {
+      if (mocked instanceof Response) {
+        if (!mocked.ok) throw await responseError(mocked);
+        return mocked.json() as Promise<T>;
+      }
+      return mocked as T;
+    }
   }
   const response = await scopedFetch(path, {
     method: "POST",
@@ -687,7 +702,13 @@ async function upload<T>(path: string, form: FormData, headers?: Record<string, 
 async function requestText(path: string): Promise<string> {
   if (typeof window !== "undefined") {
     const mocked = demoResponse(path);
-    if (mocked !== undefined) return typeof mocked === "string" ? mocked : JSON.stringify(mocked);
+    if (mocked !== undefined) {
+      if (mocked instanceof Response) {
+        if (!mocked.ok) throw await responseError(mocked);
+        return mocked.text();
+      }
+      return typeof mocked === "string" ? mocked : JSON.stringify(mocked);
+    }
   }
   const response = await scopedFetch(path);
   if (!response.ok) throw await responseError(response);

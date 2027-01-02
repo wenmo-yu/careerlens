@@ -22,7 +22,9 @@ export const sharedOpenGraph: NonNullable<Metadata["openGraph"]> = {
   type: "website",
   locale: "zh_CN",
   siteName,
-  url: `${siteUrl}/`,
+  // 公开站实际部署在 Pages 的 /demo-case/ 子路径下；根路径是教程文档站，
+  // og:url 不能指向那里。各页面用 { ...sharedOpenGraph, url: 子页 } 覆盖。
+  url: `${siteUrl}/demo-case/`,
   title: siteTitle,
   description: siteDescription,
   images: [socialImage],

@@ -866,9 +866,12 @@ async def test_report_draft_is_previewed_approved_saved_once_and_exported(
     report = await client.get(f"/api/v1/reports/{ids[0]}/markdown")
     assert report.status_code == 200 and "CareerLens Report v1" in report.text
     if remote:
-        assert "生成后应当原样保存的职业报告。" not in preview.json()["content"]
+        # 模型文本校验通过后原样采用（P1-4）。
+        assert "生成后应当原样保存的职业报告。" in preview.json()["content"]
+        assert "项目经历须可追溯。" in preview.json()["content"]
         assert "回顾证据" in preview.json()["content"]
-        assert "生成后应当原样保存的职业报告。" not in report.text
+        assert "生成后应当原样保存的职业报告。" in report.text
+        assert "项目经历须可追溯。" in report.text
         assert "回顾证据" in report.text
         assert len(model_calls) == 1 and model_calls[0][0] == "career_report"
 

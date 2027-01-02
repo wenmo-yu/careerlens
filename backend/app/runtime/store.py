@@ -187,9 +187,16 @@ async def submit(
         if existing.request_hash != digest:
             raise RunConflict("Idempotency-Key was already used with different input")
         return existing, False
+    # Workflow quota: only workflow runs count here. Agent runs carry their
+    # own admission limit (agent_pending_per_user in store_claim), so the two
+    # budgets must not squeeze each other.
     pending = await session.scalar(
         select(func.count()).select_from(AgentRun)
-        .where(AgentRun.user_id == user_id, AgentRun.status.not_in(TERMINAL))
+        .where(
+            AgentRun.user_id == user_id,
+            AgentRun.executor_kind == "workflow",
+            AgentRun.status.not_in(TERMINAL),
+        )
     )
     if pending >= get_settings().run_pending_per_user:
         raise RunQuota("Too many active runs for this user")

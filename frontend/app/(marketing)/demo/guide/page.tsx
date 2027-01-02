@@ -26,6 +26,9 @@ export default function DemoGuide() {
   const done = caseGuide.filter(({ id }) => receipts[id]?.status === "done").length;
   const skipped = caseGuide.filter(({ id }) => receipts[id]?.status === "skipped").length;
   const remaining = caseGuide.length - done - skipped;
+  // 回访时若本窗口已有引导进度，优先给出“继续上次进度”入口，直达第一个未完成步骤。
+  const nextStep = caseGuide.find(({ id }) => receipts[id]?.status === undefined);
+  const hasProgress = !complete && (done > 0 || skipped > 0);
 
   return (
     <main className="relative overflow-hidden">
@@ -109,15 +112,33 @@ export default function DemoGuide() {
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <a
-            href={siteHref(complete ? "/workspace?demo=1" : "/workspace/profile?demo=1&guide=1")}
+            href={
+              hasProgress
+                ? nextStep
+                  ? caseGuideHref(nextStep.pane)
+                  : siteHref("/workspace?demo=1")
+                : siteHref(complete ? "/workspace?demo=1" : "/workspace/profile?demo=1&guide=1")
+            }
             className={cn(buttonVariants({ variant: "primary", size: "lg" }), "group")}
           >
-            {complete ? "继续探索案例" : "开始案例引导"}
+            {complete
+              ? "继续探索案例"
+              : hasProgress
+                ? `继续上次进度（还剩 ${remaining} 步）`
+                : "开始案例引导"}
             <ArrowRight
               className="transition-transform duration-200 group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           </a>
+          {hasProgress && (
+            <a
+              href={siteHref("/workspace/profile?demo=1&guide=1")}
+              className={buttonVariants({ variant: "secondary", size: "lg" })}
+            >
+              从头开始
+            </a>
+          )}
           <a
             href={siteHref(complete ? "/learn" : "/workspace?demo=1")}
             className={buttonVariants({ variant: "secondary", size: "lg" })}

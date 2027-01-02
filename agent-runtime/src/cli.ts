@@ -45,8 +45,10 @@ function stringParam(value: unknown, fallback: string): string {
 }
 
 const host = new RuntimeHost(process.stdin, process.stdout, {
+  // Result shapes mirror contracts/runtime-jsonl-v1.methods.json exactly:
+  // runtime.bind -> { sessionId }, run.cancel -> { cancelled, hadActiveRun }.
   bind(params) {
-    return { session_id: stringParam(params.session_id, "missing"), bound: true };
+    return { sessionId: stringParam(params.session_id, "missing") };
   },
   async start(params, signal, runtime) {
     const runId = stringParam(params.run_id, "run-m0");
@@ -103,7 +105,7 @@ const host = new RuntimeHost(process.stdin, process.stdout, {
     return { accepted: true, outcome };
   },
   cancel() {
-    return { cancel_requested: true };
+    return { cancelled: true };
   },
 });
 

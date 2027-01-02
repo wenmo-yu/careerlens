@@ -1,8 +1,10 @@
-import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import {
   decodeFrame,
   encodeFrame,
+  FrameDecoder,
+  FrameError,
+  type EventFrame,
   type RequestFrame,
   type ResponseFrame,
   type RuntimeFrame,
@@ -69,23 +71,52 @@ export class RuntimeHost {
   }
 
   async run(): Promise<void> {
-    const lines = createInterface({ input: this.input });
+    // Chunked decoding with a hard line limit (audit D7): readline would
+    // buffer an unterminated frame without bound.
+    const decoder = new FrameDecoder();
+    let disconnect = false;
     try {
-      for await (const line of lines) {
-        let frame: RuntimeFrame;
+      for await (const chunk of this.input) {
+        let lines: string[];
         try {
-          frame = decodeFrame(line);
-        } catch {
-          this.log("discarded malformed frame");
-          continue;
+          lines = decoder.push(chunk as Uint8Array);
+        } catch (error) {
+          if (error instanceof FrameError && error.code === "frame_too_large") {
+            // 断开并报协议错误: the oversized line is dropped and the
+            // connection is torn down instead of buffering without bound.
+            this.log("frame exceeded the line limit; disconnecting");
+            disconnect = true;
+            break;
+          }
+          throw error; // invalid UTF-8 stays fatal
         }
-        if (frame.type === "request") {
-          this.dispatch(frame);
-        } else if (frame.type === "response") {
-          this.resolve(frame);
+        for (const line of lines) {
+          let frame: RuntimeFrame;
+          try {
+            frame = decodeFrame(line);
+          } catch (error) {
+            if (error instanceof FrameError && error.code === "frame_too_large") {
+              this.log("frame exceeded the line limit; disconnecting");
+              disconnect = true;
+              break;
+            }
+            this.log("discarded malformed frame");
+            continue;
+          }
+          if (frame.type === "request") {
+            this.dispatch(frame);
+          } else if (frame.type === "response") {
+            this.resolve(frame);
+          }
         }
+        if (disconnect) break;
       }
     } finally {
+      if (disconnect) this.input.destroy();
+      // EOF cancels the active Run (audit D8): the scheduler must observe a
+      // cancelled/aborted settlement instead of a run that keeps going with
+      // nobody listening, and unconfirmed CLI requests stay unconfirmed.
+      this.controller?.abort();
       await Promise.allSettled(this.pending);
       for (const waiter of this.waiters.values()) {
         clearTimeout(waiter.timer);
@@ -117,7 +148,7 @@ export class RuntimeHost {
     runtimeGeneration = 1,
   ): void {
     assertEventShape(kind, payload);
-    this.write({
+    const frame: EventFrame = {
       v: 1,
       type: "event",
       run_id: runId,
@@ -126,7 +157,25 @@ export class RuntimeHost {
       local_seq: ++this.schedulerSeq,
       kind,
       payload,
-    });
+    };
+    try {
+      this.write(frame);
+    } catch (error) {
+      // A huge model payload must not turn a successful Run into a
+      // handler_error (audit D8): degrade the event instead of failing it.
+      if (error instanceof FrameError && error.code === "frame_too_large"
+          && typeof payload.text === "string") {
+        try {
+          this.write({ ...frame, payload: { ...payload, text: payload.text.slice(0, 4096) } });
+          return;
+        } catch {
+          /* fall through to the diagnostic below */
+        }
+      }
+      this.log(`event ${kind} could not be delivered: ${
+        error instanceof Error ? error.message : String(error)
+      }`);
+    }
   }
 
   private dispatch(frame: RequestFrame): void {
@@ -254,7 +303,12 @@ export class RuntimeHost {
   }
 
   private write(frame: RuntimeFrame): void {
-    this.output.write(`${encodeFrame(frame)}\n`);
+    const line = `${encodeFrame(frame)}\n`;
+    // Backpressure (audit D7): when the pipe is full, stop reading until the
+    // consumer drains, instead of letting writes queue without bound.
+    if (this.output.write(line)) return;
+    this.input.pause();
+    this.output.once("drain", () => this.input.resume());
   }
 
   private log(message: string): void {

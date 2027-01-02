@@ -42,13 +42,17 @@ export function WorkspaceHome({ userId, caseMode, profile, evidenceCount, analys
   const [planResourceKey, setPlanResourceKey] = useState("");
   const [overviewErrorGoal, setOverviewErrorGoal] = useState<string | null>(null);
   const [selectedGoal, setSelectedGoal] = useState("");
-  const activeGoalId = focusedGoalId && goals?.some((row) => row.id === focusedGoalId)
+  // F4: 深链 ?goal= 只决定初始关注目标；用户手动切换后必须以选择为准，
+  // 否则下拉框会被 focusedGoalId 锁死。
+  const [userPickedGoal, setUserPickedGoal] = useState(false);
+  const activeGoalId = !userPickedGoal && focusedGoalId && goals?.some((row) => row.id === focusedGoalId)
     ? focusedGoalId : selectedGoal;
   const [goalFeedback, setGoalFeedback] = useState("");
   const [applicationsReady, setApplicationsReady] = useState(false);
   const preferenceKey = `careerlens-focus-goal:${JSON.stringify([caseMode ? "case" : "workspace", userId])}`;
 
   const selectGoal = useCallback((id: string) => {
+    setUserPickedGoal(true);
     setSelectedGoal(id);
     setGoalFeedback("");
     try { window.sessionStorage.setItem(preferenceKey + workspaceServiceIdentity(), id); } catch { /* in-tab state remains */ }

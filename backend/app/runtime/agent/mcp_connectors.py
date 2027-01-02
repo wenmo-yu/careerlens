@@ -219,4 +219,6 @@ def admit(
     scopes = set(caller_scopes)
     if "manage" not in scopes and record.required_scope not in scopes:
         return False, "scope_insufficient"
-    return True, "admitted"
+    # contracts/agent-mcp-connector-v1.json lists "ok" as the success reason;
+    # any other value is reserved for the failure codes above.
+    return True, "ok"

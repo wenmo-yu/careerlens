@@ -142,10 +142,12 @@
   --line: rgba(36, 30, 23, 0.10);
   --line-strong: rgba(36, 30, 23, 0.20);
 
-  --brand: #c8461c;
-  --brand-hover: #ae3a15;
-  --brand-soft: rgba(200, 70, 28, 0.10);
-  --brand-line: rgba(200, 70, 28, 0.34);
+  /* brand: Ember signal —— 浅色表加深一档，正文级小字（含 brand-soft 底上）
+     对比度 ≥4.5；仅微调明度，色相与暖橙基调不变。 */
+  --brand: #b23c15;
+  --brand-hover: #9e3410;
+  --brand-soft: rgba(178, 60, 21, 0.10);
+  --brand-line: rgba(178, 60, 21, 0.34);
 
   --lime: #3d6b24;
   --lime-soft: rgba(61, 107, 36, 0.11);
@@ -182,15 +184,15 @@
   --shadow-sm: 0 1px 2px rgba(36, 30, 23, 0.06), 0 6px 20px rgba(36, 30, 23, 0.06);
   --shadow-md: 0 6px 18px rgba(36, 30, 23, 0.08), 0 18px 42px rgba(36, 30, 23, 0.07);
   --shadow-lg: 0 12px 32px rgba(36, 30, 23, 0.10), 0 32px 72px rgba(36, 30, 23, 0.08);
-  --ring: 0 0 0 3px rgba(200, 70, 28, 0.22);
+  --ring: 0 0 0 3px rgba(178, 60, 21, 0.22);
 
   --topbar-bg: rgba(246, 242, 233, 0.88);
   --inset-hairline: rgba(36, 30, 23, 0.045);
   --grid-line: rgba(36, 30, 23, 0.05);
-  --glow-brand: 200, 70, 28;
+  --glow-brand: 178, 60, 21;
   --glow-lime: 61, 107, 36;
-  --hero-glow: rgba(200, 70, 28, 0.10);
-  --hero-beam: rgba(200, 70, 28, 0.32);
+  --hero-glow: rgba(178, 60, 21, 0.10);
+  --hero-beam: rgba(178, 60, 21, 0.32);
 }
 
 /* ---------- 浅色页面里的局部深色作用域 ----------

@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { EvidenceItem, InterviewStory, Profile, ViewPreferences } from "@/lib/api";
 import {
   createInterviewStory, deleteInterviewStory, getInterviewStories,
   getViewPreferences, putViewPreferences,
 } from "@/lib/api";
 import { buildCapabilityCards } from "@/lib/profile-views";
+import { registerWorkspaceDraft } from "@/lib/workspace-routes";
+
+// F8: 画像模式请求序号；只有最新一次请求的响应允许写入状态，
+// 避免快速连续切换时旧响应晚到覆盖新状态。ProfileModes 在工作台中只渲染一份；
+// 即使多实例共存，共享序号只会丢弃更旧的响应，不影响正确性。
+let preferenceRequestSeq = 0;
 
 const MODULE_LABELS: Record<string, string> = {
   skill_matrix: "技能矩阵",
@@ -52,6 +58,7 @@ export function ProfileModes({ userId, demo, onNotice }: {
   const [storyAction, setStoryAction] = useState("");
   const [storyEvidence, setStoryEvidence] = useState("");
 
+
   async function refresh() {
     const [preferenceData, storyData] = await Promise.all([
       getViewPreferences(userId), getInterviewStories(userId),
@@ -74,23 +81,42 @@ export function ProfileModes({ userId, demo, onNotice }: {
       .catch(() => undefined);
   }, [userId, demo]);
 
+  // F5: 面试故事表单未提交时，切换分区前先确认。
+  const storyEditing = Boolean(storyTitle.trim() || storyAction.trim() || storyEvidence.trim());
+  useEffect(() => {
+    if (storyEditing) return registerWorkspaceDraft();
+  }, [storyEditing]);
+
   function changeMode(mode: string) {
     if (!prefs) return;
+    const seq = ++preferenceRequestSeq;
     void putViewPreferences(userId, {
       user_id: userId, mode, modules: prefs.modules,
     }).then((result) => {
+      if (seq !== preferenceRequestSeq) return;
       setPrefs((current) => current ? { ...current, mode: result.mode, mode_label: result.mode_label } : current);
       onNotice(`已切换为「${result.mode_label}」，只改变展示与软排序，不改事实画像。`);
-    }).catch((error) => onNotice(error instanceof Error ? error.message : "切换失败"));
+    }).catch((error) => {
+      if (seq !== preferenceRequestSeq) return;
+      onNotice(error instanceof Error ? error.message : "切换失败");
+    });
   }
 
-  function toggleModule(key: string, value: boolean) {
+  const toggleModule = useCallback(function toggleModule(key: string, value: boolean) {
     if (!prefs) return;
+    const seq = ++preferenceRequestSeq;
     const modules = { ...prefs.modules, [key]: value };
+    // 本地先行，连续切换也能基于最新状态计算；失败时按序号回滚。
+    setPrefs((current) => current ? { ...current, modules } : current);
     void putViewPreferences(userId, { user_id: userId, mode: prefs.mode, modules })
-      .then(() => setPrefs((current) => current ? { ...current, modules } : current))
-      .catch((error) => onNotice(error instanceof Error ? error.message : "保存失败"));
-  }
+      .then(() => undefined)
+      .catch((error) => {
+        if (seq !== preferenceRequestSeq) return;
+        setPrefs((current) => current
+          ? { ...current, modules: { ...current.modules, [key]: !value } } : current);
+        onNotice(error instanceof Error ? error.message : "保存失败");
+      });
+  }, [prefs, userId, onNotice]);
 
   function addStory() {
     if (!storyTitle.trim()) return;

@@ -18,6 +18,7 @@ from app.services.jobs import job_analysis_is_current, supported_skills
 from app.services.learning_schedule import schedule_for_report
 from app.services.profile import read_profile
 from app.services.profile_state import read_build_status
+from app.services.requirement_review import candidate_evidence_ids
 
 
 class StaleJobAnalysisError(ValueError):
@@ -104,9 +105,10 @@ async def _generate_narrative(
         cited = validated_citations(
             [summary, pitch, *actions], generated.get("cited_evidence_ids", []), allowed_ids
         )
+        # 用户已拍板：校验通过的模型文本优先；仅当为空或校验失败才回退 fallback。
         return {
-            "executive_summary": fallback["executive_summary"],
-            "interview_pitch": fallback["interview_pitch"],
+            "executive_summary": summary,
+            "interview_pitch": pitch,
             "action_suggestions": actions or fallback["action_suggestions"],
             "cited_evidence_ids": cited,
         }, diagnostics
@@ -247,10 +249,16 @@ async def report_inputs(
     profile_dependency = analysis.report.get("profile_dependency", True)
     profile = await read_profile(session, user_id) if profile_dependency else []
 
-    referenced_ids = sorted({value for item in profile for value in item.evidence_ids})
+    # live/valid 证据集合必须同时覆盖画像引用与候选证据引用（requirement_reviews
+    # 的 candidates），否则带候选证据的分析会被误判失效而无法生成报告（ADR 0034）。
+    profile_refs = sorted({value for item in profile for value in item.evidence_ids})
+    query_ids = sorted(
+        set(profile_refs)
+        | candidate_evidence_ids(analysis.report.get("requirement_reviews") or [])
+    )
     evidence_records = list(
         await session.scalars(
-            select(Evidence).where(Evidence.user_id == user_id, Evidence.id.in_(referenced_ids))
+            select(Evidence).where(Evidence.user_id == user_id, Evidence.id.in_(query_ids))
         )
     )
     evidence_by_id = {item.id: item for item in evidence_records}
@@ -316,7 +324,7 @@ async def report_inputs(
                 "source_type": evidence_by_id[evidence_id].source_type,
                 "source_name": evidence_by_id[evidence_id].source_name,
             }
-            for evidence_id in referenced_ids
+            for evidence_id in profile_refs
             if evidence_id in evidence_by_id
         ],
         "career_direction": {

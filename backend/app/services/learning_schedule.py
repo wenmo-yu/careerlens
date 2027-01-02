@@ -16,6 +16,10 @@ SCHEDULE_ALGORITHM = "sequential-weeks-v1"
 
 
 def schedule_stages(original: list[dict], weekly_hours: int, estimates: dict) -> list[dict]:
+    # 存量目标可能带有 weekly_hours=0（旧校验允许）。按 1 周处理，避免除零 500；
+    # 新写入的数据已在 GoalFields 层用 ge=1 拒绝。
+    if not isinstance(weekly_hours, int) or weekly_hours < 1:
+        weekly_hours = 1
     result = []
     next_week = 1
     for stage in original:

@@ -195,6 +195,51 @@ async def test_current_follows_snapshot_and_live_references(session_factory):
     assert job_analysis_is_current(analysis, profile, valid_ids, freshness)
 
 
+async def test_report_inputs_keep_candidate_evidence_references_current(session_factory):
+    """referenced_evidence_ids 含候选证据引用时仍可生成报告（P1-3 回归）。
+
+    live_ids 只取画像引用会把候选证据（如 e-k8s）判成已删除，报告必然 409。
+    """
+    from app.services import reports
+
+    reviews = [{
+        "requirement_id": "r1", "requirement_name": "Kubernetes", "priority": "required",
+        "baseline_status": "unknown", "review_status": "candidates_found",
+        "candidates": [{
+            "evidence_id": "e-k8s", "source_name": "实习记录", "quote": "负责 K8s 集群升级",
+            "reference_check": "exact_quote", "semantic_review": "not_reviewed",
+            "review_method": "retrieval_candidate_v1", "confirmation": "unconfirmed",
+        }],
+        "diagnostics": {},
+    }]
+    await _seed(session_factory)
+    async with session_factory() as session:
+        original = jobs_service.review_requirements
+
+        async def fake(*args, **kwargs):
+            return reviews, {"status": "candidates_found", "policy_version": "x"}
+
+        jobs_service.review_requirements = fake
+        try:
+            values = await jobs_service.prepare_job_analysis(
+                session, USER, title="平台工程师", jd_text=JD, weekly_hours=10,
+            )
+        finally:
+            jobs_service.review_requirements = original
+        analysis = JobAnalysis(user_id=USER, **values)
+        session.add(analysis)
+        await session.flush()
+        assert "e-k8s" in analysis.report["referenced_evidence_ids"]
+
+        context, content, title = await reports.report_inputs(
+            session, user_id=USER, job_analysis_id=analysis.id,
+        )
+
+    # 候选证据引用在 live 集合里：分析仍有效，报告输入包含两条证据。
+    assert set(context["evidence_ids"]) == {"e-python", "e-k8s"}
+    assert title == "平台工程师 · 个人职业报告"
+
+
 def test_deleted_candidate_reference_redacts_the_analysis():
     report = {
         "requirement_reviews": [{

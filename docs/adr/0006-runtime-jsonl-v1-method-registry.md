@@ -24,7 +24,7 @@ v1 冻结以下五个方法，超出集合的方法名一律按 `unknown_method`
 | `run.cancel` | 调度器 → CLI | `s-<n>` | 无 | 是 |
 | `gateway.invoke` | CLI → 调度器 | `c-<n>` | `tool` | 否 |
 
-`run.cancel` 在 M0-04 已存在于实现但未进契约，本轮补入；`runtime.ping` 是新增的最小存活探测，返回 `{pong, ping_seq, bound}`，不触发任何副作用，也不代表 Run 还活着。
+`run.cancel` 在 M0-04 已存在于实现但未进契约，本轮补入；`runtime.ping` 是新增的最小存活探测，返回 `{pong, ping_seq, bound}`，不触发任何副作用，也不代表 Run 还活着。结果字段以 `contracts/runtime-jsonl-v1.methods.json` 为准：`runtime.bind` 返回 `{sessionId}`，`run.cancel` 返回 `{cancelled, hadActiveRun}`。
 
 ### 2. 错误码与语义
 

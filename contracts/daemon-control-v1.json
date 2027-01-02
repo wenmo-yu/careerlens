@@ -7,7 +7,8 @@
   "version": 1,
   "transport": {
     "kind": "windows_named_pipe",
-    "name_pattern": "\\\\.\\pipe\\careerlens-daemon-<instance>",
+    "name_pattern": "\\\\.\\pipe\\careerlens-daemon",
+    "name_override": "CAREERLENS_DAEMON_PIPE 环境变量可整名覆盖（desktop 冒烟/CI 用临时管道名时设置）；实现两端（desktop/src-tauri/src/daemon.rs 与 backend/app/runtime/daemon/control_ipc.py）默认值与代码一致，无实例后缀。",
     "framing": "每条命令一行 UTF-8 JSON 请求，每条响应一行 UTF-8 JSON；M1/M2 的位置参数写法仅作兼容读取，新客户端禁止使用",
     "max_message_bytes": 65536,
     "acl": {

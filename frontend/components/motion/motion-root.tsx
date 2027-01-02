@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { safeGetItem } from "@/lib/safe-storage";
 
 const KEY = "careerlens-motion";
 
@@ -12,7 +13,8 @@ const KEY = "careerlens-motion";
 export function MotionRoot() {
   useEffect(() => {
     const apply = () => {
-      const reduced = window.localStorage.getItem(KEY) === "reduced";
+      // localStorage 可能被禁用（隐私模式）：读取失败按 "normal" 处理。
+      const reduced = safeGetItem(KEY) === "reduced";
       document.documentElement.dataset.motion = reduced ? "reduced" : "normal";
     };
     apply();

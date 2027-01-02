@@ -50,8 +50,8 @@ async def test_admission_default_deny_matrix(session_factory):
         )
 
         cases = [
-            ("docs.search", {"write"}, None, True, "admitted"),
-            ("docs.search", {"manage"}, None, True, "admitted"),
+            ("docs.search", {"write"}, None, True, "ok"),
+            ("docs.search", {"manage"}, None, True, "ok"),
             ("other.search", {"write"}, None, False, "namespace_mismatch"),
             ("docs.read", {"write"}, None, False, "tool_not_allowed"),
             ("docs.search", {"read"}, None, False, "scope_insufficient"),

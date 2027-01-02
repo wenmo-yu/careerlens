@@ -143,6 +143,9 @@ async def save_job(
         source_hash=source_hash, notes=payload.notes,
     )
     session.add(record)
+    # SavedJob.id 是 flush 时才赋值的 Python default；先 flush 再关联，
+    # 避免把 None 写进 analysis.saved_job_id。
+    await session.flush()
     await _link_analysis_to_saved_job(
         session, user_id=payload.user_id, analysis_id=payload.analysis_id, saved=record,
     )

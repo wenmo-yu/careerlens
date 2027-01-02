@@ -6,6 +6,30 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/ui/cn";
 
+/** 复制并给出明确结果：剪贴板 API 不可用时降级为 execCommand，仍失败才报错。 */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // 非 HTTPS 或剪贴板权限被拒时的手动降级路径。
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
 /** Terminal-style command block with a copy action and toast feedback. */
 export function CopyCommand({
   command,
@@ -21,12 +45,11 @@ export function CopyCommand({
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(command);
+    if (await copyText(command)) {
       setCopied(true);
       toast.success("已复制命令");
       window.setTimeout(() => setCopied(false), 1600);
-    } catch {
+    } else {
       toast.error("复制失败，请手动选择命令");
     }
   }

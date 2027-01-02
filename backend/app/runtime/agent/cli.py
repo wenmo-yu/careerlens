@@ -24,6 +24,7 @@ from typing import Any
 import httpx
 
 from app.core.config import get_settings
+from app.runtime.agent import career_tools
 from app.runtime.agent import context as agent_context
 from app.runtime.agent import model as model_gateway
 from app.runtime.agent import pipe_gateway
@@ -285,6 +286,11 @@ class _Run:
             result = await gateway.tool(name, args, **call_kwargs)
             if (
                 spec is not None and spec.side_effect == "read"
+                # Only pure reads are retried on a transient failure. A timed
+                # out model-backed read (drafts/report) may still have been
+                # executed and billed server-side; retrying would double-charge
+                # the Run and produce a duplicate draft (idempotency guard).
+                and name not in career_tools.MODEL_TOOLS
                 and result.get("code") in TRANSIENT_TOOL_ERRORS
             ):
                 result = await gateway.tool(name, args, **call_kwargs)
@@ -482,6 +488,7 @@ async def serve(*, warm: bool) -> int:
     bound: dict | None = None
     session_affinity: str | None = None
     gateway: Gateway | None = None
+    ping_seq = 0
     transport = pipe_gateway.Transport(send_frame)
     task: asyncio.Task | None = None
 
@@ -550,7 +557,12 @@ async def serve(*, warm: bool) -> int:
                 bound["api_base"], bound["capability"], bound["session_id"] or "",
                 transport=transport if params.get("gateway_pipe") else None,
             )
-            respond(request_id, ok=True, result={"session_id": bound["session_id"]})
+            respond(
+                request_id,
+                ok=True,
+                # Contract field: contracts/runtime-jsonl-v1.methods.json requires "sessionId".
+                result={"sessionId": bound["session_id"]},
+            )
         elif method == "run.start":
             if bound is None or gateway is None:
                 respond(
@@ -605,8 +617,14 @@ async def serve(*, warm: bool) -> int:
             bound = gateway = task = None
             respond(request_id, ok=True, result={"reset": True})
         elif method == "runtime.ping":
-            respond(request_id, ok=True, result={"pong": True, "bound": bound is not None})
+            ping_seq += 1
+            respond(
+                request_id,
+                ok=True,
+                result={"pong": True, "ping_seq": ping_seq, "bound": bound is not None},
+            )
         elif method == "run.cancel":
+            had_active_run = task is not None
             if params.get("run_id") and params["run_id"] != (bound or {}).get("run_id"):
                 respond(request_id, ok=False, error={
                     "code": "invalid_params", "message": "The run is not bound to this runtime",
@@ -614,7 +632,9 @@ async def serve(*, warm: bool) -> int:
                 continue
             if task is not None:
                 task.cancel()
-            respond(request_id, ok=True, result={"cancelled": task is not None})
+            respond(request_id, ok=True, result={
+                "cancelled": had_active_run, "hadActiveRun": had_active_run,
+            })
         elif method == "runtime.shutdown":
             if task is not None:
                 task.cancel()

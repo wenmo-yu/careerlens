@@ -17,7 +17,7 @@ ADR 0007 的 daemon 原型已经能监督 API 与 Worker、回收进程组，但
 
 ### 传输与安全
 
-- 传输：Windows 命名管道 `\\.\pipe\careerlens-daemon-<instance>`，UTF-8 JSON 行协议，单条上限 64 KiB。
+- 传输：Windows 命名管道 `\\.\pipe\careerlens-daemon`（`CAREERLENS_DAEMON_PIPE` 环境变量可整名覆盖，冒烟/CI 用临时管道名），UTF-8 JSON 行协议，单条上限 64 KiB。
 - 不新增 HTTP 回环端口：HTTP 对任何本机进程开放，DACL 只能靠令牌；管道可以直接按 SID 限定。
 - DACL 固定为 `D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GA;;;<当前用户 SID>)`：只有 SYSTEM、Administrators 与创建 daemon 的用户可访问。客户端不带令牌，身份由管道 ACL 与进程所有者共同决定。
 

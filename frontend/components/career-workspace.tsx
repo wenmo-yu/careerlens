@@ -186,6 +186,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
   const [assessmentChoices, setAssessmentChoices] = useState<AssessmentResult[] | null>(null);
   const [selectedAssessmentIds, setSelectedAssessmentIds] = useState<string[]>([]);
   const [budgetSuggestion, setBudgetSuggestion] = useState<{ planId: string; hours: number } | null>(null);
+  const [documentsVersion, setDocumentsVersion] = useState(0);
   const location = useWorkspaceView();
   const { pane: activePane, guided, anchor } = location;
   useEffect(() => {
@@ -203,7 +204,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
   const workspace = useWorkspace(userId, canOperate, onDeleted, demoActive, location, activePane);
   const {
     recordAvailable, recordError, retryRecord, learningPlan, applySchedule, addCaseEvidence,
-    evidenceText, setEvidenceText, profile, overview, evidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, roleSuggestions, courses, savedJobs, savedJobTitle, setSavedJobTitle, report, memoryInput, setMemoryInput, proposal, evaluation, telemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, busy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, importResult, setImportResult, tasksVersion, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, savedFilter, setSavedFilter, handleEditSavedJob, handleDeleteSavedJob, jobHistory, loadJobHistory, handleRecommendRoles, planProgress, handleProgress, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteAccount, skills,
+    evidenceText, setEvidenceText, profile, overview, evidenceList, jobTitle, setJobTitle, jdText, setJdText, weeklyHours, setWeeklyHours, education, setEducation, confirmedGaps, setConfirmedGaps, analysis, analysisChanged, roleSuggestions, courses, savedJobs, savedJobView, savedJobTitle, setSavedJobTitle, report, memoryInput, setMemoryInput, proposal, evaluation, telemetry, deleteEvidenceId, setDeleteEvidenceId, accountDeletionConfirm, setAccountDeletionConfirm, auditEvents, busy, notice, setNotice, resourceStatus, retryResources, browserDraft, setBrowserDraft, selectedCaptureItems, setSelectedCaptureItems, latestRun, importResult, setImportResult, tasksVersion, openRunResult, handleBuildProfile, handleJob, handleSaveJob, handleCompareJobs, handleOpenJob, jobComparison, savedFilter, setSavedFilter, handleEditSavedJob, handleDeleteSavedJob, jobHistory, loadJobHistory, handleRecommendRoles, planProgress, handleProgress, handleReport, handleReportRevision, handleReportDownload, handleProposal, handleDecision, handleBilibili, handleWeibo, handleBrowserCapture, handleConfirmBrowserCapture, handleMedia, handleDocument, handleEvaluation, handleExport, handleLoadAudit, handleDeleteEvidence, handleDeleteEvidenceById, handleDeleteAccount, skills,
   } = workspace;
   const { focusedRequirement, focusedApplication, focusedGoalId } = workspace;
   // A2: the server projection decides whether an analysis can drive current
@@ -272,7 +273,18 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
           <p>从经历材料建立可回查的技能画像，再按需核对原文与展示设置。</p>
         </div>
         <h2 className="sr-only">画像导入与核对</h2>
-        {importResult && <ImportResultCard result={importResult} onDismiss={() => setImportResult(null)} onDeleteEvidence={(id) => setDeleteEvidenceId(id)} />}
+        {importResult && <ImportResultCard result={importResult} onDismiss={() => setImportResult(null)}
+          onDeleteEvidence={(id) => {
+            // F3: 真正删除证据并复用统一的删除数据流，删除后同步移除卡内条目。
+            if (!window.confirm("确认删除这条 Evidence？关联的解析块、Wiki 专题和版本也可能被删除。")) return;
+            void workspace.handleDeleteEvidenceById(id).then(() => {
+              setImportResult((current) => current ? {
+                ...current,
+                items: current.items?.filter((item) => item.id !== id),
+                evidenceIds: current.evidenceIds?.filter((value) => value !== id),
+              } : current);
+            });
+          }} />}
         <div className="two-column">
           {demoMode ? <section id="import-form" className="panel input-panel" aria-label="林澈的经历">
             <h3>林澈的经历</h3>
@@ -481,9 +493,10 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
               onChange={(event) => setSavedSearch(event.target.value)} /></label>
             <button disabled={busy !== null}>查找岗位</button>
           </form>
-          {!savedJobs.length && <p>当前页没有匹配的岗位。</p>}
-          {!!savedJobs.length && <div className="saved-jobs-grid">
-            {savedJobs.slice(0, 10).map((job) => <div key={job.id} className="saved-job-card">
+          {/* F9: 匹配页列表用搜索视图；目标/投递选择器继续用未过滤的 savedJobs。 */}
+          {!savedJobView.length && <p>当前页没有匹配的岗位。</p>}
+          {!!savedJobView.length && <div className="saved-jobs-grid">
+            {savedJobView.slice(0, 10).map((job) => <div key={job.id} className="saved-job-card">
               <label className="saved-job-choice"><input type="checkbox" checked={selectedJobIds.includes(job.id)}
                 disabled={busy !== null || (selectedJobIds.length >= 3 && !selectedJobIds.includes(job.id))}
                 onChange={(event) => setSelectedJobIds((prior) => event.target.checked
@@ -505,7 +518,7 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
           </div>}
           {savedFilter.offset > 0 && <button type="button" className="secondary" disabled={busy !== null}
             onClick={() => setSavedFilter({ ...savedFilter, offset: savedFilter.offset - 10 })}>上一页收藏</button>}
-          {savedJobs.length > 10 && <button type="button" className="secondary" disabled={busy !== null}
+          {savedJobView.length > 10 && <button type="button" className="secondary" disabled={busy !== null}
             onClick={() => setSavedFilter({ ...savedFilter, offset: savedFilter.offset + 10 })}>下一页收藏</button>}
           {savedEdit && <form className="input-panel" onSubmit={(event) => {
             event.preventDefault();
@@ -588,9 +601,11 @@ function WorkspaceContent({ userId, canOperate: propCanOperate, demo, demoActive
           { label: "岗位分析", value: analysis ? 1 : 0, hint: analysis?.title ?? "尚未分析", tone: "brand" },
           { label: "已确认缺口", value: confirmedGaps.split(/[,，、\n]+/).filter(Boolean).length, hint: "项", tone: "warn" },
         ] satisfies Metric[])} />
-      <DocumentShowcase userId={userId} demo={demoMode} />
+      {/* F7: 产出保存/删除后通知展示区重新读取最新版本。 */}
+      <DocumentShowcase userId={userId} demo={demoMode} refreshKey={documentsVersion} />
       <CareerDocuments userId={userId} evidence={evidenceList}
-        analysisId={currentAnalysis?.id} onDossierSaved={retryResources} />
+        analysisId={currentAnalysis?.id} onDossierSaved={retryResources}
+        onVersionsChanged={() => setDocumentsVersion((version) => version + 1)} />
       </Pane>
 
       <Pane id="report" active={activePane === "report"}>

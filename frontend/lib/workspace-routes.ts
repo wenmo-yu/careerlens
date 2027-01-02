@@ -48,15 +48,14 @@ export function workspacePane(url: URL): WorkspacePane {
   const path = plainPath(url.pathname);
   if (path === "/workspace/assistant" && url.searchParams.get("mode") === "task") return "agent";
   if (path === "/workspace/manage" && url.searchParams.get("tab") === "settings") return "settings";
-  if (path === "/workspace" || path.startsWith("/workspace/")) {
+  if (path === "/workspace") {
+    // 总览页上的深链参数（/workspace?analysis=… 等）指向具体分区，优先于总览本身。
     if (url.searchParams.get("report")) return "report";
     if (url.searchParams.get("proposal")) return "profile";
     if (url.searchParams.get("savedJob") || url.searchParams.get("requirement")) return "matching";
     if (url.searchParams.get("application")) return "applications";
     if (url.searchParams.get("goal") || url.searchParams.get("action")) return "growth";
-    if (url.searchParams.get("analysis") && (path === "/workspace" || path === "/workspace/jobs" && !url.searchParams.get("tab"))) return "matching";
-  }
-  if (path === "/workspace") {
+    if (url.searchParams.get("analysis")) return "matching";
     const id = url.hash.slice(1);
     if (id === "tracking") return "applications";
     if (id === "outputs" || id === "dossier") return "dossier";
@@ -64,11 +63,25 @@ export function workspacePane(url: URL): WorkspacePane {
     if (entries.some((entry) => entry.id === id)) return id as WorkspacePane;
     return "home";
   }
+  // F1: 先按路径匹配分区，再考虑查询参数。
+  // /workspace/growth?savedJob=… 属于「目标与学习计划」，不能因 savedJob 参数判成岗位匹配页。
   const match = entries.filter((entry) => entry.href.split("?")[0] === path);
-  return match.find((entry) => {
-    const query = entry.href.split("?")[1];
-    return query && new URLSearchParams(query).get("tab") === url.searchParams.get("tab");
-  })?.id ?? match[0]?.id ?? "home";
+  if (match.length) {
+    return match.find((entry) => {
+      const query = entry.href.split("?")[1];
+      return query && new URLSearchParams(query).get("tab") === url.searchParams.get("tab");
+    })?.id ?? match[0].id;
+  }
+  // 未知路径兜底：仍按参数猜测一次，避免旧深链直接落回总览。
+  if (path.startsWith("/workspace")) {
+    if (url.searchParams.get("report")) return "report";
+    if (url.searchParams.get("proposal")) return "profile";
+    if (url.searchParams.get("savedJob") || url.searchParams.get("requirement")) return "matching";
+    if (url.searchParams.get("application")) return "applications";
+    if (url.searchParams.get("goal") || url.searchParams.get("action")) return "growth";
+    if (url.searchParams.get("analysis")) return "matching";
+  }
+  return "home";
 }
 
 const navigationEvent = "careerlens-workspace-navigation";

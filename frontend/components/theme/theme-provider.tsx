@@ -72,9 +72,27 @@ const ThemeContext = createContext<ThemeContextValue>({
   toggle: () => {},
 });
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const preference = useSyncExternalStore(subscribe, readPreference, () => DEFAULT_THEME);
+/** 快照 = 偏好 + 解析后的生效主题：跟随系统时 matchMedia 变化也会改变快照，
+ * 让 storage、自定义事件、matchMedia 三处订阅的任一变化都触发重渲染。 */
+type ThemeSnapshot = { preference: ThemePreference; resolved: ResolvedTheme };
+
+// useSyncExternalStore 要求 getSnapshot 返回稳定引用，仅在值变化时换新对象。
+let cachedSnapshot: ThemeSnapshot = { preference: DEFAULT_THEME, resolved: "dark" };
+
+function readSnapshot(): ThemeSnapshot {
+  const preference = readPreference();
   const resolved = resolve(preference);
+  if (cachedSnapshot.preference !== preference || cachedSnapshot.resolved !== resolved) {
+    cachedSnapshot = { preference, resolved };
+  }
+  return cachedSnapshot;
+}
+
+const SERVER_SNAPSHOT: ThemeSnapshot = { preference: DEFAULT_THEME, resolved: "dark" };
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const snapshot = useSyncExternalStore(subscribe, readSnapshot, () => SERVER_SNAPSHOT);
+  const { preference, resolved } = snapshot;
 
   useEffect(() => {
     applyTheme(resolved);

@@ -3,6 +3,7 @@ import json
 from uuid import uuid4
 
 from docx import Document
+from sqlalchemy import select
 
 from app.api.routes import career_documents as routes
 from app.llm.provider import ModelUnavailable
@@ -258,3 +259,37 @@ async def test_interview_story_draft_is_read_only_and_tracks_dossier_evidence(cl
     assert removed.is_success, removed.text
     assert (await client.get(path)).json()["stories"] == []
     assert (await client.post(path, json=draft)).status_code == 422
+
+
+async def test_deleting_projection_evidence_prunes_dossier_references(session_factory):
+    from app.models.career_documents import CareerDossier
+    from app.models.evidence import Evidence
+    from app.services.privacy import delete_evidence_record
+
+    user_id = "projection-prune-owner"
+    principal = Principal(user_id=user_id, token_id=None, scopes=("*",))
+    entry_id = str(uuid4())
+    async with session_factory() as session:
+        await write_dossier(session, principal, DossierWrite(
+            expected_revision=0, basic_info={"name": "林澈", "headline": "数据分析"},
+            entries=[{
+                "id": entry_id, "section": "project", "title": "日志服务",
+                "role": "维护数据校验", "bullets": ["用 Python 检查日志输入。"],
+            }],
+        ))
+        await session.commit()
+    async with session_factory() as session:
+        projections = list(await session.scalars(
+            select(Evidence.id).where(
+                Evidence.user_id == user_id, Evidence.source_type == "self_statement",
+            )
+        ))
+        assert len(projections) == 1
+        record = await session.get(Evidence, projections[0])
+        result = await delete_evidence_record(session, record=record, principal=principal)
+        assert result["pruned_dossier_projections"] == 1
+        await session.commit()
+    async with session_factory() as session:
+        dossier = await session.get(CareerDossier, user_id)
+        assert len(dossier.entries) == 1
+        assert dossier.entries[0]["projection_ids"] == []

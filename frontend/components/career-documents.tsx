@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { EvidenceReference } from "@/components/score-breakdown";
 import { useDemoMode } from "@/lib/local-workspace";
+import { registerWorkspaceDraft } from "@/lib/workspace-routes";
 
 const SECTIONS: Record<DossierEntry["section"], string> = {
   education: "教育", project: "项目", work: "工作", internship: "实习", award: "获奖",
@@ -52,11 +53,32 @@ function moveItem<T>(items: T[], from: number, to: number) {
   return reordered;
 }
 
-export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }: {
+/**
+ * F6: 「我的产出」接口按页返回（每页约 30 条），单页列表是截断的。
+ * 保存新版本用的 expected_version 必须来自全量数据里的真实最新版本号，
+ * 否则多版本文档会因为版本预期过旧而保存失败。
+ */
+async function loadAllCareerDocuments(userId: string): Promise<CareerDocumentVersion[]> {
+  const all: CareerDocumentVersion[] = [];
+  const seen = new Set<string>();
+  let offset = 0;
+  for (;;) {
+    const page = await getCareerDocuments(userId, offset);
+    const fresh = page.filter((row) => !seen.has(row.id));
+    if (!fresh.length) break;
+    fresh.forEach((row) => seen.add(row.id));
+    all.push(...fresh);
+    offset += page.length;
+  }
+  return all;
+}
+
+export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved, onVersionsChanged }: {
   userId: string;
   evidence: EvidenceItem[];
   analysisId?: string;
   onDossierSaved: () => void;
+  onVersionsChanged?: () => void;
 }) {
   const wordFormat = useDemoMode() ? "doc" : "docx";
   const [dossier, setDossier] = useState<CareerDossier | null>(null);
@@ -87,11 +109,16 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
 
   useEffect(() => {
     let active = true;
-    void Promise.all([getCareerDossier(userId), getCareerDocuments(userId)]).then(([data, rows]) => {
+    void Promise.all([getCareerDossier(userId), loadAllCareerDocuments(userId)]).then(([data, rows]) => {
       if (active) { setDossier(data); setVersions(rows); }
     }, () => { if (active) setMessage("无法读取档案和已保存的产出。"); });
     return () => { active = false; };
   }, [userId]);
+
+  // F5: 档案、产出草稿或面试故事草稿尚未保存时，切换分区前先确认。
+  useEffect(() => {
+    if (dirty || draft || storyDraft) return registerWorkspaceDraft();
+  }, [dirty, draft, storyDraft]);
 
   async function act(action: () => Promise<void>) {
     if (lock.current) return;
@@ -346,7 +373,8 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
           const clean = { ...draft, content: { ...draft.content, sections: draft.content.sections.map((item) =>
             ({ ...item, lines: item.lines.map((line) => line.trim()).filter(Boolean) })) } };
           await saveCareerDocument(userId, clean, saveKey.current, editing);
-          setVersions(await getCareerDocuments(userId));
+          setVersions(await loadAllCareerDocuments(userId));
+          onVersionsChanged?.();
           setDraft(null);
           setEditing(undefined);
           setMessage("已保存产出的新版本。");
@@ -394,7 +422,8 @@ export function CareerDocuments({ userId, evidence, analysisId, onDossierSaved }
         <button className="secondary" disabled={busy} onClick={() => {
           if (window.confirm("删除这份产出的全部保存版本？")) void act(async () => {
             await deleteCareerDocument(userId, version.document_id);
-            setVersions(await getCareerDocuments(userId));
+            setVersions(await loadAllCareerDocuments(userId));
+            onVersionsChanged?.();
             setMessage("产出版本已删除。");
           });
         }}>删除产出</button>

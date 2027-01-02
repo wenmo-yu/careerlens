@@ -28,4 +28,24 @@ for (const [hostname, pathname, platform] of cases) {
   assert.equal(JSON.stringify(result).includes("secret"), false);
 }
 
+// Audit D9: host matching must be anchored, so third-party lookalike domains
+// and foreign-site links are never captured.
+{
+  const link = "https://evil-bilibili.com/video/BV1FAKE";
+  globalThis.location = {
+    hostname: "www.bilibili.com", pathname: "/video/BV1CAREER",
+    origin: "https://www.bilibili.com", href: "https://www.bilibili.com/video/BV1CAREER",
+  };
+  const card = { innerText: "t", textContent: "t" };
+  const anchor = {
+    textContent: "t", parentElement: card,
+    getAttribute(name) { return name === "href" ? link : null; },
+    closest() { return card; },
+  };
+  globalThis.document = { querySelectorAll() { return [anchor]; } };
+  globalThis.getComputedStyle = () => ({ display: "block", visibility: "visible" });
+  const result = capturePage("liked");
+  assert.equal(result.items.length, 0);
+}
+
 console.log("browser-helper capture tests passed");

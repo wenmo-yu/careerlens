@@ -356,9 +356,18 @@ def _pending_state_lines(messages: list[dict]) -> list[str]:
     """Carry approval/pending markers into summaries as state, never as instructions."""
     lines: list[str] = []
     for item in messages:
-        if item.get("role") != "tool" or not isinstance(item.get("content"), dict):
+        if item.get("role") != "tool":
             continue
-        payload = item["content"]
+        payload = item.get("content")
+        if isinstance(payload, str):
+            # Real CLI tool messages serialise their JSON payload into a
+            # string; parse it so pending state survives compaction.
+            try:
+                payload = json.loads(payload)
+            except (TypeError, ValueError):
+                continue
+        if not isinstance(payload, dict):
+            continue
         parts = [
             f"{key}={payload[key]}"
             for key in _PENDING_STATE_KEYS

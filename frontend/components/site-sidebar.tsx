@@ -16,6 +16,7 @@ import { exitDemoCase, useDemoMode, useLocalWorkspaceUser } from "@/lib/local-wo
 import { publicDemoForced } from "@/lib/demo-case";
 import { caseGuide } from "@/lib/workspace-routes";
 import { useCaseGuide } from "@/lib/demo-guide";
+import { safeGetItem, safeSetItem } from "@/lib/safe-storage";
 import {
   openWorkspacePane, readWorkspaceLocation, siteHref, subscribeWorkspaceLocation,
   workspaceAreas, workspaceHref, workspacePane, workspaceRecord, type WorkspacePane,
@@ -35,7 +36,8 @@ const areaIcons: Record<string, LucideIcon> = {
 };
 
 function readCollapsed() {
-  return window.localStorage.getItem(NAV_STATE_KEY) === "1";
+  // localStorage 被禁用时按“未收起”处理，保证隐私模式可正常浏览。
+  return safeGetItem(NAV_STATE_KEY) === "1";
 }
 
 function subscribeNav(listener: () => void) {
@@ -49,7 +51,7 @@ function subscribeNav(listener: () => void) {
 }
 
 export function setNavigationCollapsed(value: boolean) {
-  window.localStorage.setItem(NAV_STATE_KEY, value ? "1" : "0");
+  safeSetItem(NAV_STATE_KEY, value ? "1" : "0");
   document.documentElement.dataset.nav = value ? "collapsed" : "expanded";
   if (value) {
     requestAnimationFrame(() => document.getElementById("nav-reveal")?.focus());
@@ -122,7 +124,7 @@ export function SiteSidebar() {
   }, [collapsed]);
   // 小屏首次访问默认收起侧栏，避免固定 264px 导航挤压内容区（保留用户已存偏好）。
   useEffect(() => {
-    if (window.innerWidth < 768 && window.localStorage.getItem(NAV_STATE_KEY) === null) {
+    if (window.innerWidth < 768 && safeGetItem(NAV_STATE_KEY) === null) {
       setNavigationCollapsed(true);
     }
   }, []);
